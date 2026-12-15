@@ -176,7 +176,11 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.more_button.clicked.connect(self._load_more)
 
         self.details.backRequested.connect(self.show_results)
-        self.details.downloadRequested.connect(self.download_selection)
+        self.details.downloadRequested.connect(
+            lambda item, entries: self.download_selection(
+                item, entries, ask_folder=True
+            )
+        )
         self.details.addRequested.connect(self.add_selection)
         self.details.zoomRequested.connect(self.highlighter.zoom_to)
         self.details.copyUrlRequested.connect(
@@ -389,9 +393,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
 
     # downloads
 
-    def _download_dir(self) -> str:
+    def _download_dir(self, *, ask: bool = False) -> str:
         directory = settings.download_dir()
-        if directory and Path(directory).is_dir():
+        if not ask and directory and Path(directory).is_dir():
             return directory
         directory = QFileDialog.getExistingDirectory(
             self, self.tr("Download folder"), directory or str(Path.home())
@@ -410,12 +414,14 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                     assets.append(asset)
         return assets
 
-    def download_selection(self, item: Item, entries: list) -> list[str]:
+    def download_selection(
+        self, item: Item, entries: list, *, ask_folder: bool = False
+    ) -> list[str]:
         assets = [a for a in self._expand(item, entries) if a.is_downloadable]
         if not assets:
             self.message(self.tr("Nothing to download."), Qgis.MessageLevel.Info)
             return []
-        directory = self._download_dir()
+        directory = self._download_dir(ask=ask_folder)
         if not directory:
             return []
         targets = [(a, destination_path(directory, item, a)) for a in assets]
