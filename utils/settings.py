@@ -7,11 +7,14 @@
 from typing import Any
 
 from qgis.core import QgsSettings
+from qgis.PyQt.QtGui import QColor
 
 PREFIX = "emiSTAC/"
 
 DEFAULT_LIMIT = 50
 DEFAULT_MAX_CLOUD = 100
+DEFAULT_FOOTPRINT_COLOR = QColor(128, 128, 128)
+DEFAULT_SELECTED_COLOR = QColor(255, 0, 0)
 
 
 def value(key: str, default: Any = None, value_type: type | None = None) -> Any:
@@ -31,6 +34,27 @@ def download_dir() -> str:
 
 def set_download_dir(path: str) -> None:
     set_value("download/directory", path)
+
+
+def _color(key: str, default: QColor) -> QColor:
+    color = QColor(value(key, default.name(), str))
+    return color if color.isValid() else QColor(default)
+
+
+def footprint_color() -> QColor:
+    return _color("map/footprintColor", DEFAULT_FOOTPRINT_COLOR)
+
+
+def set_footprint_color(color: QColor) -> None:
+    set_value("map/footprintColor", color.name())
+
+
+def selected_color() -> QColor:
+    return _color("map/selectedColor", DEFAULT_SELECTED_COLOR)
+
+
+def set_selected_color(color: QColor) -> None:
+    set_value("map/selectedColor", color.name())
 
 
 def max_concurrent_downloads() -> int:

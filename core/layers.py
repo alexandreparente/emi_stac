@@ -164,8 +164,9 @@ class FootprintLayer:
         ("cloud_cover", QMetaType.Type.Double),
     )
 
-    def __init__(self) -> None:
+    def __init__(self, color: QColor) -> None:
         self._layer_id = ""
+        self.color = QColor(color)
 
     def layer(self) -> QgsVectorLayer | None:
         return (
@@ -181,12 +182,24 @@ class FootprintLayer:
         )
         layer.dataProvider().addAttributes([QgsField(n, t) for n, t in self.FIELDS])
         layer.updateFields()
-        symbol = layer.renderer().symbol()
-        symbol.setColor(QColor(255, 140, 0, 40))
-        symbol.symbolLayer(0).setStrokeColor(QColor(255, 140, 0))
+        self._apply_color(layer)
         QgsProject.instance().addMapLayer(layer)
         self._layer_id = layer.id()
         return layer
+
+    def _apply_color(self, layer: QgsVectorLayer) -> None:
+        fill = QColor(self.color)
+        fill.setAlpha(40)
+        symbol = layer.renderer().symbol()
+        symbol.setColor(fill)
+        symbol.symbolLayer(0).setStrokeColor(self.color)
+
+    def set_color(self, color: QColor) -> None:
+        self.color = QColor(color)
+        layer = self.layer()
+        if layer is not None:
+            self._apply_color(layer)
+            layer.triggerRepaint()
 
     def set_items(self, items: list[Item], *, append: bool = False) -> None:
         layer = self._ensure()
@@ -228,12 +241,17 @@ class FootprintLayer:
 
 
 class Highlighter:
-    def __init__(self, canvas: QgsMapCanvas) -> None:
+    def __init__(self, canvas: QgsMapCanvas, color: QColor) -> None:
         self.canvas = canvas
         self.band = QgsRubberBand(canvas, Qgis.GeometryType.Polygon)
-        self.band.setColor(QColor(255, 0, 0))
-        self.band.setFillColor(QColor(255, 0, 0, 30))
         self.band.setWidth(2)
+        self.set_color(color)
+
+    def set_color(self, color: QColor) -> None:
+        fill = QColor(color)
+        fill.setAlpha(30)
+        self.band.setColor(color)
+        self.band.setFillColor(fill)
 
     def show(self, item: Item | None) -> None:
         self.band.reset(Qgis.GeometryType.Polygon)

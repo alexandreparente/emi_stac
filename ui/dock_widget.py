@@ -89,8 +89,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             start_download_task,
             self,
         )
-        self.footprints = FootprintLayer()
-        self.highlighter = Highlighter(iface.mapCanvas())
+        self.footprints = FootprintLayer(settings.footprint_color())
+        self.highlighter = Highlighter(iface.mapCanvas(), settings.selected_color())
         self._pending_load: dict[str, tuple[Item, Asset]] = {}
         self.vrt_dir = Path(tempfile.gettempdir()) / "emistac"
         self._shown_once = False
