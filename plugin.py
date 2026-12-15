@@ -37,7 +37,6 @@ class EmiStacPlugin:
         self.toolbar.setObjectName("EmiSTACToolbar")
         self.toolbar.setToolTip("EmiSTAC")
         self.toolbar.addAction(self.action)
-        self.iface.addPluginToWebMenu(MENU, self.action)
 
         window = self.iface.mainWindow()
         settings_action = QAction(
@@ -92,7 +91,6 @@ class EmiStacPlugin:
             action.deleteLater()
         self.menu_actions = []
         if self.action is not None:
-            self.iface.removePluginWebMenu(MENU, self.action)
             self.action.deleteLater()
             self.action = None
         if self.toolbar is not None:
