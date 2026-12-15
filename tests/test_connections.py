@@ -2,11 +2,16 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from qgis.core import QgsHttpHeaders, QgsStacConnection
+from qgis.core import QgsHttpHeaders, QgsSettings, QgsStacConnection
 from qgis.PyQt.QtCore import QUrl
 from qgis.PyQt.QtNetwork import QNetworkRequest
 
 from emi_stac.core.connections import connection_info, connection_names
+from emi_stac.core.default_providers import (
+    DEFAULT_PROVIDERS,
+    add_missing_providers,
+    register_providers_once,
+)
 from emi_stac.utils.authentication import (
     ConnectionAuth,
     apply_request_auth,
@@ -61,3 +66,34 @@ def test_mask_secrets():
     assert "abc" not in text
     assert "dTpw" not in text
     assert "user:pw" not in text
+
+
+def _remove_defaults():
+    for name, _url in DEFAULT_PROVIDERS:
+        QgsStacConnection.deleteConnection(name)
+
+
+def test_default_providers_skip_existing_name_or_url():
+    _remove_defaults()
+    _add("My Earth Search", url="https://earth-search.aws.element84.com/v1/")
+    _add("Planetary Computer", url="https://example.org/custom")
+    try:
+        added = add_missing_providers()
+        assert added == ["Copernicus Data Space", "INPE Data Cube"]
+        assert connection_info("Planetary Computer").url == "https://example.org/custom"
+        assert add_missing_providers() == []
+    finally:
+        _remove_defaults()
+        QgsStacConnection.deleteConnection("My Earth Search")
+
+
+def test_default_providers_registered_once():
+    _remove_defaults()
+    QgsSettings().remove("emiSTAC/connections/defaultsRegistered")
+    try:
+        assert len(register_providers_once()) == len(DEFAULT_PROVIDERS)
+        QgsStacConnection.deleteConnection("Earth Search")
+        assert register_providers_once() == []
+        assert "Earth Search" not in connection_names()
+    finally:
+        _remove_defaults()

@@ -72,6 +72,14 @@ def set_selected_color(color: QColor) -> None:
     set_value("map/selectedColor", color.name())
 
 
+def default_providers_registered() -> bool:
+    return value("connections/defaultsRegistered", False, bool)
+
+
+def set_default_providers_registered() -> None:
+    set_value("connections/defaultsRegistered", True)
+
+
 def max_concurrent_downloads() -> int:
     return value("download/maxConcurrent", 2, int)
 

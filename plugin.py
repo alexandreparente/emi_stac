@@ -5,6 +5,7 @@
 from qgis.core import QgsApplication
 from qgis.PyQt.QtCore import QCoreApplication, Qt
 
+from emi_stac.core.default_providers import register_providers_once
 from emi_stac.ui.dock_widget import EmiStacDock
 from emi_stac.ui.settings_dialog import SettingsDialog, show_about
 from emi_stac.utils.compat import QAction
@@ -24,6 +25,7 @@ class EmiStacPlugin:
 
     def initGui(self) -> None:
         self.translator = install_translator()
+        register_providers_once()
         self.action = QAction(plugin_icon(), "emiSTAC", self.iface.mainWindow())
         self.action.setCheckable(True)
         self.action.setToolTip(
