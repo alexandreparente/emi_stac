@@ -1,0 +1,27 @@
+{
+  "type": "Catalog",
+  "id": "bdc",
+  "title": "Brazil Data Cube",
+  "stac_version": "1.0.0",
+  "conformsTo": [
+    "https://api.stacspec.org/v1.0.0/core",
+    "https://api.stacspec.org/v1.0.0/item-search",
+    "https://api.stacspec.org/v1.0.0/collections"
+  ],
+  "links": [
+    {
+      "rel": "data",
+      "href": "/bdc/stac/v1/collections"
+    },
+    {
+      "rel": "search",
+      "href": "/bdc/stac/v1/search",
+      "method": "GET"
+    },
+    {
+      "rel": "search",
+      "href": "/bdc/stac/v1/search",
+      "method": "POST"
+    }
+  ]
+}

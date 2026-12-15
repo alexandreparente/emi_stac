@@ -1,0 +1,606 @@
+# emiSTAC - search, preview, download and load STAC assets in QGIS
+# Copyright (C) 2026 Alexandre Parente Lima
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+"""emiSTAC dock: search page with result cards and a details page."""
+
+import tempfile
+from pathlib import Path
+
+from qgis.core import Qgis, QgsRasterLayer
+from qgis.gui import QgsDockWidget, QgsMessageBar
+from qgis.PyQt.QtCore import QSize, QUrl
+from qgis.PyQt.QtGui import QDesktopServices
+from qgis.PyQt.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from emi_stac.core import connections
+from emi_stac.core.asset_service import (
+    can_load,
+    destination_path,
+    needs_download_to_load,
+    safe_name,
+)
+from emi_stac.core.composites import COMPOSITIONS, Product, product_assets
+from emi_stac.core.download_service import DownloadManager, DownloadRequest
+from emi_stac.core.layers import (
+    FootprintLayer,
+    Highlighter,
+    add_layer,
+    create_layer,
+    gdal_path,
+    local_file_exists,
+    needs_local_copy,
+    stretch_rgb,
+    style_index,
+)
+from emi_stac.core.rgb_composer import select_rgb
+from emi_stac.core.session import StacSession
+from emi_stac.core.thumbnail_loader import ThumbnailLoader
+from emi_stac.models.asset import Asset
+from emi_stac.models.catalog import CloudFilterMode, ItemPage
+from emi_stac.models.item import Item
+from emi_stac.tasks.base_task import TaskRegistry
+from emi_stac.tasks.download_task import start_download_task
+from emi_stac.tasks.vrt_task import VrtTask
+from emi_stac.ui.product_details import ProductDetails
+from emi_stac.ui.result_delegate import THUMB_SIZE
+from emi_stac.ui.results_model import ResultsModel
+from emi_stac.ui.results_view import ResultsView
+from emi_stac.ui.search_panel import SearchPanel
+from emi_stac.utils import settings
+from emi_stac.utils.authentication import ConnectionAuth, register_gdal_credentials
+from emi_stac.utils.i18n import TranslatableMixin
+from emi_stac.utils.icons import plugin_icon
+
+PAGE_SEARCH = 0
+PAGE_DETAILS = 1
+MESSAGE_SECONDS = 6
+PREVIEW_PIXELS = 600
+NATURAL_COLOR = COMPOSITIONS[0]
+
+
+class EmiStacDock(TranslatableMixin, QgsDockWidget):
+    def __init__(self, iface, parent=None) -> None:
+        super().__init__(parent)
+        self.iface = iface
+        self.setObjectName("EmiStacDock")
+        self.setWindowTitle("emiSTAC")
+        self.setWindowIcon(plugin_icon())
+
+        self.registry = TaskRegistry(self)
+        self.session = StacSession(self.registry, self)
+        self.thumbnails = ThumbnailLoader(parent=self)
+        self.previews = ThumbnailLoader(max_concurrent=2, cache_size=20, parent=self)
+        self.downloads = DownloadManager(
+            settings.max_concurrent_downloads(),
+            settings.inactivity_timeout_s(),
+            start_download_task,
+            self,
+        )
+        self.footprints = FootprintLayer()
+        self.highlighter = Highlighter(iface.mapCanvas())
+        self._pending_load: dict[str, tuple[Item, Asset]] = {}
+        self.vrt_dir = Path(tempfile.gettempdir()) / "emistac"
+        self._shown_once = False
+        self._build()
+        self._connect()
+
+    # layout
+
+    def _build(self) -> None:
+        main_layout = QVBoxLayout()
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        container = QWidget(self)
+        container.setLayout(main_layout)
+
+        frame = QFrame(container)
+        frame.setFrameShape(QFrame.Shape.StyledPanel)
+        layout = QVBoxLayout(frame)
+        layout.setContentsMargins(4, 4, 4, 4)
+        layout.setSpacing(4)
+        main_layout.addWidget(frame)
+
+        self.message_bar = QgsMessageBar(frame)
+        layout.addWidget(self.message_bar)
+        self.stack = QStackedWidget(frame)
+        layout.addWidget(self.stack, 1)
+
+        page = QWidget(self.stack)
+        page_layout = QVBoxLayout(page)
+        page_layout.setContentsMargins(0, 0, 0, 0)
+        page_layout.setSpacing(4)
+        self.search_panel = SearchPanel(self.iface, page)
+        page_layout.addWidget(self.search_panel)
+        row = QHBoxLayout()
+        self.count_label = QLabel(page)
+        self.footprints_check = QCheckBox(self.tr("Footprints on map"), page)
+        row.addWidget(self.count_label, 1)
+        row.addWidget(self.footprints_check)
+        page_layout.addLayout(row)
+        self.model = ResultsModel(self.thumbnails, self)
+        self.view = ResultsView(page)
+        self.view.setModel(self.model)
+        page_layout.addWidget(self.view, 1)
+        self.more_button = QPushButton(self.tr("Load more images"), page)
+        self.more_button.setVisible(False)
+        page_layout.addWidget(self.more_button)
+        self.stack.addWidget(page)
+
+        self.details = ProductDetails(self.stack)
+        self.stack.addWidget(self.details)
+        self.setWidget(container)
+        self._set_count(None)
+
+        last = settings.last_search()
+        self.search_panel.limit = last["limit"]
+        self.search_panel.cloud_slider.setValue(last["max_cloud"])
+        self.search_panel.set_aoi_mode(last["aoi_mode"])
+
+    def _connect(self) -> None:
+        panel = self.search_panel
+        panel.connectionChanged.connect(self._on_connection_changed)
+        panel.collectionChanged.connect(self._on_collection_changed)
+        panel.refreshRequested.connect(self.refresh_connections)
+        panel.newConnectionRequested.connect(
+            lambda: self.iface.openDataSourceManagerPage("stac")
+        )
+        panel.searchRequested.connect(self.search)
+        panel.cancelRequested.connect(self.session.cancel_search)
+
+        self.session.catalog_loading.connect(self._on_catalog_loading)
+        self.session.catalog_loaded.connect(self._on_catalog_loaded)
+        self.session.catalog_failed.connect(self._on_catalog_failed)
+        self.session.page_loaded.connect(self._on_page_loaded)
+        self.session.search_failed.connect(self._on_search_failed)
+        self.session.search_canceled.connect(lambda: panel.set_searching(False))
+
+        self.view.visibleRowsChanged.connect(self._request_thumbnails)
+        self.view.viewRequested.connect(
+            lambda item: self.add_product(item, NATURAL_COLOR)
+        )
+        self.view.downloadRequested.connect(self.download_image)
+        self.view.detailsRequested.connect(self.show_details)
+        self.view.selectionModel().currentChanged.connect(self._on_current_changed)
+        self.footprints_check.toggled.connect(self._toggle_footprints)
+        self.more_button.clicked.connect(self._load_more)
+
+        self.details.backRequested.connect(self.show_results)
+        self.details.downloadRequested.connect(self.download_selection)
+        self.details.addRequested.connect(self.add_selection)
+        self.details.zoomRequested.connect(self.highlighter.zoom_to)
+        self.details.copyUrlRequested.connect(
+            lambda item: QApplication.clipboard().setText(item.self_href)
+        )
+        self.previews.loaded.connect(self._on_preview)
+
+        self.downloads.finished.connect(self._on_download_finished)
+        self.visibilityChanged.connect(self._on_visibility)
+
+    # connections and catalog
+
+    def _on_visibility(self, visible: bool) -> None:  # noqa: FBT001
+        # No signal reports STAC connection changes; refresh when the dock shows.
+        if visible:
+            self.refresh_connections()
+
+    def refresh_connections(self) -> None:
+        names = connections.connection_names()
+        current = self.search_panel.current_connection() or (
+            connections.selected_connection()
+        )
+        self.search_panel.set_connections(names, current)
+        selected = self.search_panel.current_connection()
+        loaded = self.session.connection.name if self.session.connection else ""
+        info = connections.connection_info(selected)
+        changed = (
+            info is None
+            or self.session.connection is None
+            or info.url != self.session.connection.url
+        )
+        if selected != loaded or changed:
+            self._on_connection_changed(selected)
+        if not names:
+            self.message(
+                self.tr("No STAC connection in QGIS. Use + to create one."),
+                Qgis.MessageLevel.Info,
+            )
+
+    def _on_connection_changed(self, name: str) -> None:
+        self._clear_results()
+        self.search_panel.set_collections([], "")
+        if not name:
+            self.session.set_connection("")
+            return
+        connections.set_selected_connection(name)
+        self.session.set_connection(name)
+
+    def _on_catalog_loading(self) -> None:
+        self.count_label.setText(self.tr("Reading catalog…"))
+        self.search_panel.search_button.setEnabled(False)
+
+    def _on_catalog_loaded(self, result) -> None:
+        caps = result.capabilities
+        self.search_panel.search_button.setEnabled(True)
+        last = settings.last_search()["collections"]
+        self.search_panel.set_collections(result.collections, last[0] if last else "")
+        self._set_count(None)
+        tooltip = self.tr(
+            "STAC API: {api} · search GET: {get} · POST: {post} · CQL2: {cql2}"
+        ).format(
+            api=caps.is_api,
+            get=caps.search_get,
+            post=caps.search_post,
+            cql2=caps.filter_cql2_text or caps.filter_cql2_json,
+        )
+        self.search_panel.connection_combo.setToolTip(tooltip)
+        if not caps.can_search:
+            self.message(
+                self.tr(
+                    "Static catalog: no server-side search. Items of the chosen "
+                    "collection are listed and filtered locally."
+                ),
+                Qgis.MessageLevel.Warning,
+            )
+
+    def _on_catalog_failed(self, error: str) -> None:
+        self.search_panel.search_button.setEnabled(True)
+        self._set_count(None)
+        self.message(error, Qgis.MessageLevel.Critical)
+
+    def _on_collection_changed(self, collection_id: str) -> None:
+        collection = self.session.collections.get(collection_id)
+        has_eo = collection.has_eo if collection else None
+        self.search_panel.set_cloud_enabled(has_eo is not False)
+
+    # search
+
+    def search(self) -> None:
+        params, error = self.search_panel.params()
+        if params is None:
+            self.message(error, Qgis.MessageLevel.Warning)
+            return
+        settings.save_last_search(
+            params.collections,
+            params.limit,
+            self.search_panel.cloud_slider.value(),
+            self.search_panel.aoi_mode(),
+        )
+        plan = self.session.search(params)
+        if plan is None:
+            self.message(
+                self.tr("This catalog cannot be searched."), Qgis.MessageLevel.Warning
+            )
+            return
+        self.search_panel.set_searching(True)
+        self.count_label.setText(self.tr("Searching…"))
+        if params.has_cloud_filter and plan.cloud_mode == CloudFilterMode.CLIENT:
+            self.message(
+                self.tr(
+                    "The catalog does not filter by cloud cover; the filter is "
+                    "applied locally and pages may have fewer items."
+                ),
+                Qgis.MessageLevel.Info,
+            )
+
+    def _load_more(self) -> None:
+        if self.session.load_more():
+            self.more_button.setEnabled(False)
+            self.search_panel.set_searching(True)
+
+    def _on_page_loaded(self, page: ItemPage, append: bool) -> None:  # noqa: FBT001
+        self.search_panel.set_searching(False)
+        self.more_button.setEnabled(True)
+        if append:
+            self.model.append_items(page.items)
+        else:
+            self.thumbnails.clear_queue()
+            self.model.set_items(page.items)
+            self.view.scrollToTop()
+        self._matched = page.number_matched
+        self._set_count(page.number_matched)
+        self.more_button.setVisible(self.session.has_more)
+        if self.footprints_check.isChecked():
+            self.footprints.set_items(page.items, append=append)
+
+    def _on_search_failed(self, error: str) -> None:
+        self.search_panel.set_searching(False)
+        self.more_button.setEnabled(True)
+        self._set_count(getattr(self, "_matched", None))
+        self.message(error, Qgis.MessageLevel.Critical)
+
+    def _set_count(self, matched: int | None) -> None:
+        shown = self.model.rowCount()
+        if matched is not None:
+            text = self.tr("{shown} of {total} images").format(
+                shown=shown, total=matched
+            )
+        else:
+            text = self.tr("{shown} images").format(shown=shown)
+        self.count_label.setText(text)
+
+    def _clear_results(self) -> None:
+        self.session.cancel_search()
+        self.thumbnails.cancel_all()
+        self.thumbnails.clear_cache()
+        self.model.clear()
+        self.more_button.setVisible(False)
+        self.highlighter.show(None)
+        self.footprints.clear()
+        self._matched = None
+        self._set_count(None)
+        self.show_results()
+
+    def _auth(self) -> ConnectionAuth:
+        return self.session.connection_auth() or ConnectionAuth()
+
+    def _request_thumbnails(self, first: int, last: int) -> None:
+        size = QSize(THUMB_SIZE, THUMB_SIZE)
+        for row in range(last, first - 1, -1):
+            item = self.model.item(row)
+            thumb = item.thumbnail if item else None
+            if thumb is not None:
+                self.thumbnails.request(item.uid, thumb.href, self._auth(), size)
+
+    def _toggle_footprints(self, checked: bool) -> None:  # noqa: FBT001
+        if checked:
+            self.footprints.set_items(self.model.items)
+        else:
+            self.footprints.remove()
+
+    def _on_current_changed(self, current, _previous) -> None:
+        self.highlighter.show(self.model.item(current.row()))
+
+    # details
+
+    def show_details(self, item: Item) -> None:
+        collection = self.session.collections.get(item.collection)
+        self.details.set_item(item, collection.display_name if collection else "")
+        self.highlighter.show(item)
+        self.stack.setCurrentIndex(PAGE_DETAILS)
+        preview = item.preview
+        if preview is None:
+            return
+        key = "preview:" + item.uid
+        image = self.previews.cached(key) or self.thumbnails.cached(item.uid)
+        if image is not None:
+            self.details.set_preview(image)
+        self.previews.request(
+            key, preview.href, self._auth(), QSize(PREVIEW_PIXELS, PREVIEW_PIXELS)
+        )
+
+    def _on_preview(self, key: str, image) -> None:
+        item = self.details.item
+        if item is not None and key == "preview:" + item.uid:
+            self.details.set_preview(image)
+
+    def show_results(self) -> None:
+        self.stack.setCurrentIndex(PAGE_SEARCH)
+
+    # downloads
+
+    def _download_dir(self) -> str:
+        directory = settings.download_dir()
+        if directory and Path(directory).is_dir():
+            return directory
+        directory = QFileDialog.getExistingDirectory(
+            self, self.tr("Download folder"), directory or str(Path.home())
+        )
+        if directory:
+            settings.set_download_dir(directory)
+        return directory
+
+    def _expand(self, item: Item, entries: list) -> list[Asset]:
+        assets: list[Asset] = []
+        for entry in entries:
+            for asset in (
+                product_assets(item, entry) if isinstance(entry, Product) else [entry]
+            ):
+                if asset not in assets:
+                    assets.append(asset)
+        return assets
+
+    def download_image(self, item: Item) -> None:
+        """Card download: the natural color assets, else every data asset."""
+        selection = select_rgb(item)
+        if selection.visual is not None:
+            assets = [selection.visual]
+        elif selection.bands:
+            assets = selection.bands
+        else:
+            assets = [
+                a for a in item.assets.values() if a.is_downloadable and can_load(a)
+            ]
+        self.download_selection(item, assets)
+
+    def download_selection(self, item: Item, entries: list) -> list[str]:
+        assets = [a for a in self._expand(item, entries) if a.is_downloadable]
+        if not assets:
+            self.message(self.tr("Nothing to download."), Qgis.MessageLevel.Info)
+            return []
+        directory = self._download_dir()
+        if not directory:
+            return []
+        targets = [(a, destination_path(directory, item, a)) for a in assets]
+        existing = [p for _a, p in targets if p.exists()]
+        if existing:
+            answer = QMessageBox.question(
+                self,
+                self.tr("Overwrite files"),
+                self.tr("{n} file(s) already exist. Overwrite them?").format(
+                    n=len(existing)
+                ),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                targets = [(a, p) for a, p in targets if not p.exists()]
+        keys = []
+        for asset, path in targets:
+            request = DownloadRequest(
+                url=asset.http_href(),
+                destination=path,
+                auth=self._auth(),
+                expected_size=asset.size,
+                checksum=asset.checksum,
+                label=f"{item.id} {asset.key}",
+            )
+            if self.downloads.enqueue(request):
+                keys.append(request.key)
+        if keys:
+            self.message(
+                self.tr("{n} download(s) started.").format(n=len(keys)),
+                Qgis.MessageLevel.Info,
+            )
+        return keys
+
+    def _on_download_finished(self, result) -> None:
+        pending = self._pending_load.pop(result.request.key, None)
+        if not result.ok:
+            if result.error:
+                self.message(
+                    self.tr("Download failed: {name}: {error}").format(
+                        name=result.request.label, error=result.error
+                    ),
+                    Qgis.MessageLevel.Critical,
+                )
+            return
+        if pending is not None:
+            item, asset = pending
+            self._add_asset(item, asset, str(result.request.destination))
+            return
+        folder = result.request.destination.parent
+        widget = self.message_bar.createMessage(
+            self.tr("Downloaded {name}").format(name=result.request.destination.name)
+        )
+        button = QPushButton(self.tr("Open folder"), widget)
+        button.clicked.connect(
+            lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+        )
+        widget.layout().addWidget(button)
+        self.message_bar.pushWidget(widget, Qgis.MessageLevel.Success, MESSAGE_SECONDS)
+
+    # add to map
+
+    def add_selection(self, item: Item, assets: list[Asset], products: list) -> None:
+        skipped = [a.key for a in assets if not can_load(a)]
+        for asset in assets:
+            if can_load(asset):
+                self.load_asset(item, asset)
+        for product in products:
+            self.add_product(item, product)
+        if skipped:
+            self.message(
+                self.tr("Cannot be added to the map (download only): {keys}").format(
+                    keys=", ".join(skipped)
+                ),
+                Qgis.MessageLevel.Info,
+            )
+
+    def load_asset(self, item: Item, asset: Asset) -> None:
+        directory = settings.download_dir()
+        local = destination_path(directory, item, asset) if directory else None
+        if local is not None and local_file_exists(local):
+            self._add_asset(item, asset, str(local))
+            return
+        if needs_local_copy(asset, self._auth()) or needs_download_to_load(asset):
+            answer = QMessageBox.question(
+                self,
+                self.tr("Download first?"),
+                self.tr(
+                    "{key} is not optimized for remote access. Download it "
+                    "before adding it to the map?"
+                ).format(key=asset.key),
+                QMessageBox.StandardButton.Yes
+                | QMessageBox.StandardButton.No
+                | QMessageBox.StandardButton.Cancel,
+            )
+            if answer == QMessageBox.StandardButton.Cancel:
+                return
+            if answer == QMessageBox.StandardButton.Yes:
+                for key in self.download_selection(item, [asset]):
+                    self._pending_load[key] = (item, asset)
+                return
+        self._add_asset(item, asset)
+
+    def _add_asset(
+        self, item: Item, asset: Asset, local_path: str | None = None
+    ) -> None:
+        layer = create_layer(asset, f"{item.id} {asset.key}", self._auth(), local_path)
+        if layer is None:
+            self.message(
+                self.tr("Could not open {key}.").format(key=asset.key),
+                Qgis.MessageLevel.Critical,
+            )
+            return
+        add_layer(layer)
+
+    def add_product(self, item: Item, product: Product) -> None:
+        if product == NATURAL_COLOR:
+            selection = select_rgb(item)
+            if selection.visual is not None:
+                self.load_asset(item, selection.visual)
+                return
+            if not selection.ok:
+                self.message(selection.reason, Qgis.MessageLevel.Warning)
+                return
+            assets = selection.bands
+        else:
+            assets = product_assets(item, product)
+        for asset in assets:
+            if asset.href.startswith(("http://", "https://")):
+                register_gdal_credentials(asset.href, self._auth())
+        paths = [gdal_path(a.href) for a in assets]
+        name = f"{item.id} {product.label}"
+        output = self.vrt_dir / f"{safe_name(item.uid)}_{product.key}.vrt"
+        task = VrtTask(name, paths, str(output), index=product.is_index)
+        task.done.connect(self._on_vrt_done)
+        self.registry.start(task)
+        self.message(
+            self.tr("Preparing {name}…").format(name=product.label),
+            Qgis.MessageLevel.Info,
+        )
+
+    def _on_vrt_done(self, task: VrtTask) -> None:
+        if task.was_canceled:
+            return
+        if task.error or not task.result:
+            self.message(task.error, Qgis.MessageLevel.Critical)
+            return
+        layer = QgsRasterLayer(task.result, task.name, "gdal")
+        if not layer.isValid():
+            self.message(
+                self.tr("Could not open {name}.").format(name=task.name),
+                Qgis.MessageLevel.Critical,
+            )
+            return
+        if task.index:
+            style_index(layer)
+        else:
+            stretch_rgb(layer)
+        add_layer(layer)
+
+    # helpers
+
+    def message(self, text: str, level: Qgis.MessageLevel) -> None:
+        if text:
+            self.message_bar.pushMessage(text, level, MESSAGE_SECONDS)
+
+    def shutdown(self) -> None:
+        self.session.shutdown()
+        self.registry.cancel_all()
+        self.downloads.cancel_all()
+        self.thumbnails.close()
+        self.previews.close()
+        self.search_panel.unload()
+        self.highlighter.remove()

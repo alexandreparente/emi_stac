@@ -1,0 +1,113 @@
+{
+  "type": "Feature",
+  "stac_version": "1.0.0",
+  "id": "LC09_L2SP_219076_20261130_02_T1",
+  "collection": "landsat-c2-l2",
+  "bbox": [
+    -46.1,
+    -24.0,
+    -43.8,
+    -21.9
+  ],
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          -46.1,
+          -24.0
+        ],
+        [
+          -43.8,
+          -24.0
+        ],
+        [
+          -43.8,
+          -21.9
+        ],
+        [
+          -46.1,
+          -21.9
+        ],
+        [
+          -46.1,
+          -24.0
+        ]
+      ]
+    ]
+  },
+  "properties": {
+    "datetime": "2026-11-30T12:58:01.5Z",
+    "platform": "landsat-9",
+    "instruments": [
+      "oli",
+      "tirs"
+    ],
+    "eo:cloud_cover": 40.2
+  },
+  "assets": {
+    "red": {
+      "href": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/x_SR_B4.TIF",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "eo:bands": [
+        {
+          "name": "OLI_B4",
+          "common_name": "red"
+        }
+      ],
+      "gsd": 30
+    },
+    "green": {
+      "href": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/x_SR_B3.TIF",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "eo:bands": [
+        {
+          "name": "OLI_B3",
+          "common_name": "green"
+        }
+      ],
+      "gsd": 30
+    },
+    "blue": {
+      "href": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/x_SR_B2.TIF",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "eo:bands": [
+        {
+          "name": "OLI_B2",
+          "common_name": "blue"
+        }
+      ],
+      "gsd": 30
+    },
+    "tilejson": {
+      "href": "https://planetarycomputer.microsoft.com/api/data/v1/item/tilejson.json?collection=landsat-c2-l2&item=x",
+      "type": "application/json",
+      "roles": [
+        "tiles"
+      ]
+    },
+    "rendered_preview": {
+      "href": "https://planetarycomputer.microsoft.com/api/data/v1/item/preview.png?collection=landsat-c2-l2&item=x&assets=red&assets=green&assets=blue&format=png",
+      "type": "image/png",
+      "roles": [
+        "overview"
+      ],
+      "title": "Rendered preview"
+    }
+  },
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/x"
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+# emiSTAC - search, preview, download and load STAC assets in QGIS
+# Copyright (C) 2026 Alexandre Parente Lima
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+import time
+
+import numpy as np
+import pytest
+from osgeo import gdal, osr
+from qgis.core import QgsApplication, QgsProject, QgsSingleBandPseudoColorRenderer
+from qgis.testing.mocked import get_iface
+
+from emi_stac.core.composites import available_products
+from emi_stac.models.item import Item
+from emi_stac.ui.dock_widget import EmiStacDock
+
+
+@pytest.fixture
+def dock():
+    widget = EmiStacDock(get_iface())
+    yield widget
+    widget.shutdown()
+    widget.deleteLater()
+
+
+def test_dock_builds(dock):
+    assert dock.windowTitle() == "emiSTAC"
+    assert dock.stack.count() == 2
+
+
+def test_details_page(dock, load_fixture):
+    item = Item.from_dict(load_fixture("item_earth_search_s2.json"))
+    dock.show_details(item)
+    details = dock.details
+    assert dock.stack.currentIndex() == 1
+    assert details.images_group.title().startswith("Images (")
+    assert (
+        details.compositions_group.isVisibleTo(dock)
+        or not details.compositions_group.boxes
+    )
+    box, asset = details.images_group.boxes[0]
+    box.setChecked(True)
+    assert details.selected_assets() == [asset]
+    assert "1" in details.selected_label.text()
+    dock.show_results()
+    assert dock.stack.currentIndex() == 0
+
+
+def test_results_cards(dock, load_fixture):
+    items = [
+        Item.from_dict(load_fixture(name))
+        for name in ("item_earth_search_s2.json", "item_bdc_cbers.json")
+    ]
+    dock.model.set_items(items)
+    assert dock.model.rowCount() == 2
+    dock.view.resize(400, 600)
+    dock.view.grab()
+
+
+def _write_band(path, value):
+
+    ds = gdal.GetDriverByName("GTiff").Create(str(path), 10, 10, 1, gdal.GDT_UInt16)
+    ds.SetGeoTransform([500000, 10, 0, 7400000, 0, -10])
+    srs = osr.SpatialReference()
+    srs.ImportFromEPSG(32723)
+    ds.SetProjection(srs.ExportToWkt())
+    ds.GetRasterBand(1).WriteArray(np.full((10, 10), value, dtype=np.uint16))
+    ds = None
+    return str(path)
+
+
+def _wait_for_layers(count, timeout_s=20):
+
+    deadline = time.time() + timeout_s
+    while len(QgsProject.instance().mapLayers()) < count and time.time() < deadline:
+        QgsApplication.processEvents()
+        time.sleep(0.05)
+    return QgsProject.instance().mapLayers()
+
+
+def test_products_are_added_to_map(dock, tmp_path):
+
+    QgsProject.instance().clear()
+    bands = {"blue": 100, "green": 200, "red": 300, "nir": 900}
+    assets = {
+        name: {
+            "href": _write_band(tmp_path / f"{name}.tif", value),
+            "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+            "eo:bands": [{"common_name": name}],
+        }
+        for name, value in bands.items()
+    }
+    item = Item.from_dict({"id": "local", "collection": "c", "assets": assets})
+    dock.vrt_dir = tmp_path / "vrt"
+    compositions, indices = available_products(item)
+    ndvi = next(p for p in indices if p.key == "ndvi")
+    dock.add_product(item, compositions[0])
+    dock.add_product(item, ndvi)
+    layers = list(_wait_for_layers(2).values())
+    assert len(layers) == 2
+    index_layer = next(lyr for lyr in layers if "NDVI" in lyr.name())
+    assert isinstance(index_layer.renderer(), QgsSingleBandPseudoColorRenderer)
+    value, ok = index_layer.dataProvider().sample(index_layer.extent().center(), 1)
+    assert ok
+    assert abs(value - 0.5) < 1e-6
+    rgb = next(lyr for lyr in layers if lyr is not index_layer)
+    assert rgb.bandCount() == 3
+    QgsProject.instance().clear()

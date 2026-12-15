@@ -1,0 +1,18 @@
+[general]
+name=emiSTAC
+qgisMinimumVersion=3.44
+qgisMaximumVersion=4.99
+description=Search, preview, download and load assets from STAC catalogs
+version=0.1.0
+author=Alexandre Parente Lima
+email=alexandre.parente@gmail.com
+about=emiSTAC searches STAC catalogs using the STAC connections already configured in QGIS. Results are shown in a dock with thumbnails and metadata; footprints, natural color composites and assets can be loaded into the project or downloaded with progress, cancellation and integrity checks. Supports cloud cover and geometry filters, pagination and authenticated connections.
+repository=https://github.com/alexandreparente/emi_stac
+tracker=https://github.com/alexandreparente/emi_stac/issues
+homepage=https://github.com/alexandreparente/emi_stac
+category=Web
+icon=icon.svg
+experimental=True
+deprecated=False
+tags=stac,catalog,remote sensing,satellite,imagery,cog,download,search
+changelog=0.1.0 First development version

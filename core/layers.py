@@ -1,0 +1,264 @@
+# emiSTAC - search, preview, download and load STAC assets in QGIS
+# Copyright (C) 2026 Alexandre Parente Lima
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+"""Layer URIs, asset loading and the footprint layer. Main thread only."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from qgis.core import (
+    Qgis,
+    QgsColorRampShader,
+    QgsContrastEnhancement,
+    QgsFeature,
+    QgsField,
+    QgsMapLayer,
+    QgsMultiBandColorRenderer,
+    QgsPointCloudLayer,
+    QgsProject,
+    QgsRasterLayer,
+    QgsRasterShader,
+    QgsRectangle,
+    QgsSingleBandPseudoColorRenderer,
+    QgsStyle,
+    QgsVectorLayer,
+)
+from qgis.gui import QgsMapCanvas, QgsRubberBand
+from qgis.PyQt.QtCore import QMetaType
+from qgis.PyQt.QtGui import QColor
+
+from emi_stac.models.asset import Asset, LayerKind
+from emi_stac.models.item import Item
+from emi_stac.utils.authentication import ConnectionAuth, register_gdal_credentials
+from emi_stac.utils.geometry import (
+    WGS84,
+    bbox_to_geometry,
+    geojson_to_geometry,
+    to_wgs84_transform,
+)
+
+FOOTPRINT_LAYER_NAME = "emiSTAC footprints"
+STRETCH_SAMPLE = 250000
+BBOX_2D = 4
+BBOX_3D = 6
+RGB_BANDS = 3
+
+
+@dataclass
+class LayerSource:
+    provider: str
+    uri: str
+    kind: LayerKind
+
+
+def gdal_path(href: str) -> str:
+    """GDAL virtual path for remote hrefs; local paths are kept."""
+    if href.startswith(("http://", "https://")):
+        return f"/vsicurl/{href}"
+    if href.startswith("s3://"):
+        return f"/vsis3/{href[5:]}"
+    if href.startswith("file://"):
+        return href[7:]
+    return href
+
+
+def is_remote(href: str) -> bool:
+    return href.startswith(("http://", "https://", "s3://"))
+
+
+def layer_source(asset: Asset, local_path: str | None = None) -> LayerSource | None:
+    kind = asset.layer_kind
+    if kind is None:
+        return None
+    href = local_path or asset.href
+    if kind == LayerKind.POINT_CLOUD:
+        provider = (
+            "copc" if asset.extension == ".copc.laz" or "copc" in asset.mime else "pdal"
+        )
+        if href.endswith("ept.json"):
+            provider = "ept"
+        return LayerSource(provider, href, kind)
+    provider = "gdal" if kind == LayerKind.RASTER else "ogr"
+    return LayerSource(provider, gdal_path(href), kind)
+
+
+def needs_local_copy(asset: Asset, auth: ConnectionAuth) -> bool:
+    """Point cloud providers do not receive the connection credentials."""
+    source = layer_source(asset)
+    if source is None or not is_remote(asset.href):
+        return False
+    if source.provider == "pdal":
+        return True
+    return source.kind == LayerKind.POINT_CLOUD and not auth.is_empty
+
+
+def create_layer(
+    asset: Asset,
+    name: str,
+    auth: ConnectionAuth,
+    local_path: str | None = None,
+) -> QgsMapLayer | None:
+    source = layer_source(asset, local_path)
+    if source is None:
+        return None
+    if local_path is None and asset.href.startswith(("http://", "https://")):
+        register_gdal_credentials(asset.href, auth)
+    if source.kind == LayerKind.RASTER:
+        layer = QgsRasterLayer(source.uri, name, source.provider)
+    elif source.kind == LayerKind.VECTOR:
+        layer = QgsVectorLayer(source.uri, name, source.provider)
+    else:
+        layer = QgsPointCloudLayer(source.uri, name, source.provider)
+    return layer if layer.isValid() else None
+
+
+def add_layer(layer: QgsMapLayer) -> QgsMapLayer:
+    return QgsProject.instance().addMapLayer(layer)
+
+
+def stretch_rgb(layer: QgsRasterLayer) -> None:
+    """Cumulative cut stretch, suited to UInt16 reflectance bands."""
+    if layer.bandCount() < RGB_BANDS:
+        return
+    renderer = QgsMultiBandColorRenderer(layer.dataProvider(), 1, 2, 3)
+    layer.setRenderer(renderer)
+    layer.setContrastEnhancement(
+        QgsContrastEnhancement.ContrastEnhancementAlgorithm.StretchToMinimumMaximum,
+        Qgis.RasterRangeLimit.CumulativeCut,
+        QgsRectangle(),
+        STRETCH_SAMPLE,
+    )
+
+
+def style_index(layer: QgsRasterLayer) -> None:
+    """Red-yellow-green ramp over the -1..1 range of normalized differences."""
+    ramp = QgsStyle.defaultStyle().colorRamp("RdYlGn")
+    function = QgsColorRampShader(-1.0, 1.0, ramp)
+    function.classifyColorRamp()
+    shader = QgsRasterShader()
+    shader.setRasterShaderFunction(function)
+    renderer = QgsSingleBandPseudoColorRenderer(layer.dataProvider(), 1, shader)
+    renderer.setClassificationMin(-1.0)
+    renderer.setClassificationMax(1.0)
+    layer.setRenderer(renderer)
+
+
+def item_geometry(item: Item):
+    geometry = geojson_to_geometry(item.geometry)
+    bbox = item.bbox or []
+    if geometry.isEmpty() and len(bbox) in (BBOX_2D, BBOX_3D):
+        # 3D bbox: [w, s, zmin, e, n, zmax]
+        flat = bbox if len(bbox) == BBOX_2D else [bbox[0], bbox[1], bbox[3], bbox[4]]
+        geometry = bbox_to_geometry(flat)
+    return geometry
+
+
+class FootprintLayer:
+    """Single memory layer holding the footprints of the result page."""
+
+    FIELDS = (
+        ("id", QMetaType.Type.QString),
+        ("collection", QMetaType.Type.QString),
+        ("datetime", QMetaType.Type.QString),
+        ("cloud_cover", QMetaType.Type.Double),
+    )
+
+    def __init__(self) -> None:
+        self._layer_id = ""
+
+    def layer(self) -> QgsVectorLayer | None:
+        return (
+            QgsProject.instance().mapLayer(self._layer_id) if self._layer_id else None
+        )
+
+    def _ensure(self) -> QgsVectorLayer:
+        layer = self.layer()
+        if layer is not None:
+            return layer
+        layer = QgsVectorLayer(
+            "MultiPolygon?crs=EPSG:4326", FOOTPRINT_LAYER_NAME, "memory"
+        )
+        layer.dataProvider().addAttributes([QgsField(n, t) for n, t in self.FIELDS])
+        layer.updateFields()
+        symbol = layer.renderer().symbol()
+        symbol.setColor(QColor(255, 140, 0, 40))
+        symbol.symbolLayer(0).setStrokeColor(QColor(255, 140, 0))
+        QgsProject.instance().addMapLayer(layer)
+        self._layer_id = layer.id()
+        return layer
+
+    def set_items(self, items: list[Item], *, append: bool = False) -> None:
+        layer = self._ensure()
+        provider = layer.dataProvider()
+        if not append:
+            provider.truncate()
+        features = []
+        for item in items:
+            geometry = item_geometry(item)
+            if geometry.isEmpty():
+                continue
+            geometry.convertToMultiType()
+            feature = QgsFeature(layer.fields())
+            feature.setGeometry(geometry)
+            acquired = item.acquired
+            feature.setAttributes(
+                [
+                    item.id,
+                    item.collection,
+                    acquired.isoformat() if acquired else None,
+                    item.cloud_cover,
+                ]
+            )
+            features.append(feature)
+        provider.addFeatures(features)
+        layer.updateExtents()
+        layer.triggerRepaint()
+
+    def clear(self) -> None:
+        layer = self.layer()
+        if layer is not None:
+            layer.dataProvider().truncate()
+            layer.triggerRepaint()
+
+    def remove(self) -> None:
+        if self.layer() is not None:
+            QgsProject.instance().removeMapLayer(self._layer_id)
+        self._layer_id = ""
+
+
+class Highlighter:
+    def __init__(self, canvas: QgsMapCanvas) -> None:
+        self.canvas = canvas
+        self.band = QgsRubberBand(canvas, Qgis.GeometryType.Polygon)
+        self.band.setColor(QColor(255, 0, 0))
+        self.band.setFillColor(QColor(255, 0, 0, 30))
+        self.band.setWidth(2)
+
+    def show(self, item: Item | None) -> None:
+        self.band.reset(Qgis.GeometryType.Polygon)
+        if item is None:
+            return
+        geometry = item_geometry(item)
+        if not geometry.isEmpty():
+            self.band.setToGeometry(geometry, WGS84)
+
+    def zoom_to(self, item: Item) -> None:
+        geometry = item_geometry(item)
+        if geometry.isEmpty():
+            return
+        transform = to_wgs84_transform(self.canvas.mapSettings().destinationCrs())
+        extent = transform.transformBoundingBox(
+            geometry.boundingBox(), Qgis.TransformDirection.Reverse
+        )
+        extent.scale(1.1)
+        self.canvas.setExtent(extent)
+        self.canvas.refresh()
+
+    def remove(self) -> None:
+        self.band.reset(Qgis.GeometryType.Polygon)
+        self.canvas.scene().removeItem(self.band)
+
+
+def local_file_exists(path: Path) -> bool:
+    return path.is_file() and path.stat().st_size > 0

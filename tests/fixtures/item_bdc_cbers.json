@@ -1,0 +1,77 @@
+{
+  "type": "Feature",
+  "stac_version": "1.0.0",
+  "id": "CB4A-WFI-L4-SR-1_V2_20261128_215_132",
+  "collection": "CB4A-WFI-L4-SR-1",
+  "bbox": [
+    -56.0,
+    -14.2,
+    -48.0,
+    -6.4
+  ],
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          -56.0,
+          -14.2
+        ],
+        [
+          -48.0,
+          -14.2
+        ],
+        [
+          -48.0,
+          -6.4
+        ],
+        [
+          -56.0,
+          -6.4
+        ],
+        [
+          -56.0,
+          -14.2
+        ]
+      ]
+    ]
+  },
+  "properties": {
+    "datetime": "2026-11-28T13:40:00Z",
+    "platform": "CBERS-4A",
+    "instruments": [
+      "WFI"
+    ]
+  },
+  "assets": {
+    "thumbnail": {
+      "href": "https://data.inpe.br/bdc/data/x/thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ]
+    },
+    "BAND13": {
+      "href": "https://data.inpe.br/bdc/data/x/BAND13.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ]
+    },
+    "BAND14": {
+      "href": "https://data.inpe.br/bdc/data/x/BAND14.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ]
+    },
+    "BAND15": {
+      "href": "https://data.inpe.br/bdc/data/x/BAND15.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ]
+    }
+  },
+  "links": []
+}

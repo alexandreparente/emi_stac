@@ -1,0 +1,16 @@
+{
+  "type": "Catalog",
+  "id": "static",
+  "stac_version": "1.0.0",
+  "description": "Static",
+  "links": [
+    {
+      "rel": "child",
+      "href": "./coll/collection.json"
+    },
+    {
+      "rel": "self",
+      "href": "https://example.org/catalog.json"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "_comment": "Asset keys for red, green and blue per collection id, used when band metadata is missing. Patterns use fnmatch and ignore case; keys are tried in order.",
+  "rules": {
+    "sentinel-2-*": {
+      "red": [
+        "red",
+        "B04",
+        "B4"
+      ],
+      "green": [
+        "green",
+        "B03",
+        "B3"
+      ],
+      "blue": [
+        "blue",
+        "B02",
+        "B2"
+      ]
+    },
+    "landsat-c2-l2": {
+      "red": [
+        "red",
+        "SR_B4"
+      ],
+      "green": [
+        "green",
+        "SR_B3"
+      ],
+      "blue": [
+        "blue",
+        "SR_B2"
+      ]
+    },
+    "landsat-c2-l1": {
+      "red": [
+        "red",
+        "B4"
+      ],
+      "green": [
+        "green",
+        "B3"
+      ],
+      "blue": [
+        "blue",
+        "B2"
+      ]
+    },
+    "landsat-*": {
+      "red": [
+        "red",
+        "B4",
+        "SR_B4"
+      ],
+      "green": [
+        "green",
+        "B3",
+        "SR_B3"
+      ],
+      "blue": [
+        "blue",
+        "B2",
+        "SR_B2"
+      ]
+    },
+    "hls*": {
+      "red": [
+        "B04",
+        "red"
+      ],
+      "green": [
+        "B03",
+        "green"
+      ],
+      "blue": [
+        "B02",
+        "blue"
+      ]
+    },
+    "cb4*wfi*": {
+      "red": [
+        "BAND15"
+      ],
+      "green": [
+        "BAND14"
+      ],
+      "blue": [
+        "BAND13"
+      ]
+    },
+    "cb4a*wfi*": {
+      "red": [
+        "BAND15"
+      ],
+      "green": [
+        "BAND14"
+      ],
+      "blue": [
+        "BAND13"
+      ]
+    },
+    "cb4*mux*": {
+      "red": [
+        "BAND7"
+      ],
+      "green": [
+        "BAND6"
+      ],
+      "blue": [
+        "BAND5"
+      ]
+    },
+    "amz1*wfi*": {
+      "red": [
+        "BAND3"
+      ],
+      "green": [
+        "BAND2"
+      ],
+      "blue": [
+        "BAND1"
+      ]
+    }
+  }
+}

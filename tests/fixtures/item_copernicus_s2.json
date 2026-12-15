@@ -1,0 +1,122 @@
+{
+  "type": "Feature",
+  "stac_version": "1.1.0",
+  "id": "S2A_MSIL2A_20261202T131241_N0511_R138_T23KLP_20261202T170000",
+  "collection": "sentinel-2-l2a",
+  "bbox": [
+    -45.97,
+    -23.58,
+    -44.9,
+    -22.58
+  ],
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          -45.97,
+          -23.58
+        ],
+        [
+          -44.9,
+          -23.58
+        ],
+        [
+          -44.9,
+          -22.58
+        ],
+        [
+          -45.97,
+          -22.58
+        ],
+        [
+          -45.97,
+          -23.58
+        ]
+      ]
+    ]
+  },
+  "properties": {
+    "datetime": "2026-12-02T13:12:41.024000Z",
+    "platform": "sentinel-2a",
+    "instruments": [
+      "msi"
+    ],
+    "eo:cloud_cover": 0.9
+  },
+  "assets": {
+    "thumbnail": {
+      "href": "https://datahub.creodias.eu/odata/v1/Assets(00000000-0000-0000-0000-000000000000)/$value",
+      "type": "image/jpeg",
+      "roles": [
+        "thumbnail",
+        "overview"
+      ],
+      "title": "Quicklook"
+    },
+    "B04_10m": {
+      "href": "s3://eodata/Sentinel-2/MSI/L2A/x/B04_10m.jp2",
+      "type": "image/jp2",
+      "roles": [
+        "data",
+        "reflectance"
+      ],
+      "bands": [
+        {
+          "name": "B04",
+          "eo:common_name": "red",
+          "eo:center_wavelength": 0.665
+        }
+      ],
+      "gsd": 10,
+      "alternate": {
+        "https": {
+          "href": "https://zipper.dataspace.copernicus.eu/odata/v1/x/B04_10m.jp2"
+        }
+      }
+    },
+    "B03_10m": {
+      "href": "s3://eodata/Sentinel-2/MSI/L2A/x/B03_10m.jp2",
+      "type": "image/jp2",
+      "roles": [
+        "data"
+      ],
+      "bands": [
+        {
+          "name": "B03",
+          "eo:common_name": "green"
+        }
+      ],
+      "gsd": 10
+    },
+    "B02_10m": {
+      "href": "s3://eodata/Sentinel-2/MSI/L2A/x/B02_10m.jp2",
+      "type": "image/jp2",
+      "roles": [
+        "data"
+      ],
+      "bands": [
+        {
+          "name": "B02",
+          "eo:common_name": "blue"
+        }
+      ],
+      "gsd": 10
+    },
+    "B04_20m": {
+      "href": "s3://eodata/Sentinel-2/MSI/L2A/x/B04_20m.jp2",
+      "type": "image/jp2",
+      "roles": [
+        "data"
+      ],
+      "bands": [
+        {
+          "name": "B04",
+          "eo:common_name": "red"
+        }
+      ],
+      "gsd": 20
+    }
+  },
+  "links": []
+}

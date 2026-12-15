@@ -1,0 +1,196 @@
+# emiSTAC - search, preview, download and load STAC assets in QGIS
+# Copyright (C) 2026 Alexandre Parente Lima
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+"""Connection, catalog and search state shared by the dock widgets."""
+
+from typing import TYPE_CHECKING
+
+from qgis.PyQt.QtCore import QCoreApplication, QObject, pyqtSignal
+
+from emi_stac.core.connections import ConnectionInfo, connection_info
+from emi_stac.core.search_service import (
+    SearchPlan,
+    SearchRequest,
+    build_search,
+    build_static_browse,
+    next_request,
+)
+from emi_stac.core.url_signing import UrlSigner, signer_for
+from emi_stac.models.search_params import SearchParams
+from emi_stac.tasks.base_task import TaskRegistry
+from emi_stac.tasks.capabilities_task import CatalogResult, CatalogTask
+from emi_stac.tasks.search_task import SearchTask
+
+if TYPE_CHECKING:
+    from emi_stac.models.catalog import Capabilities, ItemPage
+    from emi_stac.models.collection import Collection
+
+
+class StacSession(QObject):
+    catalog_loading = pyqtSignal()
+    catalog_loaded = pyqtSignal(object)
+    catalog_failed = pyqtSignal(str)
+    search_started = pyqtSignal(object)
+    page_loaded = pyqtSignal(object, bool)
+    search_failed = pyqtSignal(str)
+    search_canceled = pyqtSignal()
+
+    def __init__(self, registry: TaskRegistry, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self.registry = registry
+        self.connection: ConnectionInfo | None = None
+        self.capabilities: Capabilities | None = None
+        self.collections: dict[str, Collection] = {}
+        self.signer: UrlSigner | None = None
+        self.sign_urls = True
+        self._catalog_generation = 0
+        self._search_generation = 0
+        self._catalog_task: CatalogTask | None = None
+        self._search_task: SearchTask | None = None
+        self._plan: SearchPlan | None = None
+        self._last_request: SearchRequest | None = None
+        self._next_link = None
+
+    @property
+    def has_more(self) -> bool:
+        return self._next_link is not None
+
+    @property
+    def is_searching(self) -> bool:
+        return self._search_task is not None
+
+    def connection_auth(self):
+        return self.connection.auth if self.connection else None
+
+    def set_connection(self, name: str) -> bool:
+        """Read the connection from QGIS and load capabilities and collections."""
+        self.cancel_search()
+        if self._catalog_task is not None:
+            self._catalog_task.cancel()
+            self._catalog_task = None
+        self._catalog_generation += 1
+        self.connection = connection_info(name)
+        self.capabilities = None
+        self.collections = {}
+        self._next_link = None
+        if self.connection is None:
+            return False
+        self.signer = signer_for(self.connection.url)
+        task = CatalogTask(self.connection, self._catalog_generation)
+        task.done.connect(self._on_catalog_done)
+        self._catalog_task = task
+        self.catalog_loading.emit()
+        self.registry.start(task)
+        return True
+
+    def reload(self) -> bool:
+        return self.set_connection(self.connection.name) if self.connection else False
+
+    def _on_catalog_done(self, task: CatalogTask) -> None:
+        if task.generation != self._catalog_generation:
+            return
+        self._catalog_task = None
+        if task.was_canceled:
+            return
+        if task.error or task.result is None:
+            self.catalog_failed.emit(
+                task.error
+                or QCoreApplication.translate("emiSTAC", "Could not read the catalog.")
+            )
+            return
+        result: CatalogResult = task.result
+        self.capabilities = result.capabilities
+        self.collections = {c.id: c for c in result.collections}
+        self.catalog_loaded.emit(result)
+
+    def _item_assets(self, collection_ids: list[str]) -> dict:
+        ids = collection_ids or list(self.collections)
+        return {
+            cid: self.collections[cid].item_assets
+            for cid in ids
+            if cid in self.collections and self.collections[cid].item_assets
+        }
+
+    def plan_search(self, params: SearchParams) -> SearchPlan | None:
+        caps = self.capabilities
+        if caps is None:
+            return None
+        if caps.can_search:
+            return build_search(params, caps)
+        if len(params.collections) == 1 and params.collections[0] in self.collections:
+            collection = self.collections[params.collections[0]]
+            if collection.url:
+                return build_static_browse(params, collection.url)
+        return None
+
+    def search(self, params: SearchParams) -> SearchPlan | None:
+        plan = self.plan_search(params)
+        if plan is None or self.connection is None:
+            return None
+        self.cancel_search()
+        self._plan = plan
+        self._next_link = None
+        self._start(plan.request, append=False, params=params)
+        return plan
+
+    def load_more(self) -> bool:
+        if self._next_link is None or self._plan is None or self._last_request is None:
+            return False
+        request = next_request(self._next_link, self._last_request)
+        self._start(request, append=True)
+        return True
+
+    def _start(
+        self,
+        request: SearchRequest,
+        *,
+        append: bool,
+        params: SearchParams | None = None,
+    ) -> None:
+        self._search_generation += 1
+        collections = params.collections if params else []
+        task = SearchTask(
+            self.connection,
+            request,
+            self._plan.client_filter,
+            self._item_assets(collections),
+            self.signer if self.sign_urls else None,
+            self._search_generation,
+        )
+        task.append = append
+        task.done.connect(self._on_search_done)
+        self._search_task = task
+        self._last_request = request
+        self.search_started.emit(self._plan)
+        self.registry.start(task)
+
+    def cancel_search(self) -> None:
+        task, self._search_task = self._search_task, None
+        if task is not None:
+            self._search_generation += 1
+            task.cancel()
+            self.search_canceled.emit()
+
+    def _on_search_done(self, task: SearchTask) -> None:
+        # Results of an older search are discarded.
+        if task.generation != self._search_generation:
+            return
+        self._search_task = None
+        if task.was_canceled:
+            self.search_canceled.emit()
+            return
+        if task.error or task.result is None:
+            self.search_failed.emit(
+                task.error or QCoreApplication.translate("emiSTAC", "Search failed.")
+            )
+            return
+        page: ItemPage = task.result
+        self._next_link = page.next_link
+        self.page_loaded.emit(page, task.append)
+
+    def shutdown(self) -> None:
+        self.cancel_search()
+        if self._catalog_task is not None:
+            self._catalog_task.cancel()
+            self._catalog_task = None

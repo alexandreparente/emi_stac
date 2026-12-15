@@ -1,0 +1,65 @@
+# emiSTAC - search, preview, download and load STAC assets in QGIS
+# Copyright (C) 2026 Alexandre Parente Lima
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+from qgis.core import QgsFeedback
+
+from emi_stac.models.catalog import Capabilities
+from emi_stac.models.collection import Collection
+from emi_stac.models.link import find_link, parse_links
+from emi_stac.utils.authentication import ConnectionAuth
+from emi_stac.utils.network import CanceledError, StacError, request_json
+
+MAX_PAGES = 50
+
+
+def parse_collections(data: dict, base_url: str = "") -> list[Collection]:
+    return [
+        Collection.from_dict(c, base_url)
+        for c in data.get("collections") or []
+        if isinstance(c, dict) and c.get("id")
+    ]
+
+
+def _child_collections(
+    landing_url: str, auth: ConnectionAuth, feedback: QgsFeedback | None
+) -> list[Collection]:
+    """Static catalogs: follow child links of the root catalog."""
+    landing = request_json(landing_url, auth, feedback=feedback)
+    result = []
+    for link in parse_links(landing.get("links"), landing_url):
+        if link.rel != "child":
+            continue
+        if feedback is not None and feedback.isCanceled():
+            raise CanceledError
+        try:
+            data = request_json(link.href, auth, feedback=feedback)
+        except StacError:
+            continue
+        if isinstance(data, dict) and data.get("type") == "Collection":
+            result.append(Collection.from_dict(data, link.href))
+    return result
+
+
+def fetch_collections(
+    caps: Capabilities, auth: ConnectionAuth, feedback: QgsFeedback | None = None
+) -> list[Collection]:
+    """All collections; /collections is paginated through rel=next links."""
+    if not caps.collections_url:
+        return _child_collections(caps.root_url, auth, feedback)
+    collections: list[Collection] = []
+    seen: set[str] = set()
+    url: str | None = caps.collections_url
+    for _ in range(MAX_PAGES):
+        if not url or url in seen:
+            break
+        seen.add(url)
+        data = request_json(url, auth, feedback=feedback)
+        collections.extend(parse_collections(data, url))
+        next_link = find_link(parse_links(data.get("links"), url), "next")
+        url = next_link.href if next_link else None
+        if feedback is not None:
+            if feedback.isCanceled():
+                raise CanceledError
+            feedback.setProgress(min(95.0, len(seen) * 10.0))
+    return sorted(collections, key=lambda c: c.display_name.lower())
