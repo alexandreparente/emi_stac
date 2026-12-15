@@ -12,7 +12,8 @@ from qgis.PyQt.QtGui import QColor
 
 PREFIX = "emiSTAC/"
 
-DEFAULT_LIMIT = 50
+DEFAULT_PAGE_SIZE = 50
+MAX_PAGE_SIZE = 500
 DEFAULT_MAX_CLOUD = 100
 DEFAULT_FOOTPRINT_COLOR = QColor(128, 128, 128)
 DEFAULT_SELECTED_COLOR = QColor(255, 0, 0)
@@ -79,19 +80,25 @@ def inactivity_timeout_s() -> int:
     return value("download/inactivityTimeout", 60, int)
 
 
+def page_size() -> int:
+    """Images requested per result page."""
+    size = value("search/limit", DEFAULT_PAGE_SIZE, int)
+    return min(max(size, 1), MAX_PAGE_SIZE)
+
+
+def set_page_size(size: int) -> None:
+    set_value("search/limit", size)
+
+
 def last_search() -> dict:
     return {
         "collections": value("search/collections", [], list) or [],
-        "limit": value("search/limit", DEFAULT_LIMIT, int),
         "max_cloud": value("search/maxCloud", DEFAULT_MAX_CLOUD, int),
         "aoi_mode": value("search/aoiMode", "canvas", str),
     }
 
 
-def save_last_search(
-    collections: list[str], limit: int, max_cloud: int, aoi_mode: str
-) -> None:
+def save_last_search(collections: list[str], max_cloud: int, aoi_mode: str) -> None:
     set_value("search/collections", collections)
-    set_value("search/limit", limit)
     set_value("search/maxCloud", max_cloud)
     set_value("search/aoiMode", aoi_mode)

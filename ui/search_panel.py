@@ -22,6 +22,7 @@ from qgis.PyQt.QtWidgets import (
 from emi_stac.models.collection import Collection
 from emi_stac.models.search_params import SearchParams
 from emi_stac.ui.widgets.cloud_cover_slider import CloudCoverSlider
+from emi_stac.utils import settings
 from emi_stac.utils.geometry import extent_to_bbox, geometries_to_geojson
 from emi_stac.utils.i18n import TranslatableMixin
 from emi_stac.utils.icons import icon
@@ -29,7 +30,6 @@ from emi_stac.utils.icons import icon
 AOI_CANVAS = "canvas"
 AOI_LAYER = "layer"
 AOI_SELECTION = "selection"
-DEFAULT_LIMIT = 50
 
 
 def flat_button(name: str, tooltip: str, parent: QWidget) -> QToolButton:
@@ -53,7 +53,6 @@ class SearchPanel(TranslatableMixin, QWidget):
     def __init__(self, iface, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.canvas = iface.mapCanvas()
-        self.limit = DEFAULT_LIMIT
         self._searching = False
         self._build()
 
@@ -250,7 +249,7 @@ class SearchPanel(TranslatableMixin, QWidget):
                 start=start,
                 end=end,
                 max_cloud=cloud,
-                limit=self.limit,
+                limit=settings.page_size(),
             ),
             "",
         )

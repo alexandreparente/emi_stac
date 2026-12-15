@@ -151,7 +151,6 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self._set_count(None)
 
         last = settings.last_search()
-        self.search_panel.limit = last["limit"]
         self.search_panel.cloud_slider.setValue(last["max_cloud"])
         self.search_panel.set_aoi_mode(last["aoi_mode"])
 
@@ -283,7 +282,6 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             return
         settings.save_last_search(
             params.collections,
-            params.limit,
             self.search_panel.cloud_slider.value(),
             self.search_panel.aoi_mode(),
         )
