@@ -3,10 +3,10 @@ name=EmiSTAC
 qgisMinimumVersion=3.44
 qgisMaximumVersion=4.99
 description= Search, preview, download, and load geospatial data from STAC (SpatioTemporal Asset Catalogs) catalogs, providing seamless access to satellite imagery and other geospatial resources.
-version=0.1.0
+version=0.1.1
 author=Alexandre Parente Lima
 email=alexandre.parente@gmail.com
-about=emiSTAC searches STAC catalogs using the STAC connections already configured in QGIS. Results are shown in a dock with thumbnails and metadata; footprints, natural color composites and assets can be loaded into the project or downloaded with progress, cancellation and integrity checks. Supports cloud cover and geometry filters, pagination and authenticated connections.
+about=EmiSTAC searches STAC catalogs using the STAC connections configured in QGIS; Copernicus Data Space, Earth Search, INPE Data Cube and Planetary Computer are added as connections on first load. Results are shown in a dock with thumbnails and metadata; footprints, natural color composites and assets can be loaded into the project or downloaded with progress, cancellation and integrity checks. Supports cloud cover and geometry filters, pagination and authenticated connections.
 repository=https://github.com/alexandreparente/emi_stac
 tracker=https://github.com/alexandreparente/emi_stac/issues
 homepage=https://github.com/alexandreparente/emi_stac
@@ -15,4 +15,13 @@ icon=icon.svg
 experimental=True
 deprecated=False
 tags=stac,catalog,remote sensing,satellite,imagery,cog,download,search
-changelog=0.1.0 First development version
+changelog=
+    0.1.1
+    - Default STAC providers registered as QGIS connections, with a restore option
+    - Settings dialog (cache folder, footprint and selected image colors, images per page) and About in the Plugins menu
+    - Own EmiSTAC toolbar; Web menu entry removed
+    - Retry on HTTP 429 with Retry-After, larger collection pages and catalog reuse per connection
+    - Card download icon opens the details; downloads ask for the destination folder
+    - Draw-on-map and anywhere area options removed
+    0.1.0
+    - First development version
