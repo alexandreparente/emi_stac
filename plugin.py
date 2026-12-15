@@ -52,8 +52,13 @@ class EmiStacPlugin:
 
     def show_settings(self) -> None:
         dialog = SettingsDialog(self.iface.mainWindow())
-        if dialog.exec() and self.dock is not None:
+        accepted = dialog.exec()
+        if self.dock is None:
+            return
+        if accepted:
             self.dock.apply_settings()
+        if dialog.providers_restored:
+            self.dock.refresh_connections()
 
     def _ensure_dock(self) -> EmiStacDock:
         if self.dock is None:

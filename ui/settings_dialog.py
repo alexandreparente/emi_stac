@@ -10,11 +10,13 @@ from qgis.PyQt.QtWidgets import (
     QFormLayout,
     QGroupBox,
     QMessageBox,
+    QPushButton,
     QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
+from emi_stac.core.default_providers import DEFAULT_PROVIDERS, add_missing_providers
 from emi_stac.utils import settings
 from emi_stac.utils.i18n import TranslatableMixin
 from emi_stac.utils.icons import plugin_icon
@@ -27,6 +29,7 @@ class SettingsDialog(TranslatableMixin, QDialog):
         self.setWindowTitle(self.tr("emiSTAC settings"))
         self.setWindowIcon(plugin_icon())
         self.setMinimumWidth(480)
+        self.providers_restored = False
 
         storage = QGroupBox(self.tr("Storage"), self)
         storage_form = QFormLayout(storage)
@@ -61,6 +64,17 @@ class SettingsDialog(TranslatableMixin, QDialog):
         )
         search_form.addRow(self.tr("Images per page"), self.page_size_spin)
 
+        connections_group = QGroupBox(self.tr("Connections"), self)
+        connections_layout = QVBoxLayout(connections_group)
+        self.providers_button = QPushButton(
+            self.tr("Restore default providers"), connections_group
+        )
+        self.providers_button.setToolTip(
+            "\n".join(name for name, _url in DEFAULT_PROVIDERS)
+        )
+        self.providers_button.clicked.connect(self.restore_providers)
+        connections_layout.addWidget(self.providers_button)
+
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
             | QDialogButtonBox.StandardButton.Cancel
@@ -74,7 +88,7 @@ class SettingsDialog(TranslatableMixin, QDialog):
         )
 
         layout = QVBoxLayout(self)
-        for group in (storage, colors, search):
+        for group in (storage, colors, search, connections_group):
             layout.addWidget(group)
         layout.addStretch(1)
         layout.addWidget(buttons)
@@ -90,6 +104,17 @@ class SettingsDialog(TranslatableMixin, QDialog):
         button.setShowNoColor(False)
         button.setAllowOpacity(False)
         return button
+
+    def restore_providers(self) -> None:
+        """Add the missing default connections; existing ones are kept."""
+        added = add_missing_providers()
+        self.providers_restored = bool(added)
+        text = (
+            self.tr("Connections added: {names}.").format(names=", ".join(added))
+            if added
+            else self.tr("All default providers are already configured.")
+        )
+        QMessageBox.information(self, self.tr("Default providers"), text)
 
     def restore_defaults(self) -> None:
         self.cache_widget.setFilePath(settings.default_cache_dir())
