@@ -602,5 +602,4 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.downloads.cancel_all()
         self.thumbnails.close()
         self.previews.close()
-        self.search_panel.unload()
         self.highlighter.remove()

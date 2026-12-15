@@ -4,8 +4,8 @@
 
 from datetime import datetime, time, timezone
 
-from qgis.core import QgsGeometry, QgsMapLayerProxyModel, QgsProject, QgsRectangle
-from qgis.gui import QgsDateEdit, QgsMapLayerComboBox, QgsMapToolExtent
+from qgis.core import QgsGeometry, QgsMapLayerProxyModel, QgsProject
+from qgis.gui import QgsDateEdit, QgsMapLayerComboBox
 from qgis.PyQt.QtCore import QDate, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
     QComboBox,
@@ -29,8 +29,6 @@ from emi_stac.utils.icons import icon
 AOI_CANVAS = "canvas"
 AOI_LAYER = "layer"
 AOI_SELECTION = "selection"
-AOI_DRAWN = "drawn"
-AOI_NONE = "none"
 DEFAULT_LIMIT = 50
 
 
@@ -57,10 +55,6 @@ class SearchPanel(TranslatableMixin, QWidget):
         self.canvas = iface.mapCanvas()
         self.limit = DEFAULT_LIMIT
         self._searching = False
-        self._drawn_extent: QgsRectangle | None = None
-        self._drawn_crs = None
-        self._map_tool: QgsMapToolExtent | None = None
-        self._previous_tool = None
         self._build()
 
     def _build(self) -> None:
@@ -120,26 +114,17 @@ class SearchPanel(TranslatableMixin, QWidget):
             (self.tr("Current map extent"), AOI_CANVAS),
             (self.tr("Layer extent"), AOI_LAYER),
             (self.tr("Selected features"), AOI_SELECTION),
-            (self.tr("Draw on map"), AOI_DRAWN),
-            (self.tr("Anywhere"), AOI_NONE),
         ):
             self.aoi_combo.addItem(label, key)
-        self.draw_button = flat_button("draw", self.tr("Draw a rectangle"), self)
-        self.draw_button.setVisible(False)
         self.search_button = QPushButton(icon("search"), self.tr("Search"), self)
         self.search_button.setDefault(True)
         row.addWidget(self.aoi_combo)
-        row.addWidget(self.draw_button)
         row.addWidget(self.search_button)
         layout.addLayout(row)
 
         self.layer_combo = QgsMapLayerComboBox(self)
         self.layer_combo.setVisible(False)
         layout.addWidget(self.layer_combo)
-        self.aoi_label = QLabel(self)
-        self.aoi_label.setWordWrap(True)
-        self.aoi_label.setVisible(False)
-        layout.addWidget(self.aoi_label)
 
         self.connection_combo.currentIndexChanged.connect(
             lambda _i: self.connectionChanged.emit(self.current_connection())
@@ -150,7 +135,6 @@ class SearchPanel(TranslatableMixin, QWidget):
         self.refresh_button.clicked.connect(self.refreshRequested)
         self.new_button.clicked.connect(self.newConnectionRequested)
         self.aoi_combo.currentIndexChanged.connect(self._on_aoi_changed)
-        self.draw_button.clicked.connect(self._start_drawing)
         self.search_button.clicked.connect(self._on_search_clicked)
 
     def _date_edit(self, date: QDate) -> QgsDateEdit:
@@ -216,47 +200,6 @@ class SearchPanel(TranslatableMixin, QWidget):
             if mode == AOI_SELECTION
             else QgsMapLayerProxyModel.Filter.All
         )
-        self.draw_button.setVisible(mode == AOI_DRAWN)
-        self._update_aoi_label()
-        if mode == AOI_DRAWN and self._drawn_extent is None:
-            self._start_drawing()
-
-    def _update_aoi_label(self) -> None:
-        bbox = self._drawn_bbox() if self.aoi_mode() == AOI_DRAWN else None
-        text = ""
-        if self.aoi_mode() == AOI_DRAWN:
-            text = (
-                "bbox: " + ", ".join(f"{v:.4f}" for v in bbox)
-                if bbox
-                else self.tr("Draw a rectangle on the map.")
-            )
-        self.aoi_label.setText(text)
-        self.aoi_label.setVisible(bool(text))
-
-    def _start_drawing(self) -> None:
-        if self._map_tool is None:
-            self._map_tool = QgsMapToolExtent(self.canvas)
-            self._map_tool.extentChanged.connect(self._on_extent_drawn)
-        if self.canvas.mapTool() != self._map_tool:
-            self._previous_tool = self.canvas.mapTool()
-        self.canvas.setMapTool(self._map_tool)
-
-    def _on_extent_drawn(self, extent: QgsRectangle) -> None:
-        if extent.isEmpty():
-            return
-        self._drawn_extent = QgsRectangle(extent)
-        self._drawn_crs = self.canvas.mapSettings().destinationCrs()
-        self._map_tool.clearRubberBand()
-        if self._previous_tool is not None:
-            self.canvas.setMapTool(self._previous_tool)
-        else:
-            self.canvas.unsetMapTool(self._map_tool)
-        self._update_aoi_label()
-
-    def _drawn_bbox(self) -> list[float] | None:
-        if self._drawn_extent is None:
-            return None
-        return extent_to_bbox(self._drawn_extent, self._drawn_crs)
 
     def area(self) -> tuple[list[float] | None, dict | None, str]:
         """(bbox, intersects, error message)."""
@@ -265,12 +208,6 @@ class SearchPanel(TranslatableMixin, QWidget):
         if mode == AOI_CANVAS:
             crs = self.canvas.mapSettings().destinationCrs()
             return extent_to_bbox(self.canvas.extent(), crs, project), None, ""
-        if mode == AOI_DRAWN:
-            bbox = self._drawn_bbox()
-            error = "" if bbox else self.tr("Draw a rectangle on the map first.")
-            return bbox, None, error
-        if mode == AOI_NONE:
-            return None, None, ""
         layer = self.layer_combo.currentLayer()
         if layer is None:
             return None, None, self.tr("Choose a layer.")
@@ -332,9 +269,3 @@ class SearchPanel(TranslatableMixin, QWidget):
             self.cancelRequested.emit()
         else:
             self.searchRequested.emit()
-
-    def unload(self) -> None:
-        if self._map_tool is not None:
-            self.canvas.unsetMapTool(self._map_tool)
-            self._map_tool.deleteLater()
-            self._map_tool = None

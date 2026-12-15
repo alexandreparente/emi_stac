@@ -4,259 +4,259 @@
 <context>
     <name>EmiStacDock</name>
     <message>
-        <location filename="../ui/dock_widget.py" line="116" />
+        <location filename="../ui/dock_widget.py" line="128" />
         <source>Footprints on map</source>
         <translation>Contornos no mapa</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="124" />
+        <location filename="../ui/dock_widget.py" line="136" />
         <source>Load more images</source>
         <translation>Carregar mais imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="204" />
+        <location filename="../ui/dock_widget.py" line="216" />
         <source>No STAC connection in QGIS. Use + to create one.</source>
         <translation>Nenhuma conexão STAC no QGIS. Use + para criar uma.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="218" />
+        <location filename="../ui/dock_widget.py" line="230" />
         <source>Reading catalog…</source>
         <translation>Lendo o catálogo…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="227" />
+        <location filename="../ui/dock_widget.py" line="239" />
         <source>STAC API: {api} · search GET: {get} · POST: {post} · CQL2: {cql2}</source>
         <translation>API STAC: {api} · busca GET: {get} · POST: {post} · CQL2: {cql2}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="238" />
+        <location filename="../ui/dock_widget.py" line="250" />
         <source>Static catalog: no server-side search. Items of the chosen collection are listed and filtered locally.</source>
         <translation>Catálogo estático: sem busca no servidor. Os itens da coleção escolhida são listados e filtrados localmente.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="271" />
+        <location filename="../ui/dock_widget.py" line="283" />
         <source>This catalog cannot be searched.</source>
         <translation>Não é possível buscar neste catálogo.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="275" />
+        <location filename="../ui/dock_widget.py" line="287" />
         <source>Searching…</source>
         <translation>Buscando…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="278" />
+        <location filename="../ui/dock_widget.py" line="290" />
         <source>The catalog does not filter by cloud cover; the filter is applied locally and pages may have fewer items.</source>
         <translation>O catálogo não filtra por cobertura de nuvens; o filtro é aplicado localmente e as páginas podem ter menos itens.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="314" />
+        <location filename="../ui/dock_widget.py" line="326" />
         <source>{shown} of {total} images</source>
         <translation>{shown} de {total} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="318" />
+        <location filename="../ui/dock_widget.py" line="330" />
         <source>{shown} images</source>
         <translation>{shown} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="386" />
+        <location filename="../ui/dock_widget.py" line="398" />
         <source>Download folder</source>
         <translation>Pasta de download</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="418" />
+        <location filename="../ui/dock_widget.py" line="430" />
         <source>Nothing to download.</source>
         <translation>Nada para baixar.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="428" />
+        <location filename="../ui/dock_widget.py" line="440" />
         <source>Overwrite files</source>
         <translation>Sobrescrever arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="429" />
+        <location filename="../ui/dock_widget.py" line="441" />
         <source>{n} file(s) already exist. Overwrite them?</source>
         <translation>{n} arquivo(s) já existe(m). Sobrescrever?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="450" />
+        <location filename="../ui/dock_widget.py" line="462" />
         <source>{n} download(s) started.</source>
         <translation>{n} download(s) iniciado(s).</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="460" />
+        <location filename="../ui/dock_widget.py" line="472" />
         <source>Download failed: {name}: {error}</source>
         <translation>Falha no download: {name}: {error}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="472" />
+        <location filename="../ui/dock_widget.py" line="484" />
         <source>Downloaded {name}</source>
         <translation>{name} baixado</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="474" />
+        <location filename="../ui/dock_widget.py" line="486" />
         <source>Open folder</source>
         <translation>Abrir pasta</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="492" />
+        <location filename="../ui/dock_widget.py" line="504" />
         <source>Cannot be added to the map (download only): {keys}</source>
         <translation>Não pode ser adicionado ao mapa (apenas download): {keys}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="507" />
+        <location filename="../ui/dock_widget.py" line="519" />
         <source>Download first?</source>
         <translation>Baixar antes?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="508" />
+        <location filename="../ui/dock_widget.py" line="520" />
         <source>{key} is not optimized for remote access. Download it before adding it to the map?</source>
         <translation>{key} não é otimizado para acesso remoto. Baixar antes de adicionar ao mapa?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="530" />
+        <location filename="../ui/dock_widget.py" line="542" />
         <source>Could not open {key}.</source>
         <translation>Não foi possível abrir {key}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="558" />
+        <location filename="../ui/dock_widget.py" line="570" />
         <source>Preparing {name}…</source>
         <translation>Preparando {name}…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="571" />
+        <location filename="../ui/dock_widget.py" line="583" />
         <source>Could not open {name}.</source>
         <translation>Não foi possível abrir {name}.</translation>
     </message>
 </context><context>
     <name>ProductDetails</name>
     <message>
-        <location filename="../ui/product_details.py" line="148" />
+        <location filename="../ui/product_details.py" line="152" />
         <source>Back to the list</source>
         <translation>Voltar à lista</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="159" />
+        <location filename="../ui/product_details.py" line="163" />
         <source>More actions</source>
         <translation>Mais ações</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="165" />
+        <location filename="../ui/product_details.py" line="169" />
         <source>Zoom to footprint</source>
         <translation>Zoom no contorno</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="170" />
+        <location filename="../ui/product_details.py" line="174" />
         <source>Copy item URL</source>
         <translation>Copiar URL do item</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="173" />
+        <location filename="../ui/product_details.py" line="177" />
         <source>Show STAC JSON</source>
         <translation>Mostrar JSON STAC</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="190" />
+        <location filename="../ui/product_details.py" line="194" />
         <source>Images</source>
         <translation>Imagens</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="190" />
+        <location filename="../ui/product_details.py" line="194" />
         <source>Available from the provider</source>
         <translation>Disponíveis no provedor</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="193" />
+        <location filename="../ui/product_details.py" line="197" />
         <source>Compositions</source>
         <translation>Composições</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="193" />
+        <location filename="../ui/product_details.py" line="197" />
         <source>Built on the fly as VRT</source>
         <translation>Montadas na hora como VRT</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="196" />
+        <location filename="../ui/product_details.py" line="200" />
         <source>Indices</source>
         <translation>Índices</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="196" />
+        <location filename="../ui/product_details.py" line="200" />
         <source>Normalized difference, built as VRT</source>
         <translation>Diferença normalizada, montada como VRT</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="198" />
+        <location filename="../ui/product_details.py" line="202" />
         <source>Resources</source>
         <translation>Recursos</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="206" />
+        <location filename="../ui/product_details.py" line="210" />
         <source>Details</source>
         <translation>Detalhes</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="210" />
+        <location filename="../ui/product_details.py" line="214" />
         <source>Date</source>
         <translation>Data</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="211" />
+        <location filename="../ui/product_details.py" line="215" />
         <source>Clouds</source>
         <translation>Nuvens</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="212" />
+        <location filename="../ui/product_details.py" line="216" />
         <source>Collection</source>
         <translation>Coleção</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="213" />
+        <location filename="../ui/product_details.py" line="217" />
         <source>Satellite</source>
         <translation>Satélite</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="214" />
+        <location filename="../ui/product_details.py" line="218" />
         <source>Scene</source>
         <translation>Cena</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="229" />
+        <location filename="../ui/product_details.py" line="233" />
         <source>All properties</source>
         <translation>Todas as propriedades</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="233" />
+        <location filename="../ui/product_details.py" line="237" />
         <source>Key</source>
         <translation>Chave</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="233" />
+        <location filename="../ui/product_details.py" line="237" />
         <source>Value</source>
         <translation>Valor</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="266" />
+        <location filename="../ui/product_details.py" line="270" />
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="267" />
+        <location filename="../ui/product_details.py" line="271" />
         <source>Add to map</source>
         <translation>Adicionar ao mapa</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="368" />
+        <location filename="../ui/product_details.py" line="372" />
         <source>STAC extensions</source>
         <translation>Extensões STAC</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="375" />
+        <location filename="../ui/product_details.py" line="379" />
         <source>No preview available</source>
         <translation>Prévia indisponível</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="393" />
+        <location filename="../ui/product_details.py" line="397" />
         <source>{n} selected</source>
         <translation>{n} selecionadas</translation>
     </message>
@@ -275,109 +275,84 @@
 </context><context>
     <name>SearchPanel</name>
     <message>
-        <location filename="../ui/search_panel.py" line="74" />
+        <location filename="../ui/search_panel.py" line="68" />
         <source>STAC connections configured in QGIS</source>
         <translation>Conexões STAC configuradas no QGIS</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="76" />
+        <location filename="../ui/search_panel.py" line="70" />
         <source>Refresh connections</source>
         <translation>Atualizar conexões</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="80" />
+        <location filename="../ui/search_panel.py" line="74" />
         <source>New connection (opens the STAC page of the Data Source Manager)</source>
         <translation>Nova conexão (abre a página STAC do Gerenciador de Fontes de Dados)</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="95" />
+        <location filename="../ui/search_panel.py" line="89" />
         <source>Collection</source>
         <translation>Coleção</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="102" />
+        <location filename="../ui/search_panel.py" line="96" />
         <source>to</source>
         <translation>até</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="111" />
-        <location filename="../ui/search_panel.py" line="109" />
+        <location filename="../ui/search_panel.py" line="105" />
+        <location filename="../ui/search_panel.py" line="103" />
         <source>Maximum cloud cover</source>
         <translation>Cobertura máxima de nuvens</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="120" />
+        <location filename="../ui/search_panel.py" line="114" />
         <source>Current map extent</source>
         <translation>Extensão atual do mapa</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="121" />
+        <location filename="../ui/search_panel.py" line="115" />
         <source>Layer extent</source>
         <translation>Extensão de uma camada</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="122" />
+        <location filename="../ui/search_panel.py" line="116" />
         <source>Selected features</source>
         <translation>Feições selecionadas</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="123" />
-        <source>Draw on map</source>
-        <translation>Desenhar no mapa</translation>
-    </message>
-    <message>
-        <location filename="../ui/search_panel.py" line="124" />
-        <source>Anywhere</source>
-        <translation>Qualquer lugar</translation>
-    </message>
-    <message>
-        <location filename="../ui/search_panel.py" line="127" />
-        <source>Draw a rectangle</source>
-        <translation>Desenhar um retângulo</translation>
-    </message>
-    <message>
-        <location filename="../ui/search_panel.py" line="327" />
-        <location filename="../ui/search_panel.py" line="129" />
+        <location filename="../ui/search_panel.py" line="264" />
+        <location filename="../ui/search_panel.py" line="119" />
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="162" />
+        <location filename="../ui/search_panel.py" line="146" />
         <source>Leave empty for an open interval</source>
         <translation>Deixe vazio para um intervalo aberto</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="231" />
-        <source>Draw a rectangle on the map.</source>
-        <translation>Desenhe um retângulo no mapa.</translation>
-    </message>
-    <message>
-        <location filename="../ui/search_panel.py" line="270" />
-        <source>Draw a rectangle on the map first.</source>
-        <translation>Desenhe antes um retângulo no mapa.</translation>
-    </message>
-    <message>
-        <location filename="../ui/search_panel.py" line="276" />
+        <location filename="../ui/search_panel.py" line="213" />
         <source>Choose a layer.</source>
         <translation>Escolha uma camada.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="282" />
+        <location filename="../ui/search_panel.py" line="219" />
         <source>Select at least one feature in the layer.</source>
         <translation>Selecione ao menos uma feição na camada.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="300" />
+        <location filename="../ui/search_panel.py" line="237" />
         <source>Choose a collection.</source>
         <translation>Escolha uma coleção.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="306" />
+        <location filename="../ui/search_panel.py" line="243" />
         <source>The start date is after the end date.</source>
         <translation>A data inicial é posterior à final.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="327" />
+        <location filename="../ui/search_panel.py" line="264" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
