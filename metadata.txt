@@ -2,7 +2,7 @@
 name=EmiSTAC
 qgisMinimumVersion=3.44
 qgisMaximumVersion=4.99
-description=Search, preview, download and load assets from STAC catalogs
+description= Search, preview, download, and load geospatial data from STAC (SpatioTemporal Asset Catalogs) catalogs, providing seamless access to satellite imagery and other geospatial resources.
 version=0.1.0
 author=Alexandre Parente Lima
 email=alexandre.parente@gmail.com
