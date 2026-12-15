@@ -15,12 +15,14 @@ def test_plugin_lifecycle():
     iface = get_iface()
     plugin = classFactory(iface)
     plugin.initGui()
-    iface.addToolBarIcon.assert_called_once()
+    iface.addToolBar.assert_called_once_with("EmiSTAC")
+    toolbar = plugin.toolbar
+    toolbar.addAction.assert_called_once_with(plugin.action)
     plugin.action.setChecked(True)
     assert plugin.dock is not None
     plugin.unload()
     assert plugin.dock is None
-    iface.removeToolBarIcon.assert_called_once()
+    toolbar.deleteLater.assert_called_once()
 
 
 def test_pt_br_translation():

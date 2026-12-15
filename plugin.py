@@ -21,6 +21,7 @@ class EmiStacPlugin:
         self.translator = None
         self.action: QAction | None = None
         self.menu_actions: list[QAction] = []
+        self.toolbar = None
         self.dock: EmiStacDock | None = None
 
     def initGui(self) -> None:
@@ -32,7 +33,10 @@ class EmiStacPlugin:
             QCoreApplication.translate("emiSTAC", "Search and load STAC imagery")
         )
         self.action.toggled.connect(self._toggle_dock)
-        self.iface.addToolBarIcon(self.action)
+        self.toolbar = self.iface.addToolBar("EmiSTAC")
+        self.toolbar.setObjectName("EmiSTACToolbar")
+        self.toolbar.setToolTip("EmiSTAC")
+        self.toolbar.addAction(self.action)
         self.iface.addPluginToWebMenu(MENU, self.action)
 
         window = self.iface.mainWindow()
@@ -89,8 +93,11 @@ class EmiStacPlugin:
         self.menu_actions = []
         if self.action is not None:
             self.iface.removePluginWebMenu(MENU, self.action)
-            self.iface.removeToolBarIcon(self.action)
             self.action.deleteLater()
             self.action = None
+        if self.toolbar is not None:
+            # deleting the toolbar also removes it from the main window
+            self.toolbar.deleteLater()
+            self.toolbar = None
         remove_translator(self.translator)
         self.translator = None
