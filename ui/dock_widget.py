@@ -4,7 +4,6 @@
 
 """emiSTAC dock: search page with result cards and a details page."""
 
-import tempfile
 from pathlib import Path
 
 from qgis.core import Qgis, QgsRasterLayer
@@ -92,10 +91,18 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.footprints = FootprintLayer(settings.footprint_color())
         self.highlighter = Highlighter(iface.mapCanvas(), settings.selected_color())
         self._pending_load: dict[str, tuple[Item, Asset]] = {}
-        self.vrt_dir = Path(tempfile.gettempdir()) / "emistac"
+        self._vrt_dir: Path | None = None
         self._shown_once = False
         self._build()
         self._connect()
+
+    @property
+    def vrt_dir(self) -> Path:
+        return self._vrt_dir or Path(settings.cache_dir()) / "vrt"
+
+    @vrt_dir.setter
+    def vrt_dir(self, path: Path) -> None:
+        self._vrt_dir = path
 
     # layout
 
@@ -415,13 +422,20 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         return assets
 
     def download_selection(
-        self, item: Item, entries: list, *, ask_folder: bool = False
+        self,
+        item: Item,
+        entries: list,
+        *,
+        ask_folder: bool = False,
+        to_cache: bool = False,
     ) -> list[str]:
         assets = [a for a in self._expand(item, entries) if a.is_downloadable]
         if not assets:
             self.message(self.tr("Nothing to download."), Qgis.MessageLevel.Info)
             return []
-        directory = self._download_dir(ask=ask_folder)
+        directory = (
+            settings.cache_dir() if to_cache else self._download_dir(ask=ask_folder)
+        )
         if not directory:
             return []
         targets = [(a, destination_path(directory, item, a)) for a in assets]
@@ -500,11 +514,11 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             )
 
     def load_asset(self, item: Item, asset: Asset) -> None:
-        directory = settings.download_dir()
-        local = destination_path(directory, item, asset) if directory else None
-        if local is not None and local_file_exists(local):
-            self._add_asset(item, asset, str(local))
-            return
+        for directory in (settings.cache_dir(), settings.download_dir()):
+            local = destination_path(directory, item, asset) if directory else None
+            if local is not None and local_file_exists(local):
+                self._add_asset(item, asset, str(local))
+                return
         if needs_local_copy(asset, self._auth()) or needs_download_to_load(asset):
             answer = QMessageBox.question(
                 self,
@@ -520,7 +534,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             if answer == QMessageBox.StandardButton.Cancel:
                 return
             if answer == QMessageBox.StandardButton.Yes:
-                for key in self.download_selection(item, [asset]):
+                for key in self.download_selection(item, [asset], to_cache=True):
                     self._pending_load[key] = (item, asset)
                 return
         self._add_asset(item, asset)

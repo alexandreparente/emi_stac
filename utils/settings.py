@@ -4,9 +4,10 @@
 
 """Plugin preferences. Credentials are never stored here."""
 
+from pathlib import Path
 from typing import Any
 
-from qgis.core import QgsSettings
+from qgis.core import QgsApplication, QgsSettings
 from qgis.PyQt.QtGui import QColor
 
 PREFIX = "emiSTAC/"
@@ -34,6 +35,19 @@ def download_dir() -> str:
 
 def set_download_dir(path: str) -> None:
     set_value("download/directory", path)
+
+
+def default_cache_dir() -> str:
+    return str(Path(QgsApplication.qgisSettingsDirPath()) / "emistac" / "cache")
+
+
+def cache_dir() -> str:
+    """Files fetched only to show on the map, and generated VRTs."""
+    return value("cache/directory", "", str) or default_cache_dir()
+
+
+def set_cache_dir(path: str) -> None:
+    set_value("cache/directory", "" if path == default_cache_dir() else path)
 
 
 def _color(key: str, default: QColor) -> QColor:
