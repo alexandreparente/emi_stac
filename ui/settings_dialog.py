@@ -8,6 +8,7 @@ from qgis.PyQt.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFormLayout,
+    QLabel,
     QMessageBox,
     QPushButton,
     QSpinBox,
@@ -30,7 +31,9 @@ class SettingsDialog(TranslatableMixin, QDialog):
         self.setMinimumWidth(480)
         self.providers_restored = False
 
-        form = QFormLayout()
+        layout = QVBoxLayout(self)
+
+        form = self._section(layout, self.tr("Storage"))
         self.cache_widget = QgsFileWidget(self)
         self.cache_widget.setStorageMode(QgsFileWidget.StorageMode.GetDirectory)
         self.cache_widget.setDialogTitle(self.tr("Cache folder"))
@@ -42,6 +45,8 @@ class SettingsDialog(TranslatableMixin, QDialog):
         )
         form.addRow(self.tr("Cache folder"), self.cache_widget)
 
+        form = self._section(layout, self.tr("Map"))
+
         self.footprint_button = self._color_button(
             settings.DEFAULT_FOOTPRINT_COLOR, self.tr("Footprint color")
         )
@@ -51,6 +56,8 @@ class SettingsDialog(TranslatableMixin, QDialog):
         form.addRow(self.tr("Footprint color"), self.footprint_button)
         form.addRow(self.tr("Selected image color"), self.selected_button)
 
+        form = self._section(layout, self.tr("Search"))
+
         self.page_size_spin = QSpinBox(self)
         self.page_size_spin.setRange(1, settings.MAX_PAGE_SIZE)
         self.page_size_spin.setToolTip(
@@ -58,12 +65,14 @@ class SettingsDialog(TranslatableMixin, QDialog):
         )
         form.addRow(self.tr("Images per page"), self.page_size_spin)
 
+        form = self._section(layout, self.tr("Connections"))
+
         self.providers_button = QPushButton(self.tr("Restore default providers"), self)
         self.providers_button.setToolTip(
             "\n".join(name for name, _url in DEFAULT_PROVIDERS)
         )
         self.providers_button.clicked.connect(self.restore_providers)
-        form.addRow(self.tr("Connections"), self.providers_button)
+        form.addRow(self.providers_button)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
@@ -77,8 +86,6 @@ class SettingsDialog(TranslatableMixin, QDialog):
             self.restore_defaults
         )
 
-        layout = QVBoxLayout(self)
-        layout.addLayout(form)
         layout.addStretch(1)
         layout.addWidget(buttons)
 
@@ -86,6 +93,17 @@ class SettingsDialog(TranslatableMixin, QDialog):
         self.footprint_button.setColor(settings.footprint_color())
         self.selected_button.setColor(settings.selected_color())
         self.page_size_spin.setValue(settings.page_size())
+
+    def _section(self, layout: QVBoxLayout, title: str) -> QFormLayout:
+        """Bold section title over a form, with no frame around it."""
+        label = QLabel(f"<b>{title}</b>", self)
+        if layout.count():
+            layout.addSpacing(8)
+        layout.addWidget(label)
+        form = QFormLayout()
+        form.setContentsMargins(12, 0, 0, 0)
+        layout.addLayout(form)
+        return form
 
     def _color_button(self, default, title: str) -> QgsColorButton:
         button = QgsColorButton(self, title)

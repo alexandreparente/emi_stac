@@ -359,65 +359,80 @@
 </context><context>
     <name>SettingsDialog</name>
     <message>
-        <location filename="../ui/settings_dialog.py" line="28" />
+        <location filename="../ui/settings_dialog.py" line="29" />
         <source>emiSTAC settings</source>
         <translation>Configurações do emiSTAC</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="43" />
         <location filename="../ui/settings_dialog.py" line="36" />
+        <source>Storage</source>
+        <translation>Armazenamento</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="46" />
+        <location filename="../ui/settings_dialog.py" line="39" />
         <source>Cache folder</source>
         <translation>Pasta de cache</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="38" />
+        <location filename="../ui/settings_dialog.py" line="41" />
         <source>Images downloaded only to be shown on the map and the VRT files of compositions and indices are kept here.</source>
         <translation>Aqui ficam as imagens baixadas só para exibição no mapa e os arquivos VRT de composições e índices.</translation>
     </message>
     <message>
+        <location filename="../ui/settings_dialog.py" line="48" />
+        <source>Map</source>
+        <translation>Mapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="56" />
         <location filename="../ui/settings_dialog.py" line="51" />
-        <location filename="../ui/settings_dialog.py" line="46" />
         <source>Footprint color</source>
         <translation>Cor dos footprints</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="52" />
-        <location filename="../ui/settings_dialog.py" line="49" />
+        <location filename="../ui/settings_dialog.py" line="57" />
+        <location filename="../ui/settings_dialog.py" line="54" />
         <source>Selected image color</source>
         <translation>Cor da imagem selecionada</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="57" />
+        <location filename="../ui/settings_dialog.py" line="59" />
+        <source>Search</source>
+        <translation>Busca</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="64" />
         <source>Number of images loaded in the list per page</source>
         <translation>Número de imagens carregadas na lista por página</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="59" />
+        <location filename="../ui/settings_dialog.py" line="66" />
         <source>Images per page</source>
         <translation>Imagens por página</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="61" />
-        <source>Restore default providers</source>
-        <translation>Restaurar provedores padrão</translation>
-    </message>
-    <message>
-        <location filename="../ui/settings_dialog.py" line="66" />
+        <location filename="../ui/settings_dialog.py" line="68" />
         <source>Connections</source>
         <translation>Conexões</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="102" />
+        <location filename="../ui/settings_dialog.py" line="70" />
+        <source>Restore default providers</source>
+        <translation>Restaurar provedores padrão</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="120" />
         <source>Connections added: {names}.</source>
         <translation>Conexões adicionadas: {names}.</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="104" />
+        <location filename="../ui/settings_dialog.py" line="122" />
         <source>All default providers are already configured.</source>
         <translation>Todos os provedores padrão já estão configurados.</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="106" />
+        <location filename="../ui/settings_dialog.py" line="124" />
         <source>Default providers</source>
         <translation>Provedores padrão</translation>
     </message>
@@ -541,17 +556,17 @@
         <translation>A busca falhou.</translation>
     </message>
     <message>
-        <location filename="../plugin.py" line="32" />
+        <location filename="../plugin.py" line="33" />
         <source>Search and load STAC imagery</source>
         <translation>Buscar e carregar imagens STAC</translation>
     </message>
     <message>
-        <location filename="../plugin.py" line="41" />
+        <location filename="../plugin.py" line="44" />
         <source>Settings…</source>
         <translation>Configurações…</translation>
     </message>
     <message>
-        <location filename="../plugin.py" line="46" />
+        <location filename="../plugin.py" line="49" />
         <source>About</source>
         <translation>Sobre</translation>
     </message>
@@ -576,37 +591,37 @@
         <translation>emiSTAC: preparando {name}</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="134" />
+        <location filename="../ui/settings_dialog.py" line="152" />
         <source>Home page</source>
         <translation>Página inicial</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="138" />
+        <location filename="../ui/settings_dialog.py" line="156" />
         <source>Report a problem</source>
         <translation>Relatar um problema</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="143" />
+        <location filename="../ui/settings_dialog.py" line="161" />
         <source>Search, preview, download and load images from STAC catalogs.</source>
         <translation>Busque, visualize, baixe e carregue imagens de catálogos STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="146" />
+        <location filename="../ui/settings_dialog.py" line="164" />
         <source>Built on QGIS, GDAL and the STAC specification.</source>
         <translation>Construído com QGIS, GDAL e a especificação STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="152" />
+        <location filename="../ui/settings_dialog.py" line="170" />
         <source>Author</source>
         <translation>Autor</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="154" />
+        <location filename="../ui/settings_dialog.py" line="172" />
         <source>License</source>
         <translation>Licença</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="160" />
+        <location filename="../ui/settings_dialog.py" line="178" />
         <source>About emiSTAC</source>
         <translation>Sobre o emiSTAC</translation>
     </message>
