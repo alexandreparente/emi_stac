@@ -12,7 +12,7 @@ from emi_stac.utils.compat import QAction
 from emi_stac.utils.i18n import install_translator, remove_translator
 from emi_stac.utils.icons import plugin_icon
 
-MENU = "&emiSTAC"
+MENU = "&EmiSTAC"
 
 
 class EmiStacPlugin:
@@ -27,7 +27,7 @@ class EmiStacPlugin:
     def initGui(self) -> None:
         self.translator = install_translator()
         register_providers_once()
-        self.action = QAction(plugin_icon(), "emiSTAC", self.iface.mainWindow())
+        self.action = QAction(plugin_icon(), "EmiSTAC", self.iface.mainWindow())
         self.action.setCheckable(True)
         self.action.setToolTip(
             QCoreApplication.translate("emiSTAC", "Search and load STAC imagery")
