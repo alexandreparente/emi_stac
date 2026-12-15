@@ -1,4 +1,4 @@
-# emiSTAC
+# EmiSTAC
 
 QGIS plugin to search, preview, download and load assets from STAC catalogs,
 using the STAC connections already configured in QGIS. Works with QGIS 3.44
