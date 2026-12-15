@@ -4,127 +4,127 @@
 <context>
     <name>EmiStacDock</name>
     <message>
-        <location filename="../ui/dock_widget.py" line="128" />
+        <location filename="../ui/dock_widget.py" line="135" />
         <source>Footprints on map</source>
         <translation>Footprints no mapa</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="136" />
+        <location filename="../ui/dock_widget.py" line="143" />
         <source>Load more images</source>
         <translation>Carregar mais imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="219" />
+        <location filename="../ui/dock_widget.py" line="225" />
         <source>No STAC connection in QGIS. Use + to create one.</source>
         <translation>Nenhuma conexão STAC no QGIS. Use + para criar uma.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="233" />
+        <location filename="../ui/dock_widget.py" line="239" />
         <source>Reading catalog…</source>
         <translation>Lendo o catálogo…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="242" />
+        <location filename="../ui/dock_widget.py" line="248" />
         <source>STAC API: {api} · search GET: {get} · POST: {post} · CQL2: {cql2}</source>
         <translation>API STAC: {api} · busca GET: {get} · POST: {post} · CQL2: {cql2}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="253" />
+        <location filename="../ui/dock_widget.py" line="259" />
         <source>Static catalog: no server-side search. Items of the chosen collection are listed and filtered locally.</source>
         <translation>Catálogo estático: sem busca no servidor. Os itens da coleção escolhida são listados e filtrados localmente.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="286" />
+        <location filename="../ui/dock_widget.py" line="291" />
         <source>This catalog cannot be searched.</source>
         <translation>Não é possível buscar neste catálogo.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="290" />
+        <location filename="../ui/dock_widget.py" line="295" />
         <source>Searching…</source>
         <translation>Buscando…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="293" />
+        <location filename="../ui/dock_widget.py" line="298" />
         <source>The catalog does not filter by cloud cover; the filter is applied locally and pages may have fewer items.</source>
         <translation>O catálogo não filtra por cobertura de nuvens; o filtro é aplicado localmente e as páginas podem ter menos itens.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="329" />
+        <location filename="../ui/dock_widget.py" line="334" />
         <source>{shown} of {total} images</source>
         <translation>{shown} de {total} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="333" />
+        <location filename="../ui/dock_widget.py" line="338" />
         <source>{shown} images</source>
         <translation>{shown} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="401" />
+        <location filename="../ui/dock_widget.py" line="406" />
         <source>Download folder</source>
         <translation>Pasta de download</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="422" />
+        <location filename="../ui/dock_widget.py" line="432" />
         <source>Nothing to download.</source>
         <translation>Nada para baixar.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="432" />
+        <location filename="../ui/dock_widget.py" line="444" />
         <source>Overwrite files</source>
         <translation>Sobrescrever arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="433" />
+        <location filename="../ui/dock_widget.py" line="445" />
         <source>{n} file(s) already exist. Overwrite them?</source>
         <translation>{n} arquivo(s) já existe(m). Sobrescrever?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="454" />
+        <location filename="../ui/dock_widget.py" line="466" />
         <source>{n} download(s) started.</source>
         <translation>{n} download(s) iniciado(s).</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="464" />
+        <location filename="../ui/dock_widget.py" line="476" />
         <source>Download failed: {name}: {error}</source>
         <translation>Falha no download: {name}: {error}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="476" />
+        <location filename="../ui/dock_widget.py" line="488" />
         <source>Downloaded {name}</source>
         <translation>{name} baixado</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="478" />
+        <location filename="../ui/dock_widget.py" line="490" />
         <source>Open folder</source>
         <translation>Abrir pasta</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="496" />
+        <location filename="../ui/dock_widget.py" line="508" />
         <source>Cannot be added to the map (download only): {keys}</source>
         <translation>Não pode ser adicionado ao mapa (apenas download): {keys}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="511" />
+        <location filename="../ui/dock_widget.py" line="523" />
         <source>Download first?</source>
         <translation>Baixar antes?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="512" />
+        <location filename="../ui/dock_widget.py" line="524" />
         <source>{key} is not optimized for remote access. Download it before adding it to the map?</source>
         <translation>{key} não é otimizado para acesso remoto. Baixar antes de adicionar ao mapa?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="534" />
+        <location filename="../ui/dock_widget.py" line="546" />
         <source>Could not open {key}.</source>
         <translation>Não foi possível abrir {key}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="562" />
+        <location filename="../ui/dock_widget.py" line="574" />
         <source>Preparing {name}…</source>
         <translation>Preparando {name}…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="575" />
+        <location filename="../ui/dock_widget.py" line="587" />
         <source>Could not open {name}.</source>
         <translation>Não foi possível abrir {name}.</translation>
     </message>
@@ -275,86 +275,141 @@
 </context><context>
     <name>SearchPanel</name>
     <message>
-        <location filename="../ui/search_panel.py" line="68" />
+        <location filename="../ui/search_panel.py" line="67" />
         <source>STAC connections configured in QGIS</source>
         <translation>Conexões STAC configuradas no QGIS</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="70" />
+        <location filename="../ui/search_panel.py" line="69" />
         <source>Refresh connections</source>
         <translation>Atualizar conexões</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="74" />
+        <location filename="../ui/search_panel.py" line="73" />
         <source>New connection (opens the STAC page of the Data Source Manager)</source>
         <translation>Nova conexão (abre a página STAC do Gerenciador de Fontes de Dados)</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="89" />
+        <location filename="../ui/search_panel.py" line="88" />
         <source>Collection</source>
         <translation>Coleção</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="96" />
+        <location filename="../ui/search_panel.py" line="95" />
         <source>to</source>
         <translation>até</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="105" />
-        <location filename="../ui/search_panel.py" line="103" />
+        <location filename="../ui/search_panel.py" line="104" />
+        <location filename="../ui/search_panel.py" line="102" />
         <source>Maximum cloud cover</source>
         <translation>Cobertura máxima de nuvens</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="114" />
+        <location filename="../ui/search_panel.py" line="113" />
         <source>Current map extent</source>
         <translation>Extensão atual do mapa</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="115" />
+        <location filename="../ui/search_panel.py" line="114" />
         <source>Layer extent</source>
         <translation>Extensão de uma camada</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="116" />
+        <location filename="../ui/search_panel.py" line="115" />
         <source>Selected features</source>
         <translation>Feições selecionadas</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="264" />
-        <location filename="../ui/search_panel.py" line="119" />
+        <location filename="../ui/search_panel.py" line="263" />
+        <location filename="../ui/search_panel.py" line="118" />
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="146" />
+        <location filename="../ui/search_panel.py" line="145" />
         <source>Leave empty for an open interval</source>
         <translation>Deixe vazio para um intervalo aberto</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="213" />
+        <location filename="../ui/search_panel.py" line="212" />
         <source>Choose a layer.</source>
         <translation>Escolha uma camada.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="219" />
+        <location filename="../ui/search_panel.py" line="218" />
         <source>Select at least one feature in the layer.</source>
         <translation>Selecione ao menos uma feição na camada.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="237" />
+        <location filename="../ui/search_panel.py" line="236" />
         <source>Choose a collection.</source>
         <translation>Escolha uma coleção.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="243" />
+        <location filename="../ui/search_panel.py" line="242" />
         <source>The start date is after the end date.</source>
         <translation>A data inicial é posterior à final.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="264" />
+        <location filename="../ui/search_panel.py" line="263" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
+    </message>
+</context><context>
+    <name>SettingsDialog</name>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="27" />
+        <source>emiSTAC settings</source>
+        <translation>Configurações do emiSTAC</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="31" />
+        <source>Storage</source>
+        <translation>Armazenamento</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="42" />
+        <location filename="../ui/settings_dialog.py" line="35" />
+        <source>Cache folder</source>
+        <translation>Pasta de cache</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="37" />
+        <source>Images downloaded only to be shown on the map and the VRT files of compositions and indices are kept here.</source>
+        <translation>Aqui ficam as imagens baixadas só para exibição no mapa e os arquivos VRT de composições e índices.</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="44" />
+        <source>Map</source>
+        <translation>Mapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="52" />
+        <location filename="../ui/settings_dialog.py" line="47" />
+        <source>Footprint color</source>
+        <translation>Cor dos footprints</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="53" />
+        <location filename="../ui/settings_dialog.py" line="50" />
+        <source>Selected image color</source>
+        <translation>Cor da imagem selecionada</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="55" />
+        <source>Search</source>
+        <translation>Buscar</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="60" />
+        <source>Number of images loaded in the list per page</source>
+        <translation>Número de imagens carregadas na lista por página</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="62" />
+        <source>Images per page</source>
+        <translation>Imagens por página</translation>
     </message>
 </context><context>
     <name>emiSTAC</name>
@@ -476,9 +531,19 @@
         <translation>A busca falhou.</translation>
     </message>
     <message>
-        <location filename="../plugin.py" line="27" />
+        <location filename="../plugin.py" line="30" />
         <source>Search and load STAC imagery</source>
         <translation>Buscar e carregar imagens STAC</translation>
+    </message>
+    <message>
+        <location filename="../plugin.py" line="39" />
+        <source>Settings…</source>
+        <translation>Configurações…</translation>
+    </message>
+    <message>
+        <location filename="../plugin.py" line="44" />
+        <source>About</source>
+        <translation>Sobre</translation>
     </message>
     <message>
         <location filename="../tasks/capabilities_task.py" line="26" />
@@ -499,6 +564,41 @@
         <location filename="../tasks/vrt_task.py" line="19" />
         <source>emiSTAC: preparing {name}</source>
         <translation>emiSTAC: preparando {name}</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="120" />
+        <source>Home page</source>
+        <translation>Página inicial</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="124" />
+        <source>Report a problem</source>
+        <translation>Relatar um problema</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="129" />
+        <source>Search, preview, download and load images from STAC catalogs.</source>
+        <translation>Busque, visualize, baixe e carregue imagens de catálogos STAC.</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="132" />
+        <source>Built on QGIS, GDAL and the STAC specification.</source>
+        <translation>Construído com QGIS, GDAL e a especificação STAC.</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="138" />
+        <source>Author</source>
+        <translation>Autor</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="140" />
+        <source>License</source>
+        <translation>Licença</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="146" />
+        <source>About emiSTAC</source>
+        <translation>Sobre o emiSTAC</translation>
     </message>
     <message>
         <location filename="../utils/network.py" line="46" />

@@ -2,9 +2,11 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+from qgis.core import QgsApplication
 from qgis.PyQt.QtCore import QCoreApplication, Qt
 
 from emi_stac.ui.dock_widget import EmiStacDock
+from emi_stac.ui.settings_dialog import SettingsDialog, show_about
 from emi_stac.utils.compat import QAction
 from emi_stac.utils.i18n import install_translator, remove_translator
 from emi_stac.utils.icons import plugin_icon
@@ -17,6 +19,7 @@ class EmiStacPlugin:
         self.iface = iface
         self.translator = None
         self.action: QAction | None = None
+        self.menu_actions: list[QAction] = []
         self.dock: EmiStacDock | None = None
 
     def initGui(self) -> None:
@@ -29,6 +32,26 @@ class EmiStacPlugin:
         self.action.toggled.connect(self._toggle_dock)
         self.iface.addToolBarIcon(self.action)
         self.iface.addPluginToWebMenu(MENU, self.action)
+
+        window = self.iface.mainWindow()
+        settings_action = QAction(
+            QgsApplication.getThemeIcon("/mActionOptions.svg"),
+            QCoreApplication.translate("emiSTAC", "Settings…"),
+            window,
+        )
+        settings_action.triggered.connect(self.show_settings)
+        about_action = QAction(
+            plugin_icon(), QCoreApplication.translate("emiSTAC", "About"), window
+        )
+        about_action.triggered.connect(lambda: show_about(window))
+        self.menu_actions = [settings_action, about_action]
+        for action in self.menu_actions:
+            self.iface.addPluginToMenu(MENU, action)
+
+    def show_settings(self) -> None:
+        dialog = SettingsDialog(self.iface.mainWindow())
+        if dialog.exec() and self.dock is not None:
+            self.dock.apply_settings()
 
     def _ensure_dock(self) -> EmiStacDock:
         if self.dock is None:
@@ -53,6 +76,10 @@ class EmiStacPlugin:
             self.iface.removeDockWidget(self.dock)
             self.dock.deleteLater()
             self.dock = None
+        for action in self.menu_actions:
+            self.iface.removePluginMenu(MENU, action)
+            action.deleteLater()
+        self.menu_actions = []
         if self.action is not None:
             self.iface.removePluginWebMenu(MENU, self.action)
             self.iface.removeToolBarIcon(self.action)

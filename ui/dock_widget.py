@@ -600,6 +600,10 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         if text:
             self.message_bar.pushMessage(text, level, MESSAGE_SECONDS)
 
+    def apply_settings(self) -> None:
+        self.footprints.set_color(settings.footprint_color())
+        self.highlighter.set_color(settings.selected_color())
+
     def shutdown(self) -> None:
         self.session.shutdown()
         self.registry.cancel_all()
