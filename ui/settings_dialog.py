@@ -8,7 +8,6 @@ from qgis.PyQt.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFormLayout,
-    QGroupBox,
     QMessageBox,
     QPushButton,
     QSpinBox,
@@ -31,9 +30,8 @@ class SettingsDialog(TranslatableMixin, QDialog):
         self.setMinimumWidth(480)
         self.providers_restored = False
 
-        storage = QGroupBox(self.tr("Storage"), self)
-        storage_form = QFormLayout(storage)
-        self.cache_widget = QgsFileWidget(storage)
+        form = QFormLayout()
+        self.cache_widget = QgsFileWidget(self)
         self.cache_widget.setStorageMode(QgsFileWidget.StorageMode.GetDirectory)
         self.cache_widget.setDialogTitle(self.tr("Cache folder"))
         self.cache_widget.setToolTip(
@@ -42,38 +40,30 @@ class SettingsDialog(TranslatableMixin, QDialog):
                 "of compositions and indices are kept here."
             )
         )
-        storage_form.addRow(self.tr("Cache folder"), self.cache_widget)
+        form.addRow(self.tr("Cache folder"), self.cache_widget)
 
-        colors = QGroupBox(self.tr("Map"), self)
-        colors_form = QFormLayout(colors)
         self.footprint_button = self._color_button(
             settings.DEFAULT_FOOTPRINT_COLOR, self.tr("Footprint color")
         )
         self.selected_button = self._color_button(
             settings.DEFAULT_SELECTED_COLOR, self.tr("Selected image color")
         )
-        colors_form.addRow(self.tr("Footprint color"), self.footprint_button)
-        colors_form.addRow(self.tr("Selected image color"), self.selected_button)
+        form.addRow(self.tr("Footprint color"), self.footprint_button)
+        form.addRow(self.tr("Selected image color"), self.selected_button)
 
-        search = QGroupBox(self.tr("Search"), self)
-        search_form = QFormLayout(search)
-        self.page_size_spin = QSpinBox(search)
+        self.page_size_spin = QSpinBox(self)
         self.page_size_spin.setRange(1, settings.MAX_PAGE_SIZE)
         self.page_size_spin.setToolTip(
             self.tr("Number of images loaded in the list per page")
         )
-        search_form.addRow(self.tr("Images per page"), self.page_size_spin)
+        form.addRow(self.tr("Images per page"), self.page_size_spin)
 
-        connections_group = QGroupBox(self.tr("Connections"), self)
-        connections_layout = QVBoxLayout(connections_group)
-        self.providers_button = QPushButton(
-            self.tr("Restore default providers"), connections_group
-        )
+        self.providers_button = QPushButton(self.tr("Restore default providers"), self)
         self.providers_button.setToolTip(
             "\n".join(name for name, _url in DEFAULT_PROVIDERS)
         )
         self.providers_button.clicked.connect(self.restore_providers)
-        connections_layout.addWidget(self.providers_button)
+        form.addRow(self.tr("Connections"), self.providers_button)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
@@ -88,8 +78,7 @@ class SettingsDialog(TranslatableMixin, QDialog):
         )
 
         layout = QVBoxLayout(self)
-        for group in (storage, colors, search, connections_group):
-            layout.addWidget(group)
+        layout.addLayout(form)
         layout.addStretch(1)
         layout.addWidget(buttons)
 
