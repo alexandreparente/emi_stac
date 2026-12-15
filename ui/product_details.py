@@ -95,8 +95,8 @@ class CheckGroup(TranslatableMixin, QgsCollapsibleGroupBox):
             layout.addWidget(hint_label)
         self.grid = QGridLayout()
         layout.addLayout(self.grid)
-        self.grid.setColumnStretch(1, 1)
-        self.grid.setColumnStretch(3, 1)
+        for col in range(GRID_COLUMNS):
+            self.grid.setColumnStretch(col, 1)
         self.boxes: list[tuple[QCheckBox, object]] = []
 
     def set_entries(self, entries: list[tuple[str, str, str, object]]) -> None:
@@ -108,16 +108,20 @@ class CheckGroup(TranslatableMixin, QgsCollapsibleGroupBox):
         self.boxes = []
         for i, (label, fmt, tooltip, payload) in enumerate(entries):
             row, col = divmod(i, GRID_COLUMNS)
-            box = QCheckBox(label, self)
+            # the format sits right after its own label, not across the cell
+            cell = QWidget(self)
+            cell_layout = QHBoxLayout(cell)
+            cell_layout.setContentsMargins(0, 0, 0, 0)
+            cell_layout.setSpacing(4)
+            box = QCheckBox(label, cell)
             box.setToolTip(tooltip)
             box.toggled.connect(self.changed)
-            fmt_label = QLabel(fmt, self)
+            fmt_label = QLabel(fmt, cell)
             fmt_label.setEnabled(False)
-            fmt_label.setAlignment(
-                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-            )
-            self.grid.addWidget(box, row, col * 2)
-            self.grid.addWidget(fmt_label, row, col * 2 + 1)
+            cell_layout.addWidget(box)
+            cell_layout.addWidget(fmt_label)
+            cell_layout.addStretch(1)
+            self.grid.addWidget(cell, row, col)
             self.boxes.append((box, payload))
         self.setTitle(f"{self.base_title} ({len(entries)})")
         self.setVisible(bool(entries))
