@@ -2,7 +2,10 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import time
+
 from qgis.core import QgsFeedback
+from qgis.PyQt.QtCore import QUrl, QUrlQuery
 
 from emi_stac.models.catalog import Capabilities
 from emi_stac.models.collection import Collection
@@ -11,6 +14,20 @@ from emi_stac.utils.authentication import ConnectionAuth
 from emi_stac.utils.network import CanceledError, StacError, request_json
 
 MAX_PAGES = 50
+PAGE_LIMIT = 100
+# pause between pages, so rate limited catalogs are not hit in a burst
+PAGE_PAUSE_S = 0.2
+HTTP_BAD_REQUEST = 400
+
+
+def with_limit(url: str, limit: int = PAGE_LIMIT) -> str:
+    qurl = QUrl(url)
+    query = QUrlQuery(qurl)
+    if query.hasQueryItem("limit"):
+        return url
+    query.addQueryItem("limit", str(limit))
+    qurl.setQuery(query)
+    return qurl.toString()
 
 
 def parse_collections(data: dict, base_url: str = "") -> list[Collection]:
@@ -49,12 +66,22 @@ def fetch_collections(
         return _child_collections(caps.root_url, auth, feedback)
     collections: list[Collection] = []
     seen: set[str] = set()
-    url: str | None = caps.collections_url
+    url: str | None = with_limit(caps.collections_url)
     for _ in range(MAX_PAGES):
         if not url or url in seen:
             break
+        if seen:
+            time.sleep(PAGE_PAUSE_S)
         seen.add(url)
-        data = request_json(url, auth, feedback=feedback)
+        try:
+            data = request_json(url, auth, feedback=feedback)
+        except StacError as error:
+            # some servers reject a limit they do not support
+            if len(seen) > 1 or error.status != HTTP_BAD_REQUEST:
+                raise
+            url = caps.collections_url
+            seen.add(url)
+            data = request_json(url, auth, feedback=feedback)
         collections.extend(parse_collections(data, url))
         next_link = find_link(parse_links(data.get("links"), url), "next")
         url = next_link.href if next_link else None

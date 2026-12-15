@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
+from emi_stac.core.collection_service import with_limit
 from emi_stac.utils.authentication import ConnectionAuth
 from emi_stac.utils.network import (
     MAX_RETRIES,
@@ -86,3 +87,10 @@ def test_request_json_does_not_retry_404(server):
     with pytest.raises(StacError):
         request_json(f"{server}/missing", ConnectionAuth())
     assert HITS["/missing"] == 1
+
+
+def test_collections_url_gets_page_limit():
+    base = "https://stac.dataspace.copernicus.eu/v1/collections"
+    assert with_limit(base) == base + "?limit=100"
+    assert with_limit(base + "?offset=10") == base + "?offset=10&limit=100"
+    assert with_limit(base + "?limit=5") == base + "?limit=5"
