@@ -66,7 +66,7 @@ class SearchPanel(TranslatableMixin, QWidget):
         self.connection_combo.setSizePolicy(expanding)
         self.connection_combo.setToolTip(self.tr("STAC connections configured in QGIS"))
         self.refresh_button = flat_button(
-            "refresh", self.tr("Refresh connections"), self
+            "refresh", self.tr("Reload connections and catalog"), self
         )
         self.new_button = flat_button(
             "add",

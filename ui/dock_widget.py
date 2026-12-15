@@ -158,7 +158,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         panel = self.search_panel
         panel.connectionChanged.connect(self._on_connection_changed)
         panel.collectionChanged.connect(self._on_collection_changed)
-        panel.refreshRequested.connect(self.refresh_connections)
+        panel.refreshRequested.connect(lambda: self.refresh_connections(reload=True))
         panel.newConnectionRequested.connect(
             lambda: self.iface.openDataSourceManagerPage("stac")
         )
@@ -204,7 +204,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         if visible:
             self.refresh_connections()
 
-    def refresh_connections(self) -> None:
+    def refresh_connections(self, *, reload: bool = False) -> None:
+        """Reload the connection list; reload also reads the catalog again."""
         names = connections.connection_names()
         current = self.search_panel.current_connection() or (
             connections.selected_connection()
@@ -219,21 +220,25 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             or info.url != self.session.connection.url
         )
         if selected != loaded or changed:
-            self._on_connection_changed(selected)
+            self._on_connection_changed(selected, force=reload)
+        elif reload and selected:
+            self._clear_results()
+            self.search_panel.set_collections([], "")
+            self.session.reload()
         if not names:
             self.message(
                 self.tr("No STAC connection in QGIS. Use + to create one."),
                 Qgis.MessageLevel.Info,
             )
 
-    def _on_connection_changed(self, name: str) -> None:
+    def _on_connection_changed(self, name: str, *, force: bool = False) -> None:
         self._clear_results()
         self.search_panel.set_collections([], "")
         if not name:
             self.session.set_connection("")
             return
         connections.set_selected_connection(name)
-        self.session.set_connection(name)
+        self.session.set_connection(name, force=force)
 
     def _on_catalog_loading(self) -> None:
         self.count_label.setText(self.tr("Reading catalog…"))

@@ -51,6 +51,8 @@ class StacSession(QObject):
         self._plan: SearchPlan | None = None
         self._last_request: SearchRequest | None = None
         self._next_link = None
+        # catalogs already read in this QGIS session, by (name, url)
+        self._catalog_cache: dict[tuple[str, str], CatalogResult] = {}
 
     @property
     def has_more(self) -> bool:
@@ -63,8 +65,11 @@ class StacSession(QObject):
     def connection_auth(self):
         return self.connection.auth if self.connection else None
 
-    def set_connection(self, name: str) -> bool:
-        """Read the connection from QGIS and load capabilities and collections."""
+    def set_connection(self, name: str, *, force: bool = False) -> bool:
+        """Read the connection from QGIS and load capabilities and collections.
+
+        A catalog read before is reused unless force is set.
+        """
         self.cancel_search()
         if self._catalog_task is not None:
             self._catalog_task.cancel()
@@ -77,6 +82,11 @@ class StacSession(QObject):
         if self.connection is None:
             return False
         self.signer = signer_for(self.connection.url)
+        key = (self.connection.name, self.connection.url)
+        cached = None if force else self._catalog_cache.get(key)
+        if cached is not None:
+            self._set_catalog(cached)
+            return True
         task = CatalogTask(self.connection, self._catalog_generation)
         task.done.connect(self._on_catalog_done)
         self._catalog_task = task
@@ -85,7 +95,9 @@ class StacSession(QObject):
         return True
 
     def reload(self) -> bool:
-        return self.set_connection(self.connection.name) if self.connection else False
+        if self.connection is None:
+            return False
+        return self.set_connection(self.connection.name, force=True)
 
     def _on_catalog_done(self, task: CatalogTask) -> None:
         if task.generation != self._catalog_generation:
@@ -100,6 +112,11 @@ class StacSession(QObject):
             )
             return
         result: CatalogResult = task.result
+        connection = task.connection
+        self._catalog_cache[(connection.name, connection.url)] = result
+        self._set_catalog(result)
+
+    def _set_catalog(self, result: CatalogResult) -> None:
         self.capabilities = result.capabilities
         self.collections = {c.id: c for c in result.collections}
         self.catalog_loaded.emit(result)
