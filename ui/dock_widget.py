@@ -170,7 +170,6 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.view.viewRequested.connect(
             lambda item: self.add_product(item, NATURAL_COLOR)
         )
-        self.view.downloadRequested.connect(self.download_image)
         self.view.detailsRequested.connect(self.show_details)
         self.view.selectionModel().currentChanged.connect(self._on_current_changed)
         self.footprints_check.toggled.connect(self._toggle_footprints)
@@ -410,19 +409,6 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 if asset not in assets:
                     assets.append(asset)
         return assets
-
-    def download_image(self, item: Item) -> None:
-        """Card download: the natural color assets, else every data asset."""
-        selection = select_rgb(item)
-        if selection.visual is not None:
-            assets = [selection.visual]
-        elif selection.bands:
-            assets = selection.bands
-        else:
-            assets = [
-                a for a in item.assets.values() if a.is_downloadable and can_load(a)
-            ]
-        self.download_selection(item, assets)
 
     def download_selection(self, item: Item, entries: list) -> list[str]:
         assets = [a for a in self._expand(item, entries) if a.is_downloadable]

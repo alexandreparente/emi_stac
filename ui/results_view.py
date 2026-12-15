@@ -18,7 +18,6 @@ class ResultsView(TranslatableMixin, QListView):
 
     visibleRowsChanged = pyqtSignal(int, int)
     viewRequested = pyqtSignal(object)
-    downloadRequested = pyqtSignal(object)
     detailsRequested = pyqtSignal(object)
 
     def __init__(self, parent=None) -> None:
@@ -77,7 +76,7 @@ class ResultsView(TranslatableMixin, QListView):
             if action == ACTION_VIEW:
                 self.viewRequested.emit(item)
             elif action == ACTION_DOWNLOAD:
-                self.downloadRequested.emit(item)
+                self.detailsRequested.emit(item)
             return
         super().mouseReleaseEvent(event)
 
@@ -86,7 +85,7 @@ class ResultsView(TranslatableMixin, QListView):
             _index, action = self._action_at(event.pos())
             tips = {
                 ACTION_VIEW: self.tr("View on map (natural color)"),
-                ACTION_DOWNLOAD: self.tr("Download image"),
+                ACTION_DOWNLOAD: self.tr("Choose files to download"),
             }
             if action:
                 QToolTip.showText(event.globalPos(), tips[action], self)
