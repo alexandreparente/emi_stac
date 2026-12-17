@@ -4,6 +4,15 @@ QGIS plugin to search, preview, download and load assets from STAC catalogs,
 using the STAC connections already configured in QGIS. Works with QGIS 3.44
 (Qt 5.15) and QGIS 4.x (Qt 6) from a single code base.
 
+## Screenshots
+
+### Image Search
+![Main image search screen](site/screenshot/main.png)
+
+### Image Download
+![Image download screen](site/screenshot/download.png)
+
+
 ## Usage
 
 1. Create a STAC connection in QGIS (Data Source Manager → STAC), or press
