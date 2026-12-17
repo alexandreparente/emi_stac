@@ -4,7 +4,13 @@ QGIS plugin to search, preview, download and load assets from STAC catalogs,
 using the STAC connections already configured in QGIS. Works with QGIS 3.44
 (Qt 5.15) and QGIS 4.x (Qt 6) from a single code base.
 
-![Search results](site/screenshot/main.png)
+## Screenshots
+
+### Image Search
+![Main image search screen](site/screenshot/main.png)
+
+### Image Download
+![Image download screen](site/screenshot/download.png)
 
 ## Installation
 
@@ -32,8 +38,6 @@ Earth Search, INPE Data Cube and Planetary Computer.
    double-click, opens the image details.
 4. In the details page, check images, compositions, indices or resources, then
    use **Download** (you choose the destination folder) or **Add to map**.
-
-![Image details](site/screenshot/download.png)
 
 New STAC connections can be created with **+** in the dock, which opens the STAC
 page of the Data Source Manager.
