@@ -485,6 +485,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             )
             if self.downloads.enqueue(request):
                 keys.append(request.key)
+                # Loadable files go to the map once downloaded.
+                if can_load(asset):
+                    self._pending_load[request.key] = (item, asset)
         if keys:
             self.message(
                 self.tr("{n} download(s) started.").format(n=len(keys)),
@@ -506,8 +509,10 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         if pending is not None:
             item, asset = pending
             self._add_asset(item, asset, str(result.request.destination))
-            return
         folder = result.request.destination.parent
+        cache = settings.cache_dir()
+        if cache and folder.is_relative_to(Path(cache)):
+            return
         widget = self.message_bar.createMessage(
             self.tr("Downloaded {name}").format(name=result.request.destination.name)
         )

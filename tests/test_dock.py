@@ -11,6 +11,7 @@ from qgis.core import QgsApplication, QgsProject, QgsSingleBandPseudoColorRender
 from qgis.testing.mocked import get_iface
 
 from emi_stac.core.composites import available_products
+from emi_stac.core.download_service import DownloadResult, DownloadStatus
 from emi_stac.models.item import Item
 from emi_stac.ui.dock_widget import EmiStacDock
 
@@ -128,4 +129,36 @@ def test_single_asset_opens_in_background(dock, tmp_path):
     layers = list(_wait_for_layers(1).values())
     assert [layer.name() for layer in layers] == ["single nir"]
     assert layers[0].thread() == QgsApplication.instance().thread()
+    QgsProject.instance().clear()
+
+
+def test_downloaded_asset_is_added_to_map(dock, tmp_path, monkeypatch):
+
+    QgsProject.instance().clear()
+    monkeypatch.setattr(
+        "emi_stac.ui.dock_widget.settings.download_dir", lambda: str(tmp_path)
+    )
+    requests = []
+    monkeypatch.setattr(dock.downloads, "enqueue", lambda r: requests.append(r) or True)
+    item = Item.from_dict(
+        {
+            "id": "remote",
+            "collection": "c",
+            "assets": {
+                "nir": {
+                    "href": "https://example.com/nir.tif",
+                    "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+                }
+            },
+        }
+    )
+    dock.download_selection(item, [item.assets["nir"]])
+    assert len(requests) == 1
+    destination = requests[0].destination
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    _write_band(destination, 900)
+    dock.downloads.finished.emit(DownloadResult(requests[0], DownloadStatus.DONE))
+    layers = list(_wait_for_layers(1).values())
+    assert [layer.name() for layer in layers] == ["remote nir"]
+    assert layers[0].source() == str(destination)
     QgsProject.instance().clear()
