@@ -6,7 +6,7 @@
 
 from pathlib import Path
 
-from qgis.core import Qgis, QgsApplication, QgsRasterLayer
+from qgis.core import Qgis, QgsApplication
 from qgis.gui import QgsDockWidget, QgsMessageBar
 from qgis.PyQt.QtCore import QSize, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices
@@ -14,7 +14,6 @@ from qgis.PyQt.QtWidgets import (
     QApplication,
     QFileDialog,
     QFrame,
-    QHBoxLayout,
     QLabel,
     QMessageBox,
     QPushButton,
@@ -42,8 +41,6 @@ from emi_stac.core.layers import (
     gdal_path,
     local_file_exists,
     needs_local_copy,
-    stretch_rgb,
-    style_index,
 )
 from emi_stac.core.rgb_composer import select_rgb
 from emi_stac.core.session import StacSession
@@ -594,7 +591,17 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         paths = [gdal_path(a.href) for a in assets]
         name = f"{item.id} {product.label}"
         output = self.vrt_dir / f"{safe_name(item.uid)}_{product.key}.vrt"
-        task = VrtTask(name, paths, str(output), index=product.is_index)
+        scale_offsets = [
+            (a.bands[0].scale, a.bands[0].offset) if a.bands else (None, None)
+            for a in assets
+        ]
+        task = VrtTask(
+            name,
+            paths,
+            str(output),
+            index=product.is_index,
+            scale_offsets=scale_offsets,
+        )
         task.done.connect(self._on_vrt_done)
         self.registry.start(task)
         self.message(
@@ -608,18 +615,13 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         if task.error or not task.result:
             self.message(task.error, Qgis.MessageLevel.Critical)
             return
-        layer = QgsRasterLayer(task.result, task.name, "gdal")
-        if not layer.isValid():
+        if task.layer is None:
             self.message(
                 self.tr("Could not open {name}.").format(name=task.name),
                 Qgis.MessageLevel.Critical,
             )
             return
-        if task.index:
-            style_index(layer)
-        else:
-            stretch_rgb(layer)
-        add_layer(layer)
+        add_layer(task.layer)
 
     # helpers
 
