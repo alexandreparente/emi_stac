@@ -66,3 +66,8 @@ python helper.py package         # build/emi_stac-<version>.zip
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+<br>
+
+> [!WARNING]
+> This application was developed with the assistance of artificial intelligence tools. Although testing and verification have been carried out, limitations or inconsistencies may occur in the results. Reviewing the generated information before using it in your work is recommended.
