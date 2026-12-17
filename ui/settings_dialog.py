@@ -12,11 +12,14 @@ from qgis.PyQt.QtWidgets import (
     QMessageBox,
     QPushButton,
     QSpinBox,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
+from emi_stac.core import recipes
 from emi_stac.core.default_providers import DEFAULT_PROVIDERS, add_missing_providers
+from emi_stac.ui.recipe_settings import RecipeList
 from emi_stac.utils import settings
 from emi_stac.utils.i18n import TranslatableMixin
 from emi_stac.utils.icons import plugin_icon
@@ -28,10 +31,12 @@ class SettingsDialog(TranslatableMixin, QDialog):
         super().__init__(parent)
         self.setWindowTitle(self.tr("emiSTAC settings"))
         self.setWindowIcon(plugin_icon())
-        self.setMinimumWidth(480)
+        self.setMinimumWidth(560)
         self.providers_restored = False
 
-        layout = QVBoxLayout(self)
+        self.tabs = QTabWidget(self)
+        general = QWidget(self.tabs)
+        layout = QVBoxLayout(general)
 
         form = self._section(layout, self.tr("Storage"))
         self.cache_widget = QgsFileWidget(self)
@@ -74,6 +79,13 @@ class SettingsDialog(TranslatableMixin, QDialog):
         self.providers_button.clicked.connect(self.restore_providers)
         form.addRow(self.providers_button)
 
+        layout.addStretch(1)
+        self.compositions = RecipeList(recipes.RGB, self.tabs)
+        self.indices = RecipeList(recipes.INDEX, self.tabs)
+        self.tabs.addTab(general, self.tr("General"))
+        self.tabs.addTab(self.compositions, self.tr("Compositions"))
+        self.tabs.addTab(self.indices, self.tr("Indices"))
+
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
             | QDialogButtonBox.StandardButton.Cancel
@@ -86,8 +98,9 @@ class SettingsDialog(TranslatableMixin, QDialog):
             self.restore_defaults
         )
 
-        layout.addStretch(1)
-        layout.addWidget(buttons)
+        main = QVBoxLayout(self)
+        main.addWidget(self.tabs)
+        main.addWidget(buttons)
 
         self.cache_widget.setFilePath(settings.cache_dir())
         self.footprint_button.setColor(settings.footprint_color())
@@ -124,6 +137,11 @@ class SettingsDialog(TranslatableMixin, QDialog):
         QMessageBox.information(self, self.tr("Default providers"), text)
 
     def restore_defaults(self) -> None:
+        """Defaults of the open tab only."""
+        current = self.tabs.currentWidget()
+        if isinstance(current, RecipeList):
+            current.restore_all()
+            return
         self.cache_widget.setFilePath(settings.default_cache_dir())
         self.footprint_button.setToDefaultColor()
         self.selected_button.setToDefaultColor()
@@ -136,6 +154,8 @@ class SettingsDialog(TranslatableMixin, QDialog):
         settings.set_footprint_color(self.footprint_button.color())
         settings.set_selected_color(self.selected_button.color())
         settings.set_page_size(self.page_size_spin.value())
+        self.compositions.save()
+        self.indices.save()
 
     def accept(self) -> None:
         self.save()

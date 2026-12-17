@@ -317,13 +317,7 @@ class ProductDetails(TranslatableMixin, QWidget):
         self.resources_group.set_entries(
             [(a.key, format_label(a), asset_tooltip(a), a) for a in resources]
         )
-        compositions, indices = available_products(item)
-        self.compositions_group.set_entries(
-            [(p.label, "VRT", p.tooltip(), p) for p in compositions]
-        )
-        self.indices_group.set_entries(
-            [(p.label, "VRT", p.tooltip(), p) for p in indices]
-        )
+        self._set_products(item)
         self._set_details(item, collection_title)
         self._set_properties(item)
         self._update_selection()
@@ -386,6 +380,21 @@ class ProductDetails(TranslatableMixin, QWidget):
             Qt.TransformationMode.SmoothTransformation,
         )
         self.preview_label.setPixmap(pixmap)
+
+    def _set_products(self, item: Item) -> None:
+        compositions, indices = available_products(item)
+        self.compositions_group.set_entries(
+            [(p.label, "VRT", p.tooltip(), p) for p in compositions]
+        )
+        self.indices_group.set_entries(
+            [(p.label, "VRT", p.tooltip(), p) for p in indices]
+        )
+
+    def refresh_products(self) -> None:
+        """Offer the compositions and indices chosen in the settings again."""
+        if self.item is not None:
+            self._set_products(self.item)
+            self._update_selection()
 
     def selected_assets(self) -> list[Asset]:
         return self.images_group.checked() + self.resources_group.checked()

@@ -655,6 +655,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     def apply_settings(self) -> None:
         self.footprints.set_color(settings.footprint_color())
         self.highlighter.set_color(settings.selected_color())
+        self.details.refresh_products()
 
     def shutdown(self) -> None:
         self.session.shutdown()
