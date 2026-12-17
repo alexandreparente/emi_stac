@@ -2,106 +2,38 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Band compositions and normalized difference indices built as VRTs."""
+"""Band compositions and indices of a STAC item, built as VRTs."""
 
-from dataclasses import dataclass
+import re
 from pathlib import Path
 from xml.sax.saxutils import escape
 
 from osgeo import gdal
 from qgis.PyQt.QtCore import QCoreApplication
 
+from emi_stac.core import recipes
+from emi_stac.core.recipes import Recipe
 from emi_stac.core.rgb_composer import find_by_rules, load_rules
 from emi_stac.models.asset import Asset, LayerKind
 from emi_stac.models.item import Item
 
-
-@dataclass(frozen=True)
-class Product:
-    """A composition (3 bands) or an index (2 bands, normalized difference)."""
-
-    key: str
-    bands: tuple[str, ...]
-
-    @property
-    def is_index(self) -> bool:
-        return len(self.bands) == 2  # noqa: PLR2004
-
-    @property
-    def label(self) -> str:
-        return product_label(self.key)
-
-
-COMPOSITIONS = (
-    Product("natural_color", ("red", "green", "blue")),
-    Product("false_color", ("nir", "red", "green")),
-    Product("swir", ("swir22", "nir", "red")),
-    Product("agriculture", ("swir16", "nir", "blue")),
-)
-INDICES = (
-    Product("ndvi", ("nir", "red")),
-    Product("ndwi", ("green", "nir")),
-    Product("ndmi", ("nir", "swir16")),
-    Product("nbr", ("nir", "swir22")),
-    Product("ndbi", ("swir16", "nir")),
-)
 # Older catalogs use swir1/swir2 or the band name only.
 ALIASES = {
     "swir16": ("swir16", "swir1"),
     "swir22": ("swir22", "swir2"),
     "nir": ("nir", "nir08", "nir narrow"),
 }
+NORMALIZED_DIFFERENCE = re.compile(
+    r"^\(\s*(\w+)\s*-\s*(\w+)\s*\)\s*/\s*\(\s*\1\s*\+\s*\2\s*\)$"
+)
 
 
-def product_label(key: str) -> str:
-    return {
-        "natural_color": QCoreApplication.translate("emiSTAC", "Natural color"),
-        "false_color": QCoreApplication.translate("emiSTAC", "False color (infrared)"),
-        "swir": QCoreApplication.translate("emiSTAC", "Short-wave infrared"),
-        "agriculture": QCoreApplication.translate("emiSTAC", "Agriculture"),
-        "ndvi": "NDVI",
-        "ndwi": "NDWI",
-        "ndmi": "NDMI",
-        "nbr": "NBR",
-        "ndbi": "NDBI",
-    }.get(key, key)
-
-
-BAND_NAMES = {
-    "nir": "NIR",
-    "red": "Red",
-    "green": "Green",
-    "blue": "Blue",
-    "swir16": "SWIR1",
-    "swir22": "SWIR2",
-}
-
-
-def index_name(key: str) -> str:
-    return {
-        "ndvi": QCoreApplication.translate(
-            "emiSTAC", "Normalized Difference Vegetation Index"
-        ),
-        "ndwi": QCoreApplication.translate(
-            "emiSTAC", "Normalized Difference Water Index"
-        ),
-        "ndmi": QCoreApplication.translate(
-            "emiSTAC", "Normalized Difference Moisture Index"
-        ),
-        "nbr": QCoreApplication.translate("emiSTAC", "Normalized Burn Ratio"),
-        "ndbi": QCoreApplication.translate(
-            "emiSTAC", "Normalized Difference Built-up Index"
-        ),
-    }.get(key, key)
-
-
-def index_tooltip(product: Product) -> str:
-    """Full index name and its normalized difference formula."""
-    a, b = (BAND_NAMES.get(band, band) for band in product.bands)
-    minus = "\u2212"  # typographic minus sign
-    return (
-        f"{index_name(product.key)}\n{product.label} = ({a} {minus} {b}) / ({a} + {b})"
-    )
+def canonical_band(name: str) -> str:
+    name = name.lower()
+    for canonical, names in ALIASES.items():
+        if name in names:
+            return canonical
+    return name
 
 
 def _resolution(asset: Asset) -> float:
@@ -114,10 +46,7 @@ def band_assets(item: Item) -> dict[str, Asset]:
     for asset in item.assets.values():
         if asset.layer_kind != LayerKind.RASTER or len(asset.bands) != 1:
             continue
-        name = asset.bands[0].common_name.lower()
-        for canonical, names in ALIASES.items():
-            if name in names:
-                name = canonical
+        name = canonical_band(asset.bands[0].common_name)
         if not name:
             continue
         current = found.get(name)
@@ -129,18 +58,36 @@ def band_assets(item: Item) -> dict[str, Asset]:
     return found
 
 
-def available_products(item: Item) -> tuple[list[Product], list[Product]]:
-    bands = band_assets(item)
-    usable = [p for p in (*COMPOSITIONS, *INDICES) if all(b in bands for b in p.bands)]
-    return (
-        [p for p in usable if not p.is_index],
-        [p for p in usable if p.is_index],
+def _find_band(item: Item, bands: dict[str, Asset], name: str) -> Asset | None:
+    """By common name (or an alias), else by asset key."""
+    found = bands.get(canonical_band(name))
+    if found is not None:
+        return found
+    return next(
+        (
+            a
+            for key, a in item.assets.items()
+            if key.lower() == name.lower() and a.layer_kind == LayerKind.RASTER
+        ),
+        None,
     )
 
 
-def product_assets(item: Item, product: Product) -> list[Asset]:
+def product_assets(item: Item, recipe: Recipe) -> list[Asset]:
+    """Asset of each band of the recipe; empty when one is missing."""
     bands = band_assets(item)
-    return [bands[b] for b in product.bands]
+    found = [_find_band(item, bands, name) for name in recipe.band_names]
+    if not found or None in found:
+        return []
+    return found
+
+
+def available_products(item: Item) -> tuple[list[Recipe], list[Recipe]]:
+    """Visible compositions and indices that the item has the bands for."""
+    return (
+        [r for r in recipes.visible(recipes.RGB) if product_assets(item, r)],
+        [r for r in recipes.visible(recipes.INDEX) if product_assets(item, r)],
+    )
 
 
 def _open(path: str):
@@ -199,12 +146,19 @@ def build_index_vrt(
     paths: list[str],
     output: str,
     scale_offsets: list[tuple[float | None, float | None]] | None = None,
+    formula: str = "",
 ) -> str:
     """(a - b) / (a + b) through the GDAL norm_diff pixel function.
 
     Bands are put on the grid of the finest one and converted to reflectance
     with their STAC scale and offset, which do not cancel in the ratio.
     """
+    if formula and not NORMALIZED_DIFFERENCE.match(formula.strip()):
+        raise RuntimeError(
+            QCoreApplication.translate(
+                "emiSTAC", "Only normalized differences can be computed."
+            )
+        )
     datasets = [_open(path) for path in paths]
     grid = min(datasets, key=lambda d: abs(d.GetGeoTransform()[1]))
     scale_offsets = scale_offsets or [(None, None)] * len(paths)

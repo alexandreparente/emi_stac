@@ -24,14 +24,14 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from emi_stac.core import connections
+from emi_stac.core import connections, recipes
 from emi_stac.core.asset_service import (
     can_load,
     destination_path,
     needs_download_to_load,
     safe_name,
 )
-from emi_stac.core.composites import COMPOSITIONS, Product, product_assets
+from emi_stac.core.composites import product_assets
 from emi_stac.core.download_service import DownloadManager, DownloadRequest
 from emi_stac.core.layers import (
     FootprintLayer,
@@ -41,6 +41,7 @@ from emi_stac.core.layers import (
     local_file_exists,
     needs_local_copy,
 )
+from emi_stac.core.recipes import Recipe
 from emi_stac.core.rgb_composer import select_rgb
 from emi_stac.core.session import StacSession
 from emi_stac.core.thumbnail_loader import ThumbnailLoader
@@ -65,7 +66,6 @@ PAGE_SEARCH = 0
 PAGE_DETAILS = 1
 MESSAGE_SECONDS = 6
 PREVIEW_PIXELS = 600
-NATURAL_COLOR = COMPOSITIONS[0]
 
 
 class EmiStacDock(TranslatableMixin, QgsDockWidget):
@@ -193,7 +193,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
 
         self.view.visibleRowsChanged.connect(self._request_thumbnails)
         self.view.viewRequested.connect(
-            lambda item: self.add_product(item, NATURAL_COLOR)
+            lambda item: self.add_product(
+                item, recipes.builtin(recipes.RGB, "natural_color")
+            )
         )
         self.view.detailsRequested.connect(self.show_details)
         self.view.selectionModel().currentChanged.connect(self._on_current_changed)
@@ -437,7 +439,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         assets: list[Asset] = []
         for entry in entries:
             for asset in (
-                product_assets(item, entry) if isinstance(entry, Product) else [entry]
+                product_assets(item, entry) if isinstance(entry, Recipe) else [entry]
             ):
                 if asset not in assets:
                     assets.append(asset)
@@ -585,8 +587,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             return
         add_layer(task.layer)
 
-    def add_product(self, item: Item, product: Product) -> None:
-        if product == NATURAL_COLOR:
+    def add_product(self, item: Item, product: Recipe) -> None:
+        natural = recipes.builtin(recipes.RGB, "natural_color")
+        if product.key == natural.key and product.bands == natural.bands:
             selection = select_rgb(item)
             if selection.visual is not None:
                 self.load_asset(item, selection.visual)
@@ -597,6 +600,14 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             assets = selection.bands
         else:
             assets = product_assets(item, product)
+            if not assets:
+                self.message(
+                    self.tr("{name}: bands not found in this image.").format(
+                        name=product.label
+                    ),
+                    Qgis.MessageLevel.Warning,
+                )
+                return
         for asset in assets:
             if asset.href.startswith(("http://", "https://")):
                 register_gdal_credentials(asset.href, self._auth())
@@ -611,7 +622,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             name,
             paths,
             str(output),
-            index=product.is_index,
+            product,
             scale_offsets=scale_offsets,
         )
         task.done.connect(self._on_vrt_done)

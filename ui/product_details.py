@@ -30,7 +30,8 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from emi_stac.core.asset_service import format_label, format_size, is_image_asset
-from emi_stac.core.composites import Product, available_products, index_tooltip
+from emi_stac.core.composites import available_products
+from emi_stac.core.recipes import Recipe
 from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
 from emi_stac.ui.result_delegate import platform_label
@@ -197,7 +198,7 @@ class ProductDetails(TranslatableMixin, QWidget):
             self.tr("Compositions"), self.tr("Built on the fly as VRT"), self
         )
         self.indices_group = CheckGroup(
-            self.tr("Indices"), self.tr("Normalized difference, built as VRT"), self
+            self.tr("Indices"), self.tr("Band formulas, built as VRT"), self
         )
         self.resources_group = CheckGroup(self.tr("Resources"), parent=self)
         for group in (
@@ -318,10 +319,10 @@ class ProductDetails(TranslatableMixin, QWidget):
         )
         compositions, indices = available_products(item)
         self.compositions_group.set_entries(
-            [(p.label, "VRT", " · ".join(p.bands), p) for p in compositions]
+            [(p.label, "VRT", p.tooltip(), p) for p in compositions]
         )
         self.indices_group.set_entries(
-            [(p.label, "VRT", index_tooltip(p), p) for p in indices]
+            [(p.label, "VRT", p.tooltip(), p) for p in indices]
         )
         self._set_details(item, collection_title)
         self._set_properties(item)
@@ -389,7 +390,7 @@ class ProductDetails(TranslatableMixin, QWidget):
     def selected_assets(self) -> list[Asset]:
         return self.images_group.checked() + self.resources_group.checked()
 
-    def selected_products(self) -> list[Product]:
+    def selected_products(self) -> list[Recipe]:
         return self.compositions_group.checked() + self.indices_group.checked()
 
     def _update_selection(self) -> None:

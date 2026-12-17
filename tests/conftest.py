@@ -21,6 +21,17 @@ def qgis_app():
     return QgsApplication.instance()
 
 
+@pytest.fixture(autouse=True)
+def default_recipes():
+    from emi_stac.core import recipes
+
+    for kind in recipes.KINDS:
+        recipes.reset(kind)
+    yield
+    for kind in recipes.KINDS:
+        recipes.reset(kind)
+
+
 @pytest.fixture
 def load_fixture():
     def _load(name: str) -> dict:

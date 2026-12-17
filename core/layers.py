@@ -9,6 +9,7 @@ from pathlib import Path
 
 from qgis.core import (
     Qgis,
+    QgsColorRamp,
     QgsColorRampShader,
     QgsContrastEnhancement,
     QgsFeature,
@@ -131,16 +132,21 @@ def stretch_rgb(layer: QgsRasterLayer) -> None:
     )
 
 
-def style_index(layer: QgsRasterLayer) -> None:
-    """Red-yellow-green ramp over the -1..1 range of normalized differences."""
-    ramp = QgsStyle.defaultStyle().colorRamp("RdYlGn")
-    function = QgsColorRampShader(-1.0, 1.0, ramp)
+def style_index(
+    layer: QgsRasterLayer,
+    minimum: float = -1.0,
+    maximum: float = 1.0,
+    ramp: QgsColorRamp | None = None,
+) -> None:
+    """Colour ramp over the range of the index (default red-yellow-green)."""
+    ramp = ramp or QgsStyle.defaultStyle().colorRamp("RdYlGn")
+    function = QgsColorRampShader(minimum, maximum, ramp)
     function.classifyColorRamp()
     shader = QgsRasterShader()
     shader.setRasterShaderFunction(function)
     renderer = QgsSingleBandPseudoColorRenderer(layer.dataProvider(), 1, shader)
-    renderer.setClassificationMin(-1.0)
-    renderer.setClassificationMax(1.0)
+    renderer.setClassificationMin(minimum)
+    renderer.setClassificationMax(maximum)
     layer.setRenderer(renderer)
 
 

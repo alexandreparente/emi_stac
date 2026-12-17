@@ -2,15 +2,16 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from dataclasses import replace
+
 import numpy as np
 from osgeo import gdal, osr
 
+from emi_stac.core import recipes
 from emi_stac.core.composites import (
-    INDICES,
     available_products,
     band_assets,
     build_index_vrt,
-    index_tooltip,
     product_assets,
 )
 from emi_stac.models.item import Item
@@ -51,8 +52,9 @@ def test_products_from_common_names():
         "false_color",
         "swir",
         "agriculture",
+        "swir_red",
     ]
-    assert [p.key for p in indices] == ["ndvi", "ndwi", "ndmi", "nbr", "ndbi"]
+    assert [p.key for p in indices] == ["ndvi", "ndwi", "ndmi", "nbr", "nbr2", "ndbi"]
     ndvi = next(p for p in indices if p.key == "ndvi")
     assert [a.key for a in product_assets(_item_with_bands(), ndvi)] == ["B08", "B04"]
 
@@ -115,9 +117,32 @@ def test_index_of_mixed_resolutions_covers_the_whole_scene(tmp_path):
 
 def test_index_tooltip_shows_name_and_formula():
 
-    ndvi = next(p for p in INDICES if p.key == "ndvi")
-    assert index_tooltip(ndvi) == (
+    ndvi = recipes.builtin(recipes.INDEX, "ndvi")
+    assert ndvi.tooltip() == (
         "Normalized Difference Vegetation Index\nNDVI = (NIR \u2212 Red) / (NIR + Red)"
     )
-    nbr = next(p for p in INDICES if p.key == "nbr")
-    assert index_tooltip(nbr).endswith("NBR = (NIR \u2212 SWIR2) / (NIR + SWIR2)")
+    nbr = recipes.builtin(recipes.INDEX, "nbr")
+    assert nbr.tooltip().endswith("NBR = (NIR \u2212 SWIR2) / (NIR + SWIR2)")
+
+
+def test_recipes_keep_order_visibility_and_edits():
+
+    indices = recipes.load(recipes.INDEX)
+    ndvi = next(r for r in indices if r.key == "ndvi")
+    edited = replace(ndvi, minimum=0.0, visible=True)
+    own = recipes.Recipe(
+        recipes.new_key(), recipes.INDEX, "Mine", formula="(B08 - B04) / (B08 + B04)"
+    )
+    others = [replace(r, visible=False) for r in indices if r.key != "ndvi"]
+    recipes.save(recipes.INDEX, [own, edited, *others])
+    loaded = recipes.load(recipes.INDEX)
+    assert [r.key for r in loaded[:2]] == [own.key, "ndvi"]
+    assert loaded[1].minimum == 0.0
+    assert recipes.is_modified(loaded[1])
+    assert [r.key for r in recipes.visible(recipes.INDEX)] == [own.key, "ndvi"]
+    # bands found by asset key when the formula does not use common names
+    _compositions, available = available_products(_item_with_bands())
+    assert [r.key for r in available] == [own.key, "ndvi"]
+    assert [a.key for a in product_assets(_item_with_bands(), own)] == ["B08", "B04"]
+    recipes.reset(recipes.INDEX)
+    assert not recipes.is_modified(recipes.load(recipes.INDEX)[0])
