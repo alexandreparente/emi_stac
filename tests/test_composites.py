@@ -2,7 +2,15 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-from emi_stac.core.composites import available_products, band_assets, product_assets
+import numpy as np
+from osgeo import gdal, osr
+
+from emi_stac.core.composites import (
+    available_products,
+    band_assets,
+    build_index_vrt,
+    product_assets,
+)
 from emi_stac.models.item import Item
 from emi_stac.ui.result_delegate import platform_label
 
@@ -70,3 +78,34 @@ def test_platform_label():
     assert platform_label("sentinel-2b") == "Sentinel-2B"
     assert platform_label("landsat-9") == "Landsat-9"
     assert platform_label("CBERS-4A") == "CBERS-4A"
+
+
+def _band(path, size, res, value):
+    srs = osr.SpatialReference()
+    srs.ImportFromEPSG(32723)
+    dataset = gdal.GetDriverByName("GTiff").Create(
+        str(path), size, size, 1, gdal.GDT_UInt16
+    )
+    dataset.SetGeoTransform((500000, res, 0, 7000000, 0, -res))
+    dataset.SetProjection(srs.ExportToWkt())
+    band = dataset.GetRasterBand(1)
+    band.SetNoDataValue(0)
+    band.WriteArray(np.full((size, size), value, np.uint16))
+    dataset.BuildOverviews("AVERAGE", [2, 4])
+    dataset = None
+    return str(path)
+
+
+def test_index_of_mixed_resolutions_covers_the_whole_scene(tmp_path):
+    nir = _band(tmp_path / "nir.tif", 200, 10, 4000)
+    swir = _band(tmp_path / "swir.tif", 100, 20, 2000)
+    output = build_index_vrt(
+        [nir, swir], str(tmp_path / "nbr.vrt"), [(0.0001, -0.1), (0.0001, -0.1)]
+    )
+    dataset = gdal.Open(output)
+    values = dataset.GetRasterBand(1).ReadAsArray()
+    assert values.shape == (200, 200)
+    assert not np.isnan(values).any()
+    # reflectances 0.3 and 0.1 after scale and offset
+    assert np.allclose(values, 0.5)
+    assert dataset.GetRasterBand(1).GetOverviewCount() > 0
