@@ -15,7 +15,9 @@ from emi_stac.core.default_providers import (
 from emi_stac.utils.authentication import (
     ConnectionAuth,
     apply_request_auth,
+    clear_gdal_credentials,
     gdal_options,
+    register_gdal_credentials,
 )
 from emi_stac.utils.logging import mask_secrets
 
@@ -97,3 +99,17 @@ def test_default_providers_registered_once():
         assert "Earth Search" not in connection_names()
     finally:
         _remove_defaults()
+
+
+def test_gdal_retries_scoped_to_host():
+    from osgeo import gdal
+
+    url = "https://data.example.org/bdc/a.tif"
+    try:
+        assert register_gdal_credentials(url, ConnectionAuth()) is False
+        option = gdal.GetPathSpecificOption(
+            "/vsicurl/https://data.example.org/bdc/a.tif", "GDAL_HTTP_MAX_RETRY"
+        )
+        assert option == "5"
+    finally:
+        clear_gdal_credentials()

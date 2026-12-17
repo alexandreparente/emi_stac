@@ -94,17 +94,28 @@ def gdal_path_prefix(url: str) -> str:
     return f"/vsicurl/{parts.scheme}://{parts.netloc}/"
 
 
+# Remote rasters are read in many range requests while the map is drawn. A
+# rate limit (429) or a dropped connection used to leave empty tiles, so GDAL
+# retries them, waiting longer each time.
+GDAL_NETWORK_OPTIONS = {
+    "GDAL_HTTP_MAX_RETRY": "5",
+    "GDAL_HTTP_RETRY_DELAY": "1",
+    "GDAL_HTTP_TCP_KEEPALIVE": "YES",
+}
+
+
 def register_gdal_credentials(url: str, auth: ConnectionAuth) -> bool:
-    """Scope credentials to the asset host; GDAL does not read QGIS authcfg."""
+    """Scope retries and credentials to the asset host.
+
+    GDAL does not read QGIS authcfg. Returns True when credentials were set.
+    """
     if gdal is None:
         return False
-    options = gdal_options(url, auth)
-    if not options:
-        return False
     prefix = gdal_path_prefix(url)
-    for key, val in options.items():
+    credentials = gdal_options(url, auth)
+    for key, val in {**GDAL_NETWORK_OPTIONS, **credentials}.items():
         gdal.SetPathSpecificOption(prefix, key, val)
-    return True
+    return bool(credentials)
 
 
 def clear_gdal_credentials() -> None:
