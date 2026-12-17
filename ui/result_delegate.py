@@ -5,7 +5,7 @@
 """Result card: thumbnail, scene, date and sensor, with a column of icons."""
 
 from qgis.PyQt.QtCore import QLocale, QPoint, QRect, QSize, Qt
-from qgis.PyQt.QtGui import QColor, QFont, QIcon, QPalette
+from qgis.PyQt.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPixmap
 from qgis.PyQt.QtWidgets import QApplication, QStyle, QStyledItemDelegate
 
 from emi_stac.models.item import Item
@@ -49,6 +49,20 @@ def sensor_text(item: Item) -> str:
     if item.gsd:
         parts.append(f"{item.gsd:g} m")
     return " · ".join(p for p in parts if p)
+
+
+def tinted(source: QIcon, size: int, color: QColor) -> QPixmap:
+    """The icon shape filled with one color, keeping its transparency."""
+    pixmap = source.pixmap(size, size)
+    result = QPixmap(pixmap.size())
+    result.setDevicePixelRatio(pixmap.devicePixelRatio())
+    result.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(result)
+    painter.drawPixmap(0, 0, pixmap)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    painter.fillRect(result.rect(), color)
+    painter.end()
+    return result
 
 
 def cloud_text(item: Item) -> str:
@@ -155,8 +169,11 @@ class ResultDelegate(QStyledItemDelegate):
             clouds,
         )
         offset = (ACTION_SIZE - ICON_SIZE) // 2
-        self.cloud_icon.paint(
-            painter, cloud_area.adjusted(offset, offset, -offset, -offset)
+        self._paint_icon(
+            painter,
+            self.cloud_icon,
+            cloud_area.adjusted(offset, offset, -offset, -offset),
+            text_color if selected else None,
         )
         for name, area in actions.items():
             if self.hover == (index.row(), name):
@@ -165,10 +182,21 @@ class ResultDelegate(QStyledItemDelegate):
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(hover)
                 painter.drawRoundedRect(area.adjusted(-3, -3, 3, 3), 4, 4)
-            self.icons[name].paint(
-                painter, area.adjusted(offset, offset, -offset, -offset)
+            self._paint_icon(
+                painter,
+                self.icons[name],
+                area.adjusted(offset, offset, -offset, -offset),
+                text_color if selected else None,
             )
         painter.restore()
+
+    @staticmethod
+    def _paint_icon(painter, source: QIcon, area: QRect, color) -> None:
+        # on a selected card the icons take the highlighted text color
+        if color is None:
+            source.paint(painter, area)
+        else:
+            painter.drawPixmap(area, tinted(source, area.width(), color))
 
     def _paint_thumbnail(self, painter, index, rect: QRect) -> None:
         area = QRect(rect.left() + MARGIN, rect.top() + MARGIN, THUMB_SIZE, THUMB_SIZE)
