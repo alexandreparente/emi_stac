@@ -44,7 +44,12 @@ class VrtTask(BaseTask):
         recipe = self.recipe
         if recipe.is_index:
             path = build_index_vrt(
-                self.paths, self.output, self.scale_offsets, recipe.formula
+                self.paths,
+                self.output,
+                self.scale_offsets,
+                recipe.formula,
+                list(recipe.band_names),
+                feedback=self.feedback,
             )
         else:
             path = build_vrt(self.paths, self.output)

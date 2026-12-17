@@ -13,7 +13,9 @@ from emi_stac.core.composites import (
     band_assets,
     build_index_vrt,
     product_assets,
+    supports_expression,
 )
+from emi_stac.core.formula import muparser_expression
 from emi_stac.models.item import Item
 from emi_stac.ui.result_delegate import platform_label
 
@@ -54,7 +56,15 @@ def test_products_from_common_names():
         "agriculture",
         "swir_red",
     ]
-    assert [p.key for p in indices] == ["ndvi", "ndwi", "ndmi", "nbr", "nbr2", "ndbi"]
+    assert [p.key for p in indices] == [
+        "ndvi",
+        "ndwi",
+        "ndmi",
+        "nbr",
+        "nbr2",
+        "mirbi",
+        "ndbi",
+    ]
     ndvi = next(p for p in indices if p.key == "ndvi")
     assert [a.key for a in product_assets(_item_with_bands(), ndvi)] == ["B08", "B04"]
 
@@ -146,3 +156,35 @@ def test_recipes_keep_order_visibility_and_edits():
     assert [a.key for a in product_assets(_item_with_bands(), own)] == ["B08", "B04"]
     recipes.reset(recipes.INDEX)
     assert not recipes.is_modified(recipes.load(recipes.INDEX)[0])
+
+
+def test_free_formula_with_expression_or_raster_calculator(tmp_path):
+
+    swir22 = _band(tmp_path / "swir22.tif", 100, 20, 2000)
+    swir16 = _band(tmp_path / "swir16.tif", 100, 20, 3000)
+    mirbi = recipes.builtin(recipes.INDEX, "mirbi")
+    paths = [swir22, swir16]
+    scaling = [(0.0001, 0.0), (0.0001, 0.0)]
+    expected = 10 * 0.2 - 9.8 * 0.3 + 2
+    for expression, name in ((True, "expr.vrt"), (False, "calc.vrt")):
+        if expression and not supports_expression():
+            continue
+        output = build_index_vrt(
+            paths,
+            str(tmp_path / name),
+            scaling,
+            mirbi.formula,
+            list(mirbi.band_names),
+            expression=expression,
+        )
+        assert output.endswith(".vrt" if expression else ".tif")
+        dataset = gdal.Open(output)
+        values = dataset.GetRasterBand(1).ReadAsArray()
+        assert np.allclose(values, expected, atol=1e-4)
+
+
+def test_muparser_translation():
+
+    assert muparser_expression("nir > 0.2 AND red = 1 or red <= 2") == (
+        "nir > 0.2 && red == 1 || red <= 2"
+    )

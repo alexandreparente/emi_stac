@@ -49,3 +49,14 @@ def check_formula(formula: str) -> str:
     if QgsRasterCalcNode.parseRasterCalcString(qgis_expression(text), "") is None:
         return _tr("The formula is not valid.")
     return ""
+
+
+def muparser_expression(formula: str) -> str:
+    """The formula for the GDAL expression pixel function (muparser)."""
+
+    def word(match: re.Match) -> str:
+        name = match.group(0)
+        return {"and": "&&", "or": "||"}.get(name.lower(), name)
+
+    text = IDENTIFIER.sub(word, formula.strip())
+    return re.sub(r"(?<![<>!=])=(?!=)", "==", text)

@@ -5,14 +5,18 @@
 """Band compositions and indices of a STAC item, built as VRTs."""
 
 import re
+from functools import cache
 from pathlib import Path
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, quoteattr
 
 from osgeo import gdal
+from qgis.analysis import QgsRasterCalculator, QgsRasterCalculatorEntry
+from qgis.core import QgsCoordinateTransformContext, QgsRasterLayer
 from qgis.PyQt.QtCore import QCoreApplication
 
 from emi_stac.core import recipes
-from emi_stac.core.recipes import Recipe
+from emi_stac.core.formula import muparser_expression, qgis_expression
+from emi_stac.core.recipes import Recipe, formula_bands
 from emi_stac.core.rgb_composer import find_by_rules, load_rules
 from emi_stac.models.asset import Asset, LayerKind
 from emi_stac.models.item import Item
@@ -142,31 +146,14 @@ def _source_xml(path: str, dataset, grid, scale_offset) -> str:
     )
 
 
-def build_index_vrt(
-    paths: list[str],
-    output: str,
-    scale_offsets: list[tuple[float | None, float | None]] | None = None,
-    formula: str = "",
-) -> str:
-    """(a - b) / (a + b) through the GDAL norm_diff pixel function.
+def _write(output: str, xml: str) -> str:
+    Path(output).parent.mkdir(parents=True, exist_ok=True)
+    Path(output).write_text(xml, encoding="utf-8")
+    return output
 
-    Bands are put on the grid of the finest one and converted to reflectance
-    with their STAC scale and offset, which do not cancel in the ratio.
-    """
-    if formula and not NORMALIZED_DIFFERENCE.match(formula.strip()):
-        raise RuntimeError(
-            QCoreApplication.translate(
-                "emiSTAC", "Only normalized differences can be computed."
-            )
-        )
-    datasets = [_open(path) for path in paths]
-    grid = min(datasets, key=lambda d: abs(d.GetGeoTransform()[1]))
-    scale_offsets = scale_offsets or [(None, None)] * len(paths)
+
+def _dataset_xml(grid, bands: str) -> str:
     transform = ",".join(repr(v) for v in grid.GetGeoTransform())
-    sources = "".join(
-        _source_xml(path, dataset, grid, so)
-        for path, dataset, so in zip(paths, datasets, scale_offsets, strict=True)
-    )
     # Virtual overviews read the COG overviews, so the map does not fetch the
     # full resolution bands at small scales.
     factors = _overview_factors(grid)
@@ -175,20 +162,135 @@ def build_index_vrt(
         if factors
         else ""
     )
-    xml = (
+    return (
         f'<VRTDataset rasterXSize="{grid.RasterXSize}" '
         f'rasterYSize="{grid.RasterYSize}">'
         f"<SRS>{escape(grid.GetProjection())}</SRS>"
         f"<GeoTransform>{transform}</GeoTransform>"
+        f"{bands}{overviews}</VRTDataset>"
+    )
+
+
+def _derived_band(function: str, sources: list[str], arguments: str = "") -> str:
+    return (
         '<VRTRasterBand dataType="Float32" band="1" '
         'subClass="VRTDerivedRasterBand">'
         "<NoDataValue>nan</NoDataValue>"
-        "<PixelFunctionType>norm_diff</PixelFunctionType>"
+        f"<PixelFunctionType>{function}</PixelFunctionType>{arguments}"
         "<SourceTransferType>Float32</SourceTransferType>"
-        f"{sources}</VRTRasterBand>{overviews}</VRTDataset>"
+        f"{''.join(sources)}</VRTRasterBand>"
     )
-    Path(output).parent.mkdir(parents=True, exist_ok=True)
-    Path(output).write_text(xml, encoding="utf-8")
+
+
+def _named(source: str, name: str) -> str:
+    return source.replace("<ComplexSource>", f'<ComplexSource name="{name}">', 1)
+
+
+@cache
+def supports_expression() -> bool:
+    """GDAL 3.11+ built with muparser evaluates formulas inside a VRT."""
+    probe = "/vsimem/emistac_expression_probe.tif"
+    dataset = gdal.GetDriverByName("GTiff").Create(probe, 1, 1, 1, gdal.GDT_Byte)
+    dataset.GetRasterBand(1).Fill(2)
+    dataset = None
+    xml = (
+        '<VRTDataset rasterXSize="1" rasterYSize="1">'
+        '<VRTRasterBand dataType="Float32" band="1" '
+        'subClass="VRTDerivedRasterBand">'
+        "<PixelFunctionType>expression</PixelFunctionType>"
+        '<PixelFunctionArguments expression="a * 2" dialect="muparser"/>'
+        f'<SimpleSource name="a"><SourceFilename>{probe}</SourceFilename>'
+        "<SourceBand>1</SourceBand></SimpleSource></VRTRasterBand></VRTDataset>"
+    )
+    try:
+        opened = gdal.Open(xml)
+        return opened is not None and opened.ReadAsArray()[0][0] == 4  # noqa: PLR2004
+    except RuntimeError:
+        return False
+    finally:
+        gdal.Unlink(probe)
+
+
+def _calculate(
+    grid, sources: list[str], names: list[str], formula: str, output: str, feedback
+) -> str:
+    """Old GDAL: the QGIS raster calculator writes the index to a GeoTIFF.
+
+    It reads the whole scene, so it is slower than a VRT computed on display.
+    """
+    bands = "".join(
+        f'<VRTRasterBand dataType="Float32" band="{i}">{source}</VRTRasterBand>'
+        for i, source in enumerate(sources, 1)
+    )
+    stack_path = _write(
+        str(Path(output).with_suffix(".bands.vrt")), _dataset_xml(grid, bands)
+    )
+    stack = QgsRasterLayer(stack_path, "bands", "gdal")
+    entries = []
+    for i, name in enumerate(names, 1):
+        entry = QgsRasterCalculatorEntry()
+        entry.ref = f"{name}@1"
+        entry.raster = stack
+        entry.bandNumber = i
+        entries.append(entry)
+    target = str(Path(output).with_suffix(".tif"))
+    calculator = QgsRasterCalculator(
+        qgis_expression(formula),
+        target,
+        "GTiff",
+        stack.extent(),
+        stack.crs(),
+        stack.width(),
+        stack.height(),
+        entries,
+        QgsCoordinateTransformContext(),
+    )
+    if calculator.processCalculation(feedback) != QgsRasterCalculator.Result.Success:
+        raise RuntimeError(
+            calculator.lastError()
+            or QCoreApplication.translate("emiSTAC", "Could not compute the index.")
+        )
+    return target
+
+
+def build_index_vrt(
+    paths: list[str],
+    output: str,
+    scale_offsets: list[tuple[float | None, float | None]] | None = None,
+    formula: str = "",
+    names: list[str] | None = None,
+    *,
+    feedback=None,
+    expression: bool | None = None,
+) -> str:
+    """Index of the bands named in the formula; returns the file to open.
+
+    Bands are put on the grid of the finest one and converted to reflectance
+    with their STAC scale and offset, which do not cancel in the ratio.
+    Normalized differences use the norm_diff pixel function of every GDAL;
+    other formulas the expression function of GDAL 3.11+, or the QGIS raster
+    calculator. `expression` forces that choice, for tests.
+    """
+    datasets = [_open(path) for path in paths]
+    grid = min(datasets, key=lambda d: abs(d.GetGeoTransform()[1]))
+    scale_offsets = scale_offsets or [(None, None)] * len(paths)
+    sources = [
+        _source_xml(path, dataset, grid, so)
+        for path, dataset, so in zip(paths, datasets, scale_offsets, strict=True)
+    ]
+    names = names or list(formula_bands(formula))
+    if not formula or NORMALIZED_DIFFERENCE.match(formula.strip()):
+        band = _derived_band("norm_diff", sources)
+    elif supports_expression() if expression is None else expression:
+        arguments = (
+            "<PixelFunctionArguments expression="
+            f'{quoteattr(muparser_expression(formula))} dialect="muparser"/>'
+        )
+        named = [_named(s, n) for s, n in zip(sources, names, strict=True)]
+        band = _derived_band("expression", named, arguments)
+    else:
+        return _calculate(grid, sources, names, formula, output, feedback)
+    _write(output, _dataset_xml(grid, band))
     if gdal.Open(output) is None:
         raise RuntimeError(
             QCoreApplication.translate(

@@ -230,6 +230,15 @@ def builtin_recipes(kind: str) -> list[Recipe]:
             "RdYlGn",
         ),
         _index(
+            "mirbi",
+            "MIRBI",
+            _tr("Mid-Infrared Burn Index"),
+            "10 * swir22 - 9.8 * swir16 + 2",
+            1.0,
+            2.25,
+            "YlOrRd",
+        ),
+        _index(
             "ndbi",
             "NDBI",
             _tr("Normalized Difference Built-up Index"),
