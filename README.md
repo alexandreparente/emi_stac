@@ -4,24 +4,52 @@ QGIS plugin to search, preview, download and load assets from STAC catalogs,
 using the STAC connections already configured in QGIS. Works with QGIS 3.44
 (Qt 5.15) and QGIS 4.x (Qt 6) from a single code base.
 
+![Search results](site/screenshot/main.png)
+
+## Installation
+
+1. Download the plugin ZIP file from the
+   [EmiSTAC releases page](https://github.com/alexandreparente/emi_stac/releases/).
+2. In QGIS, open *Plugins → Manage and Install Plugins… → Install from ZIP* and
+   select the downloaded file.
+3. Enable the plugin in the *Installed* tab by checking **EmiSTAC**.
+
 ## Usage
 
-1. Create a STAC connection in QGIS (Data Source Manager → STAC), or press
-   **+** in the dock, which opens that page.
-2. Open the dock with the emiSTAC toolbar button (also under *Web → emiSTAC*).
-3. Choose the connection, the collection, the period (leave a date empty for an
+After installation, EmiSTAC is available on its own **EmiSTAC** toolbar, and
+its *Settings* and *About* entries are under *Plugins → EmiSTAC*.
+
+On first load the plugin adds these catalogs as QGIS STAC connections, unless a
+connection with the same name or URL already exists: Copernicus Data Space,
+Earth Search, INPE Data Cube and Planetary Computer.
+
+1. Open the dock with the EmiSTAC toolbar button.
+2. Choose the connection, the collection, the period (leave a date empty for an
    open interval), the maximum cloud cover and the area of interest, then
    **Search**.
-4. Each result card shows the preview, scene, date, sensor and cloud cover.
-   The eye icon adds a natural color layer; the arrow downloads the image.
-   Double-click a card to open its details.
-5. In the details page check images, compositions, indices or resources and use
-   **Download** or **Add to map**.
+3. Each result card shows the preview, scene, date, sensor and cloud cover. The
+   eye icon adds a natural color layer to the map; the download icon, or a
+   double-click, opens the image details.
+4. In the details page, check images, compositions, indices or resources, then
+   use **Download** (you choose the destination folder) or **Add to map**.
 
-Tested catalogs: Copernicus Data Space, Earth Search, INPE Brazil Data Cube and
-Microsoft Planetary Computer (asset URLs are signed automatically).
+![Image details](site/screenshot/download.png)
 
-## Development
+New STAC connections can be created with **+** in the dock, which opens the STAC
+page of the Data Source Manager.
+
+## Requirements
+
+- QGIS 3.44 or later, including QGIS 4.x (Qt 5.15 and Qt 6).
+- Python 3.10 or later (bundled with QGIS).
+
+## Contributing
+
+Feel free to fork the repository and contribute improvements or new features.
+Bug reports and suggestions are welcome on the
+[issue tracker](https://github.com/alexandreparente/emi_stac/issues).
+
+Development commands:
 
 ```
 python helper.py install 3|4     # symlink into the QGIS profile
@@ -31,4 +59,6 @@ python helper.py translate pt_BR # update and compile translations
 python helper.py package         # build/emi_stac-<version>.zip
 ```
 
-License: GPL-2.0-or-later.
+## License
+
+GPL-2.0-or-later. See [LICENSE](LICENSE).
