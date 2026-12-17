@@ -46,7 +46,6 @@ class SearchPanel(TranslatableMixin, QWidget):
     connectionChanged = pyqtSignal(str)
     collectionChanged = pyqtSignal(str)
     refreshRequested = pyqtSignal()
-    newConnectionRequested = pyqtSignal()
     searchRequested = pyqtSignal()
     cancelRequested = pyqtSignal()
 
@@ -68,14 +67,8 @@ class SearchPanel(TranslatableMixin, QWidget):
         self.refresh_button = flat_button(
             "refresh", self.tr("Reload connections and catalog"), self
         )
-        self.new_button = flat_button(
-            "add",
-            self.tr("New connection (opens the STAC page of the Data Source Manager)"),
-            self,
-        )
         row.addWidget(self.connection_combo)
         row.addWidget(self.refresh_button)
-        row.addWidget(self.new_button)
         layout.addLayout(row)
 
         self.collection_combo = QComboBox(self)
@@ -132,7 +125,6 @@ class SearchPanel(TranslatableMixin, QWidget):
             lambda _i: self.collectionChanged.emit(self.current_collection())
         )
         self.refresh_button.clicked.connect(self.refreshRequested)
-        self.new_button.clicked.connect(self.newConnectionRequested)
         self.aoi_combo.currentIndexChanged.connect(self._on_aoi_changed)
         self.search_button.clicked.connect(self._on_search_clicked)
 

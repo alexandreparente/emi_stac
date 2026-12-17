@@ -68,6 +68,7 @@ class EmiStacPlugin:
             self.dock = EmiStacDock(self.iface, self.iface.mainWindow())
             self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dock)
             self.dock.visibilityChanged.connect(self._sync_action)
+            self.dock.settingsRequested.connect(self.show_settings)
         return self.dock
 
     def _toggle_dock(self, checked: bool) -> None:  # noqa: FBT001

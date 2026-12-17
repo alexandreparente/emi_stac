@@ -6,13 +6,12 @@
 
 from pathlib import Path
 
-from qgis.core import Qgis, QgsRasterLayer
+from qgis.core import Qgis, QgsApplication, QgsRasterLayer
 from qgis.gui import QgsDockWidget, QgsMessageBar
-from qgis.PyQt.QtCore import QSize, QUrl
+from qgis.PyQt.QtCore import QSize, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (
     QApplication,
-    QCheckBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -20,6 +19,8 @@ from qgis.PyQt.QtWidgets import (
     QMessageBox,
     QPushButton,
     QStackedWidget,
+    QStyle,
+    QToolBar,
     QVBoxLayout,
     QWidget,
 )
@@ -61,7 +62,7 @@ from emi_stac.ui.search_panel import SearchPanel
 from emi_stac.utils import settings
 from emi_stac.utils.authentication import ConnectionAuth, register_gdal_credentials
 from emi_stac.utils.i18n import TranslatableMixin
-from emi_stac.utils.icons import plugin_icon
+from emi_stac.utils.icons import icon, plugin_icon
 
 PAGE_SEARCH = 0
 PAGE_DETAILS = 1
@@ -71,6 +72,8 @@ NATURAL_COLOR = COMPOSITIONS[0]
 
 
 class EmiStacDock(TranslatableMixin, QgsDockWidget):
+    settingsRequested = pyqtSignal()
+
     def __init__(self, iface, parent=None) -> None:
         super().__init__(parent)
         self.iface = iface
@@ -112,6 +115,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         container = QWidget(self)
         container.setLayout(main_layout)
 
+        main_layout.setSpacing(0)
+        main_layout.addWidget(self._build_toolbar(container))
+
         frame = QFrame(container)
         frame.setFrameShape(QFrame.Shape.StyledPanel)
         layout = QVBoxLayout(frame)
@@ -130,12 +136,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         page_layout.setSpacing(4)
         self.search_panel = SearchPanel(self.iface, page)
         page_layout.addWidget(self.search_panel)
-        row = QHBoxLayout()
         self.count_label = QLabel(page)
-        self.footprints_check = QCheckBox(self.tr("Footprints on map"), page)
-        row.addWidget(self.count_label, 1)
-        row.addWidget(self.footprints_check)
-        page_layout.addLayout(row)
+        page_layout.addWidget(self.count_label)
         self.model = ResultsModel(self.thumbnails, self)
         self.view = ResultsView(page)
         self.view.setModel(self.model)
@@ -154,14 +156,34 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.search_panel.cloud_slider.setValue(last["max_cloud"])
         self.search_panel.set_aoi_mode(last["aoi_mode"])
 
+    def _build_toolbar(self, parent: QWidget) -> QToolBar:
+        self.toolbar = QToolBar(parent)
+        self.toolbar.setObjectName("EmiStacDockToolbar")
+        side = self.style().pixelMetric(QStyle.PixelMetric.PM_SmallIconSize)
+        self.toolbar.setIconSize(QSize(side, side))
+        self.new_connection_action = self.toolbar.addAction(
+            icon("add"),
+            self.tr("New connection (opens the STAC page of the Data Source Manager)"),
+        )
+        self.footprints_action = self.toolbar.addAction(
+            icon("footprint"), self.tr("Footprints on map")
+        )
+        self.footprints_action.setCheckable(True)
+        self.toolbar.addSeparator()
+        self.settings_action = self.toolbar.addAction(
+            QgsApplication.getThemeIcon("/mActionOptions.svg"), self.tr("Settings…")
+        )
+        return self.toolbar
+
     def _connect(self) -> None:
         panel = self.search_panel
         panel.connectionChanged.connect(self._on_connection_changed)
         panel.collectionChanged.connect(self._on_collection_changed)
         panel.refreshRequested.connect(lambda: self.refresh_connections(reload=True))
-        panel.newConnectionRequested.connect(
+        self.new_connection_action.triggered.connect(
             lambda: self.iface.openDataSourceManagerPage("stac")
         )
+        self.settings_action.triggered.connect(self.settingsRequested)
         panel.searchRequested.connect(self.search)
         panel.cancelRequested.connect(self.session.cancel_search)
 
@@ -178,7 +200,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         )
         self.view.detailsRequested.connect(self.show_details)
         self.view.selectionModel().currentChanged.connect(self._on_current_changed)
-        self.footprints_check.toggled.connect(self._toggle_footprints)
+        self.footprints_action.toggled.connect(self._toggle_footprints)
         self.more_button.clicked.connect(self._load_more)
 
         self.details.backRequested.connect(self.show_results)
@@ -324,7 +346,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self._matched = page.number_matched
         self._set_count(page.number_matched)
         self.more_button.setVisible(self.session.has_more)
-        if self.footprints_check.isChecked():
+        if self.footprints_action.isChecked():
             self.footprints.set_items(page.items, append=append)
 
     def _on_search_failed(self, error: str) -> None:

@@ -4,7 +4,17 @@
 <context>
     <name>EmiStacDock</name>
     <message>
-        <location filename="../ui/dock_widget.py" line="135" />
+        <location filename="../ui/dock_widget.py" line="166" />
+        <source>New connection (opens the STAC page of the Data Source Manager)</source>
+        <translation>Nova conexão (abre a página STAC do Gerenciador de Fontes de Dados)</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="174" />
+        <source>Settings…</source>
+        <translation>Configurações…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="169" />
         <source>Footprints on map</source>
         <translation>Footprints no mapa</translation>
     </message>
@@ -283,11 +293,6 @@
         <location filename="../ui/search_panel.py" line="69" />
         <source>Reload connections and catalog</source>
         <translation>Recarregar conexões e catálogo</translation>
-    </message>
-    <message>
-        <location filename="../ui/search_panel.py" line="73" />
-        <source>New connection (opens the STAC page of the Data Source Manager)</source>
-        <translation>Nova conexão (abre a página STAC do Gerenciador de Fontes de Dados)</translation>
     </message>
     <message>
         <location filename="../ui/search_panel.py" line="88" />
