@@ -1,6 +1,6 @@
 # emiSTAC - search, preview, download and load STAC assets in QGIS
 # Copyright (C) 2026 Alexandre Parente Lima
-# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 from qgis.gui import QgsColorButton, QgsFileWidget
 from qgis.PyQt.QtCore import QCoreApplication
@@ -170,7 +170,7 @@ def show_about(parent: QWidget | None = None) -> None:
         f"<p><b>{QCoreApplication.translate('emiSTAC', 'Author')}:</b> "
         f"{meta.get('author', '')}<br>"
         f"<b>{QCoreApplication.translate('emiSTAC', 'License')}:</b> "
-        "GNU GPL v2 or later</p>"
+        "GNU GPL v3 or later</p>"
         f"<p>{credits_text}</p>"
         f"<p>{links}</p>"
     )
