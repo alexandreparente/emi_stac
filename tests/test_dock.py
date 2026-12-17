@@ -106,3 +106,26 @@ def test_products_are_added_to_map(dock, tmp_path):
     rgb = next(lyr for lyr in layers if lyr is not index_layer)
     assert rgb.bandCount() == 3
     QgsProject.instance().clear()
+
+
+def test_single_asset_opens_in_background(dock, tmp_path):
+
+    QgsProject.instance().clear()
+    item = Item.from_dict(
+        {
+            "id": "single",
+            "collection": "c",
+            "assets": {
+                "nir": {
+                    "href": _write_band(tmp_path / "nir.tif", 900),
+                    "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+                    "eo:bands": [{"common_name": "nir"}],
+                }
+            },
+        }
+    )
+    dock.load_asset(item, item.assets["nir"])
+    layers = list(_wait_for_layers(1).values())
+    assert [layer.name() for layer in layers] == ["single nir"]
+    assert layers[0].thread() == QgsApplication.instance().thread()
+    QgsProject.instance().clear()

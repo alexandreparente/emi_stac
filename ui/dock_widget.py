@@ -37,7 +37,6 @@ from emi_stac.core.layers import (
     FootprintLayer,
     Highlighter,
     add_layer,
-    create_layer,
     gdal_path,
     local_file_exists,
     needs_local_copy,
@@ -50,6 +49,7 @@ from emi_stac.models.catalog import CloudFilterMode, ItemPage
 from emi_stac.models.item import Item
 from emi_stac.tasks.base_task import TaskRegistry
 from emi_stac.tasks.download_task import start_download_task
+from emi_stac.tasks.layer_task import LayerTask
 from emi_stac.tasks.vrt_task import VrtTask
 from emi_stac.ui.product_details import ProductDetails
 from emi_stac.ui.result_delegate import THUMB_SIZE
@@ -564,14 +564,21 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     def _add_asset(
         self, item: Item, asset: Asset, local_path: str | None = None
     ) -> None:
-        layer = create_layer(asset, f"{item.id} {asset.key}", self._auth(), local_path)
-        if layer is None:
+        task = LayerTask(f"{item.id} {asset.key}", asset, self._auth(), local_path)
+        task.done.connect(self._on_layer_done)
+        self.registry.start(task)
+
+    def _on_layer_done(self, task: LayerTask) -> None:
+        if task.was_canceled:
+            return
+        if task.layer is None:
             self.message(
-                self.tr("Could not open {key}.").format(key=asset.key),
+                task.error
+                or self.tr("Could not open {key}.").format(key=task.asset.key),
                 Qgis.MessageLevel.Critical,
             )
             return
-        add_layer(layer)
+        add_layer(task.layer)
 
     def add_product(self, item: Item, product: Product) -> None:
         if product == NATURAL_COLOR:
