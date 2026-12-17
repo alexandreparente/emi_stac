@@ -67,6 +67,43 @@ def product_label(key: str) -> str:
     }.get(key, key)
 
 
+BAND_NAMES = {
+    "nir": "NIR",
+    "red": "Red",
+    "green": "Green",
+    "blue": "Blue",
+    "swir16": "SWIR1",
+    "swir22": "SWIR2",
+}
+
+
+def index_name(key: str) -> str:
+    return {
+        "ndvi": QCoreApplication.translate(
+            "emiSTAC", "Normalized Difference Vegetation Index"
+        ),
+        "ndwi": QCoreApplication.translate(
+            "emiSTAC", "Normalized Difference Water Index"
+        ),
+        "ndmi": QCoreApplication.translate(
+            "emiSTAC", "Normalized Difference Moisture Index"
+        ),
+        "nbr": QCoreApplication.translate("emiSTAC", "Normalized Burn Ratio"),
+        "ndbi": QCoreApplication.translate(
+            "emiSTAC", "Normalized Difference Built-up Index"
+        ),
+    }.get(key, key)
+
+
+def index_tooltip(product: Product) -> str:
+    """Full index name and its normalized difference formula."""
+    a, b = (BAND_NAMES.get(band, band) for band in product.bands)
+    minus = "\u2212"  # typographic minus sign
+    return (
+        f"{index_name(product.key)}\n{product.label} = ({a} {minus} {b}) / ({a} + {b})"
+    )
+
+
 def _resolution(asset: Asset) -> float:
     return asset.gsd if asset.gsd is not None else float("inf")
 

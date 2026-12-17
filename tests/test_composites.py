@@ -6,9 +6,11 @@ import numpy as np
 from osgeo import gdal, osr
 
 from emi_stac.core.composites import (
+    INDICES,
     available_products,
     band_assets,
     build_index_vrt,
+    index_tooltip,
     product_assets,
 )
 from emi_stac.models.item import Item
@@ -109,3 +111,13 @@ def test_index_of_mixed_resolutions_covers_the_whole_scene(tmp_path):
     # reflectances 0.3 and 0.1 after scale and offset
     assert np.allclose(values, 0.5)
     assert dataset.GetRasterBand(1).GetOverviewCount() > 0
+
+
+def test_index_tooltip_shows_name_and_formula():
+
+    ndvi = next(p for p in INDICES if p.key == "ndvi")
+    assert index_tooltip(ndvi) == (
+        "Normalized Difference Vegetation Index\nNDVI = (NIR \u2212 Red) / (NIR + Red)"
+    )
+    nbr = next(p for p in INDICES if p.key == "nbr")
+    assert index_tooltip(nbr).endswith("NBR = (NIR \u2212 SWIR2) / (NIR + SWIR2)")

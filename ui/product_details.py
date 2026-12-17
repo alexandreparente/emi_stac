@@ -30,7 +30,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from emi_stac.core.asset_service import format_label, format_size, is_image_asset
-from emi_stac.core.composites import Product, available_products
+from emi_stac.core.composites import Product, available_products, index_tooltip
 from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
 from emi_stac.ui.result_delegate import platform_label
@@ -321,7 +321,7 @@ class ProductDetails(TranslatableMixin, QWidget):
             [(p.label, "VRT", " · ".join(p.bands), p) for p in compositions]
         )
         self.indices_group.set_entries(
-            [(p.label, "VRT", " - ".join(p.bands), p) for p in indices]
+            [(p.label, "VRT", index_tooltip(p), p) for p in indices]
         )
         self._set_details(item, collection_title)
         self._set_properties(item)
