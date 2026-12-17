@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""Result card: thumbnail, scene, date, sensor, clouds and two icon actions."""
+"""Result card: thumbnail, scene, date and sensor, with a column of icons."""
 
 from qgis.PyQt.QtCore import QLocale, QPoint, QRect, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QFont, QIcon, QPalette
@@ -18,7 +18,8 @@ SPACING = 10
 ROW_HEIGHT = THUMB_SIZE + 2 * MARGIN
 ACTION_SIZE = 24
 ICON_SIZE = 20
-CLOUD_ICON = 14
+ICON_GAP = 12
+CLOUD_GAP = 4
 ACTION_VIEW = "view"
 ACTION_DOWNLOAD = "download"
 ACTIONS = (ACTION_VIEW, ACTION_DOWNLOAD)
@@ -67,13 +68,20 @@ class ResultDelegate(QStyledItemDelegate):
         return QSize(option.rect.width(), ROW_HEIGHT)
 
     @staticmethod
-    def action_rects(rect: QRect) -> dict[str, QRect]:
-        right = rect.right() - MARGIN - ACTION_SIZE
-        top = rect.top() + MARGIN + 28
-        return {
-            name: QRect(right, top + i * (ACTION_SIZE + 12), ACTION_SIZE, ACTION_SIZE)
-            for i, name in enumerate(ACTIONS)
-        }
+    def icon_rects(rect: QRect) -> list[QRect]:
+        """Cloud, view and download: one column, same size, centered."""
+        count = 1 + len(ACTIONS)
+        height = count * ACTION_SIZE + (count - 1) * ICON_GAP
+        left = rect.right() - MARGIN - ACTION_SIZE
+        top = rect.top() + (ROW_HEIGHT - height) // 2
+        return [
+            QRect(left, top + i * (ACTION_SIZE + ICON_GAP), ACTION_SIZE, ACTION_SIZE)
+            for i in range(count)
+        ]
+
+    @classmethod
+    def action_rects(cls, rect: QRect) -> dict[str, QRect]:
+        return dict(zip(ACTIONS, cls.icon_rects(rect)[1:], strict=True))
 
     def action_at(self, rect: QRect, pos: QPoint) -> str | None:
         for name, area in self.action_rects(rect).items():
@@ -102,11 +110,14 @@ class ResultDelegate(QStyledItemDelegate):
         muted = QColor(text_color)
         muted.setAlpha(170)
 
-        actions = self.action_rects(rect)
-        text_left = rect.left() + MARGIN + THUMB_SIZE + SPACING
-        text_right = min(a.left() for a in actions.values()) - SPACING
-        width = max(10, text_right - text_left)
         metrics = option.fontMetrics
+        cloud_area, *_ = self.icon_rects(rect)
+        actions = self.action_rects(rect)
+        clouds = cloud_text(item)
+        cloud_width = metrics.horizontalAdvance(clouds)
+        text_left = rect.left() + MARGIN + THUMB_SIZE + SPACING
+        text_right = cloud_area.left() - CLOUD_GAP - cloud_width - SPACING
+        width = max(10, text_right - text_left)
         line = metrics.height() + 4
         top = rect.top() + (ROW_HEIGHT - 3 * line) // 2
 
@@ -130,26 +141,22 @@ class ResultDelegate(QStyledItemDelegate):
                 elided,
             )
 
+        # cloud cover to the left of its icon, as large as the action icons
         painter.setFont(option.font)
         painter.setPen(muted)
-        clouds = cloud_text(item)
-        cloud_width = metrics.horizontalAdvance(clouds)
-        cloud_rect = QRect(
-            rect.right() - MARGIN - cloud_width, rect.top() + MARGIN, cloud_width, line
-        )
         painter.drawText(
-            cloud_rect,
+            QRect(
+                cloud_area.left() - CLOUD_GAP - cloud_width,
+                cloud_area.top(),
+                cloud_width,
+                cloud_area.height(),
+            ),
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
             clouds,
         )
+        offset = (ACTION_SIZE - ICON_SIZE) // 2
         self.cloud_icon.paint(
-            painter,
-            QRect(
-                cloud_rect.left() - CLOUD_ICON - 4,
-                cloud_rect.center().y() - CLOUD_ICON // 2,
-                CLOUD_ICON,
-                CLOUD_ICON,
-            ),
+            painter, cloud_area.adjusted(offset, offset, -offset, -offset)
         )
         for name, area in actions.items():
             if self.hover == (index.row(), name):
@@ -158,7 +165,6 @@ class ResultDelegate(QStyledItemDelegate):
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(hover)
                 painter.drawRoundedRect(area.adjusted(-3, -3, 3, 3), 4, 4)
-            offset = (ACTION_SIZE - ICON_SIZE) // 2
             self.icons[name].paint(
                 painter, area.adjusted(offset, offset, -offset, -offset)
             )
