@@ -32,7 +32,6 @@ class EmiStacPlugin:
         self.action.setToolTip(
             QCoreApplication.translate("emiSTAC", "Search and load STAC imagery")
         )
-        self.action.toggled.connect(self._toggle_dock)
         self.toolbar = self.iface.addToolBar("EmiSTAC")
         self.toolbar.setObjectName("EmiSTACToolbar")
         self.toolbar.setToolTip("EmiSTAC")
@@ -53,6 +52,14 @@ class EmiStacPlugin:
         for action in self.menu_actions:
             self.iface.addPluginToMenu(MENU, action)
 
+        # Created now, hidden: QGIS restores the dock position by objectName
+        # right after the plugins load, so the dock must already exist.
+        self.dock = EmiStacDock(self.iface, window)
+        self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dock)
+        self.dock.hide()
+        self.dock.setToggleVisibilityAction(self.action)
+        self.dock.settingsRequested.connect(self.show_settings)
+
     def show_settings(self) -> None:
         dialog = SettingsDialog(self.iface.mainWindow())
         accepted = dialog.exec()
@@ -62,24 +69,6 @@ class EmiStacPlugin:
             self.dock.apply_settings()
         if dialog.providers_restored:
             self.dock.refresh_connections()
-
-    def _ensure_dock(self) -> EmiStacDock:
-        if self.dock is None:
-            self.dock = EmiStacDock(self.iface, self.iface.mainWindow())
-            self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dock)
-            self.dock.visibilityChanged.connect(self._sync_action)
-            self.dock.settingsRequested.connect(self.show_settings)
-        return self.dock
-
-    def _toggle_dock(self, checked: bool) -> None:  # noqa: FBT001
-        dock = self._ensure_dock()
-        dock.setUserVisible(checked)
-
-    def _sync_action(self, visible: bool) -> None:  # noqa: FBT001
-        if self.action is not None and self.dock is not None:
-            self.action.blockSignals(True)
-            self.action.setChecked(visible or self.dock.isUserVisible())
-            self.action.blockSignals(False)
 
     def unload(self) -> None:
         if self.dock is not None:

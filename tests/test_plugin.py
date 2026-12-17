@@ -18,8 +18,12 @@ def test_plugin_lifecycle():
     iface.addToolBar.assert_called_once_with("EmiSTAC")
     toolbar = plugin.toolbar
     toolbar.addAction.assert_called_once_with(plugin.action)
-    plugin.action.setChecked(True)
+    # created hidden at load, so QGIS can restore its saved position
     assert plugin.dock is not None
+    assert plugin.dock.objectName() == "EmiStacDock"
+    iface.addDockWidget.assert_called_once()
+    assert not plugin.action.isChecked()
+    plugin.action.setChecked(True)
     plugin.unload()
     assert plugin.dock is None
     toolbar.deleteLater.assert_called_once()
