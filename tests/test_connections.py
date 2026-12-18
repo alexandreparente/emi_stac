@@ -91,7 +91,7 @@ def test_default_providers_skip_existing_name_or_url():
 
 def test_default_providers_registered_once():
     _remove_defaults()
-    QgsSettings().remove("emiSTAC/connections/defaultsRegistered")
+    QgsSettings().remove("EmiSTAC/connections/defaultsRegistered")
     try:
         assert len(register_providers_once()) == len(DEFAULT_PROVIDERS)
         QgsStacConnection.deleteConnection("Earth Search")

@@ -10,13 +10,31 @@ from typing import Any
 from qgis.core import QgsApplication, QgsSettings
 from qgis.PyQt.QtGui import QColor
 
-PREFIX = "emiSTAC/"
+PREFIX = "EmiSTAC/"
+OLD_PREFIX = "emiSTAC/"  # before the plugin name was written EmiSTAC
 
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 500
 DEFAULT_MAX_CLOUD = 100
 DEFAULT_FOOTPRINT_COLOR = QColor(150, 200, 250)
 DEFAULT_SELECTED_COLOR = QColor(255, 0, 0)
+
+
+def migrate_old_prefix() -> None:
+    """Copy settings saved under the old prefix, once.
+
+    Windows keys are case-insensitive, so there both prefixes are the same.
+    """
+    store = QgsSettings()
+    if store.value(PREFIX + "migrated", False, bool):
+        return
+    store.beginGroup(OLD_PREFIX.rstrip("/"))
+    old = {key: store.value(key) for key in store.allKeys()}
+    store.endGroup()
+    for key, data in old.items():
+        if not store.contains(PREFIX + key):
+            store.setValue(PREFIX + key, data)
+    store.setValue(PREFIX + "migrated", True)
 
 
 def value(key: str, default: Any = None, value_type: type | None = None) -> Any:

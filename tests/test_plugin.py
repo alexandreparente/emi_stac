@@ -8,6 +8,7 @@ from qgis.testing.mocked import get_iface
 
 from emi_stac import classFactory
 from emi_stac.ui.search_panel import SearchPanel
+from emi_stac.utils import settings
 from emi_stac.utils.i18n import install_translator, remove_translator
 
 
@@ -43,3 +44,20 @@ def test_pt_br_translation():
     finally:
         remove_translator(translator)
         settings.setValue("locale/userLocale", previous)
+
+
+def test_settings_move_to_the_new_prefix():
+
+    store = QgsSettings()
+    store.remove("EmiSTAC/migrated")
+    store.setValue("emiSTAC/search/limit", 123)
+    store.remove("EmiSTAC/search/limit")
+    try:
+        settings.migrate_old_prefix()
+        assert settings.page_size() == 123
+        store.setValue("EmiSTAC/search/limit", 7)
+        settings.migrate_old_prefix()  # only once
+        assert settings.page_size() == 7
+    finally:
+        store.remove("emiSTAC/search/limit")
+        store.remove("EmiSTAC/search/limit")

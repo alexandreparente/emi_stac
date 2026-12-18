@@ -8,6 +8,7 @@ from qgis.PyQt.QtCore import QCoreApplication, Qt
 from emi_stac.core.default_providers import register_providers_once
 from emi_stac.ui.dock_widget import EmiStacDock
 from emi_stac.ui.settings_dialog import SettingsDialog, show_about
+from emi_stac.utils import settings
 from emi_stac.utils.compat import QAction
 from emi_stac.utils.i18n import install_translator, remove_translator
 from emi_stac.utils.icons import plugin_icon
@@ -26,6 +27,7 @@ class EmiStacPlugin:
 
     def initGui(self) -> None:
         self.translator = install_translator()
+        settings.migrate_old_prefix()
         register_providers_once()
         self.action = QAction(plugin_icon(), "EmiSTAC", self.iface.mainWindow())
         self.action.setCheckable(True)
