@@ -11,7 +11,7 @@ from qgis.PyQt.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QTool
 from emi_stac.core import recipes
 from emi_stac.ui.result_delegate import tinted
 from emi_stac.utils.i18n import TranslatableMixin
-from emi_stac.utils.icons import icon
+from emi_stac.utils.icons import vendor_icon
 
 RECIPE_ROLE = Qt.ItemDataRole.UserRole
 ROW_HEIGHT = 34
@@ -36,7 +36,7 @@ class RecipeDelegate(TranslatableMixin, QStyledItemDelegate):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.icons = {
-            name: icon(name)
+            name: vendor_icon(name)
             for name in (
                 "eye",
                 "eye-slash",

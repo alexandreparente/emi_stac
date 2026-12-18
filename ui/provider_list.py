@@ -33,7 +33,7 @@ from emi_stac.ui.recipe_delegate import (
 )
 from emi_stac.ui.result_delegate import tinted
 from emi_stac.utils.i18n import TranslatableMixin
-from emi_stac.utils.icons import icon
+from emi_stac.utils.icons import vendor_icon
 
 PROVIDER_ROLE = Qt.ItemDataRole.UserRole  # (name, url)
 EXISTS_ROLE = Qt.ItemDataRole.UserRole + 1
@@ -47,7 +47,7 @@ class ProviderDelegate(TranslatableMixin, QStyledItemDelegate):
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
-        self.icon = icon("redo")
+        self.icon = vendor_icon("redo")
         self.hover_row = -1
 
     def sizeHint(self, option, index) -> QSize:  # noqa: ARG002

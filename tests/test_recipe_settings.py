@@ -132,3 +132,13 @@ def test_forms_add_and_update_recipes():
     assert indices.submit()
     assert indices.recipe_at(indices.list.count() - 1).formula == "nir / red"
     dialog.deleteLater()
+
+
+def test_font_awesome_icons_ship_with_their_licence():
+
+    from emi_stac.utils.icons import VENDOR_ICONS_DIR, vendor_icon
+
+    assert (VENDOR_ICONS_DIR / "LICENSE.txt").is_file()
+    delegate = RecipeDelegate()
+    assert all(not i.isNull() for i in delegate.icons.values())
+    assert not vendor_icon("redo").isNull()
