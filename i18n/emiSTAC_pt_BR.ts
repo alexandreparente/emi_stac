@@ -4,14 +4,14 @@
 <context>
     <name>EmiStacDock</name>
     <message>
+        <location filename="../ui/dock_widget.py" line="145" />
+        <source>Load more images</source>
+        <translation>Carregar mais imagens</translation>
+    </message>
+    <message>
         <location filename="../ui/dock_widget.py" line="166" />
         <source>New connection (opens the STAC page of the Data Source Manager)</source>
         <translation>Nova conexão (abre a página STAC do Gerenciador de Fontes de Dados)</translation>
-    </message>
-    <message>
-        <location filename="../ui/dock_widget.py" line="174" />
-        <source>Settings…</source>
-        <translation>Configurações…</translation>
     </message>
     <message>
         <location filename="../ui/dock_widget.py" line="169" />
@@ -19,122 +19,122 @@
         <translation>Footprints no mapa</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="143" />
-        <source>Load more images</source>
-        <translation>Carregar mais imagens</translation>
+        <location filename="../ui/dock_widget.py" line="174" />
+        <source>Settings…</source>
+        <translation>Configurações…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="230" />
+        <location filename="../ui/dock_widget.py" line="252" />
         <source>No STAC connection in QGIS. Use + to create one.</source>
         <translation>Nenhuma conexão STAC no QGIS. Use + para criar uma.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="244" />
+        <location filename="../ui/dock_widget.py" line="266" />
         <source>Reading catalog…</source>
         <translation>Lendo o catálogo…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="253" />
+        <location filename="../ui/dock_widget.py" line="275" />
         <source>STAC API: {api} · search GET: {get} · POST: {post} · CQL2: {cql2}</source>
         <translation>API STAC: {api} · busca GET: {get} · POST: {post} · CQL2: {cql2}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="264" />
+        <location filename="../ui/dock_widget.py" line="286" />
         <source>Static catalog: no server-side search. Items of the chosen collection are listed and filtered locally.</source>
         <translation>Catálogo estático: sem busca no servidor. Os itens da coleção escolhida são listados e filtrados localmente.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="296" />
+        <location filename="../ui/dock_widget.py" line="318" />
         <source>This catalog cannot be searched.</source>
         <translation>Não é possível buscar neste catálogo.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="300" />
+        <location filename="../ui/dock_widget.py" line="322" />
         <source>Searching…</source>
         <translation>Buscando…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="303" />
+        <location filename="../ui/dock_widget.py" line="325" />
         <source>The catalog does not filter by cloud cover; the filter is applied locally and pages may have fewer items.</source>
         <translation>O catálogo não filtra por cobertura de nuvens; o filtro é aplicado localmente e as páginas podem ter menos itens.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="339" />
+        <location filename="../ui/dock_widget.py" line="361" />
         <source>{shown} of {total} images</source>
         <translation>{shown} de {total} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="343" />
+        <location filename="../ui/dock_widget.py" line="365" />
         <source>{shown} images</source>
         <translation>{shown} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="411" />
+        <location filename="../ui/dock_widget.py" line="433" />
         <source>Download folder</source>
         <translation>Pasta de download</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="437" />
+        <location filename="../ui/dock_widget.py" line="459" />
         <source>Nothing to download.</source>
         <translation>Nada para baixar.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="449" />
+        <location filename="../ui/dock_widget.py" line="471" />
         <source>Overwrite files</source>
         <translation>Sobrescrever arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="450" />
+        <location filename="../ui/dock_widget.py" line="472" />
         <source>{n} file(s) already exist. Overwrite them?</source>
         <translation>{n} arquivo(s) já existe(m). Sobrescrever?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="471" />
+        <location filename="../ui/dock_widget.py" line="493" />
         <source>{n} download(s) started.</source>
         <translation>{n} download(s) iniciado(s).</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="481" />
+        <location filename="../ui/dock_widget.py" line="503" />
         <source>Download failed: {name}: {error}</source>
         <translation>Falha no download: {name}: {error}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="493" />
+        <location filename="../ui/dock_widget.py" line="515" />
         <source>Downloaded {name}</source>
         <translation>{name} baixado</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="495" />
+        <location filename="../ui/dock_widget.py" line="517" />
         <source>Open folder</source>
         <translation>Abrir pasta</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="513" />
+        <location filename="../ui/dock_widget.py" line="535" />
         <source>Cannot be added to the map (download only): {keys}</source>
         <translation>Não pode ser adicionado ao mapa (apenas download): {keys}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="528" />
+        <location filename="../ui/dock_widget.py" line="550" />
         <source>Download first?</source>
         <translation>Baixar antes?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="529" />
+        <location filename="../ui/dock_widget.py" line="551" />
         <source>{key} is not optimized for remote access. Download it before adding it to the map?</source>
         <translation>{key} não é otimizado para acesso remoto. Baixar antes de adicionar ao mapa?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="551" />
+        <location filename="../ui/dock_widget.py" line="573" />
         <source>Could not open {key}.</source>
         <translation>Não foi possível abrir {key}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="579" />
+        <location filename="../ui/dock_widget.py" line="601" />
         <source>Preparing {name}…</source>
         <translation>Preparando {name}…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="592" />
+        <location filename="../ui/dock_widget.py" line="614" />
         <source>Could not open {name}.</source>
         <translation>Não foi possível abrir {name}.</translation>
     </message>
@@ -285,79 +285,79 @@
 </context><context>
     <name>SearchPanel</name>
     <message>
-        <location filename="../ui/search_panel.py" line="67" />
+        <location filename="../ui/search_panel.py" line="66" />
         <source>STAC connections configured in QGIS</source>
         <translation>Conexões STAC configuradas no QGIS</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="69" />
+        <location filename="../ui/search_panel.py" line="68" />
         <source>Reload connections and catalog</source>
         <translation>Recarregar conexões e catálogo</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="88" />
+        <location filename="../ui/search_panel.py" line="81" />
         <source>Collection</source>
         <translation>Coleção</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="95" />
+        <location filename="../ui/search_panel.py" line="88" />
         <source>to</source>
         <translation>até</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="104" />
-        <location filename="../ui/search_panel.py" line="102" />
+        <location filename="../ui/search_panel.py" line="97" />
+        <location filename="../ui/search_panel.py" line="95" />
         <source>Maximum cloud cover</source>
         <translation>Cobertura máxima de nuvens</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="113" />
+        <location filename="../ui/search_panel.py" line="106" />
         <source>Current map extent</source>
         <translation>Extensão atual do mapa</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="114" />
+        <location filename="../ui/search_panel.py" line="107" />
         <source>Layer extent</source>
         <translation>Extensão de uma camada</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="115" />
+        <location filename="../ui/search_panel.py" line="108" />
         <source>Selected features</source>
         <translation>Feições selecionadas</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="263" />
-        <location filename="../ui/search_panel.py" line="118" />
+        <location filename="../ui/search_panel.py" line="255" />
+        <location filename="../ui/search_panel.py" line="111" />
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="145" />
+        <location filename="../ui/search_panel.py" line="137" />
         <source>Leave empty for an open interval</source>
         <translation>Deixe vazio para um intervalo aberto</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="212" />
+        <location filename="../ui/search_panel.py" line="204" />
         <source>Choose a layer.</source>
         <translation>Escolha uma camada.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="218" />
+        <location filename="../ui/search_panel.py" line="210" />
         <source>Select at least one feature in the layer.</source>
         <translation>Selecione ao menos uma feição na camada.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="236" />
+        <location filename="../ui/search_panel.py" line="228" />
         <source>Choose a collection.</source>
         <translation>Escolha uma coleção.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="242" />
+        <location filename="../ui/search_panel.py" line="234" />
         <source>The start date is after the end date.</source>
         <translation>A data inicial é posterior à final.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="263" />
+        <location filename="../ui/search_panel.py" line="255" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -566,12 +566,12 @@
         <translation>Buscar e carregar imagens STAC</translation>
     </message>
     <message>
-        <location filename="../plugin.py" line="44" />
+        <location filename="../plugin.py" line="43" />
         <source>Settings…</source>
         <translation>Configurações…</translation>
     </message>
     <message>
-        <location filename="../plugin.py" line="49" />
+        <location filename="../plugin.py" line="48" />
         <source>About</source>
         <translation>Sobre</translation>
     </message>
