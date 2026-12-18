@@ -2,7 +2,7 @@
 
 """
 /***************************************************************************
- emiSTAC
+ EmiSTAC
                                  A QGIS plugin
  Search, preview, download and load STAC catalog assets
 

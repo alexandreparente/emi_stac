@@ -1,4 +1,4 @@
-# emiSTAC - search, preview, download and load STAC assets in QGIS
+# EmiSTAC - search, preview, download and load STAC assets in QGIS
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -28,7 +28,7 @@ from emi_stac.utils.metadata import plugin_metadata
 class SettingsDialog(TranslatableMixin, QDialog):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(self.tr("emiSTAC settings"))
+        self.setWindowTitle(self.tr("EmiSTAC settings"))
         self.setWindowIcon(plugin_icon())
         self.setMinimumWidth(560)
         self.providers_restored = False
@@ -175,7 +175,7 @@ def show_about(parent: QWidget | None = None) -> None:
         "emiSTAC", "Built on QGIS, GDAL and the STAC specification."
     )
     text = (
-        f"<h3>emiSTAC {meta.get('version', '')}</h3>"
+        f"<h3>EmiSTAC {meta.get('version', '')}</h3>"
         f"<p>{description}</p>"
         f"<p><b>{QCoreApplication.translate('emiSTAC', 'Author')}:</b> "
         f"{meta.get('author', '')}<br>"
@@ -185,5 +185,5 @@ def show_about(parent: QWidget | None = None) -> None:
         f"<p>{links}</p>"
     )
     QMessageBox.about(
-        parent, QCoreApplication.translate("emiSTAC", "About emiSTAC"), text
+        parent, QCoreApplication.translate("emiSTAC", "About EmiSTAC"), text
     )

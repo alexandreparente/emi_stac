@@ -1,4 +1,4 @@
-# emiSTAC - search, preview, download and load STAC assets in QGIS
+# EmiSTAC - search, preview, download and load STAC assets in QGIS
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -24,7 +24,7 @@ class CatalogTask(BaseTask):
     def __init__(self, connection: ConnectionInfo, generation: int = 0) -> None:
         super().__init__(
             QCoreApplication.translate(
-                "emiSTAC", "emiSTAC: reading catalog {name}"
+                "emiSTAC", "EmiSTAC: reading catalog {name}"
             ).format(name=connection.name),
             generation,
         )

@@ -1,4 +1,4 @@
-# emiSTAC - search, preview, download and load STAC assets in QGIS
+# EmiSTAC - search, preview, download and load STAC assets in QGIS
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -39,7 +39,7 @@ from emi_stac.utils.geometry import (
     to_wgs84_transform,
 )
 
-FOOTPRINT_LAYER_NAME = "emiSTAC footprints"
+FOOTPRINT_LAYER_NAME = "EmiSTAC footprints"
 STRETCH_SAMPLE = 250000
 BBOX_2D = 4
 BBOX_3D = 6

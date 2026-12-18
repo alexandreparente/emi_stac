@@ -1,4 +1,4 @@
-# emiSTAC - search, preview, download and load STAC assets in QGIS
+# EmiSTAC - search, preview, download and load STAC assets in QGIS
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -18,7 +18,7 @@ class DownloadTask(QgsTask):
 
     def __init__(self, job: DownloadJob) -> None:
         super().__init__(
-            QCoreApplication.translate("emiSTAC", "emiSTAC: downloading {name}").format(
+            QCoreApplication.translate("emiSTAC", "EmiSTAC: downloading {name}").format(
                 name=job.request.label or job.request.destination.name
             ),
             QgsTask.Flag.CanCancel,

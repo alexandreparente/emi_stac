@@ -1,4 +1,4 @@
-# emiSTAC - search, preview, download and load STAC assets in QGIS
+# EmiSTAC - search, preview, download and load STAC assets in QGIS
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -25,7 +25,7 @@ def dock():
 
 
 def test_dock_builds(dock):
-    assert dock.windowTitle() == "emiSTAC"
+    assert dock.windowTitle() == "EmiSTAC"
     assert dock.stack.count() == 2
 
 

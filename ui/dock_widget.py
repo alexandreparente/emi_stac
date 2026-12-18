@@ -1,8 +1,8 @@
-# emiSTAC - search, preview, download and load STAC assets in QGIS
+# EmiSTAC - search, preview, download and load STAC assets in QGIS
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""emiSTAC dock: search page with result cards and a details page."""
+"""EmiSTAC dock: search page with result cards and a details page."""
 
 from pathlib import Path
 
@@ -75,7 +75,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         super().__init__(parent)
         self.iface = iface
         self.setObjectName("EmiStacDock")
-        self.setWindowTitle("emiSTAC")
+        self.setWindowTitle("EmiSTAC")
         self.setWindowIcon(plugin_icon())
 
         self.registry = TaskRegistry(self)

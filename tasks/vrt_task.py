@@ -1,4 +1,4 @@
-# emiSTAC - search, preview, download and load STAC assets in QGIS
+# EmiSTAC - search, preview, download and load STAC assets in QGIS
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -29,7 +29,7 @@ class VrtTask(BaseTask):
         scale_offsets: list[tuple[float | None, float | None]] | None = None,
     ) -> None:
         super().__init__(
-            QCoreApplication.translate("emiSTAC", "emiSTAC: preparing {name}").format(
+            QCoreApplication.translate("emiSTAC", "EmiSTAC: preparing {name}").format(
                 name=name
             )
         )

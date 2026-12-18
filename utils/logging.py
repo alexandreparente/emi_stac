@@ -1,4 +1,4 @@
-# emiSTAC - search, preview, download and load STAC assets in QGIS
+# EmiSTAC - search, preview, download and load STAC assets in QGIS
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -6,7 +6,7 @@ import re
 
 from qgis.core import Qgis, QgsMessageLog
 
-TAG = "emiSTAC"
+TAG = "EmiSTAC"
 
 _SECRET_QUERY = re.compile(
     r"([?&](?:sig|signature|token|x-amz-signature|x-amz-credential|"
