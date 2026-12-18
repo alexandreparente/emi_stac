@@ -22,7 +22,7 @@ class LayerTask(BaseTask):
         local_path: str | None = None,
     ) -> None:
         super().__init__(
-            QCoreApplication.translate("emiSTAC", "EmiSTAC: opening {name}").format(
+            QCoreApplication.translate("EmiSTAC", "EmiSTAC: opening {name}").format(
                 name=name
             )
         )

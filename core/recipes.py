@@ -172,28 +172,28 @@ def builtin_recipes(kind: str) -> list[Recipe]:
         return [
             _rgb(
                 "natural_color",
-                QCoreApplication.translate("emiSTAC", "Natural color"),
+                QCoreApplication.translate("EmiSTAC", "Natural color"),
                 ("red", "green", "blue"),
             ),
             _rgb(
                 "false_color",
-                QCoreApplication.translate("emiSTAC", "False color (infrared)"),
+                QCoreApplication.translate("EmiSTAC", "False color (infrared)"),
                 ("nir", "red", "green"),
             ),
             _rgb(
                 "swir",
-                QCoreApplication.translate("emiSTAC", "Short-wave infrared"),
+                QCoreApplication.translate("EmiSTAC", "Short-wave infrared"),
                 ("swir22", "nir", "red"),
             ),
             _rgb(
                 "agriculture",
-                QCoreApplication.translate("emiSTAC", "Agriculture"),
+                QCoreApplication.translate("EmiSTAC", "Agriculture"),
                 ("swir16", "nir", "blue"),
             ),
             _rgb(
                 "swir_red",
                 QCoreApplication.translate(
-                    "emiSTAC", "Short-wave infrared (SWIR2, SWIR1, red)"
+                    "EmiSTAC", "Short-wave infrared (SWIR2, SWIR1, red)"
                 ),
                 ("swir22", "swir16", "red"),
             ),
@@ -203,7 +203,7 @@ def builtin_recipes(kind: str) -> list[Recipe]:
             "ndvi",
             "NDVI",
             QCoreApplication.translate(
-                "emiSTAC", "Normalized Difference Vegetation Index"
+                "EmiSTAC", "Normalized Difference Vegetation Index"
             ),
             "(nir - red) / (nir + red)",
             -0.2,
@@ -213,7 +213,7 @@ def builtin_recipes(kind: str) -> list[Recipe]:
         _index(
             "ndwi",
             "NDWI",
-            QCoreApplication.translate("emiSTAC", "Normalized Difference Water Index"),
+            QCoreApplication.translate("EmiSTAC", "Normalized Difference Water Index"),
             "(green - nir) / (green + nir)",
             -0.6,
             0.6,
@@ -223,7 +223,7 @@ def builtin_recipes(kind: str) -> list[Recipe]:
             "ndmi",
             "NDMI",
             QCoreApplication.translate(
-                "emiSTAC", "Normalized Difference Moisture Index"
+                "EmiSTAC", "Normalized Difference Moisture Index"
             ),
             "(nir - swir16) / (nir + swir16)",
             -1.0,
@@ -233,7 +233,7 @@ def builtin_recipes(kind: str) -> list[Recipe]:
         _index(
             "nbr",
             "NBR",
-            QCoreApplication.translate("emiSTAC", "Normalized Burn Ratio"),
+            QCoreApplication.translate("EmiSTAC", "Normalized Burn Ratio"),
             "(nir - swir22) / (nir + swir22)",
             -0.5,
             0.8,
@@ -242,7 +242,7 @@ def builtin_recipes(kind: str) -> list[Recipe]:
         _index(
             "nbr2",
             "NBR2",
-            QCoreApplication.translate("emiSTAC", "Normalized Burn Ratio 2"),
+            QCoreApplication.translate("EmiSTAC", "Normalized Burn Ratio 2"),
             "(swir16 - swir22) / (swir16 + swir22)",
             -0.2,
             0.5,
@@ -251,7 +251,7 @@ def builtin_recipes(kind: str) -> list[Recipe]:
         _index(
             "mirbi",
             "MIRBI",
-            QCoreApplication.translate("emiSTAC", "Mid-Infrared Burn Index"),
+            QCoreApplication.translate("EmiSTAC", "Mid-Infrared Burn Index"),
             "10 * swir22 - 9.8 * swir16 + 2",
             1.0,
             2.25,
@@ -261,7 +261,7 @@ def builtin_recipes(kind: str) -> list[Recipe]:
             "ndbi",
             "NDBI",
             QCoreApplication.translate(
-                "emiSTAC", "Normalized Difference Built-up Index"
+                "EmiSTAC", "Normalized Difference Built-up Index"
             ),
             "(swir16 - nir) / (swir16 + nir)",
             -1.0,

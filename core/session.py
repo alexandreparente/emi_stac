@@ -108,7 +108,7 @@ class StacSession(QObject):
         if task.error or task.result is None:
             self.catalog_failed.emit(
                 task.error
-                or QCoreApplication.translate("emiSTAC", "Could not read the catalog.")
+                or QCoreApplication.translate("EmiSTAC", "Could not read the catalog.")
             )
             return
         result: CatalogResult = task.result
@@ -199,7 +199,7 @@ class StacSession(QObject):
             return
         if task.error or task.result is None:
             self.search_failed.emit(
-                task.error or QCoreApplication.translate("emiSTAC", "Search failed.")
+                task.error or QCoreApplication.translate("EmiSTAC", "Search failed.")
             )
             return
         page: ItemPage = task.result

@@ -77,7 +77,7 @@ def detect_capabilities(
 ) -> Capabilities:
     landing = request_json(root_url, auth, feedback=feedback)
     if not isinstance(landing, dict):
-        message = QCoreApplication.translate("emiSTAC", "Invalid STAC landing page.")
+        message = QCoreApplication.translate("EmiSTAC", "Invalid STAC landing page.")
         raise StacError(message)
     conformance: list[str] = []
     if not landing.get("conformsTo"):

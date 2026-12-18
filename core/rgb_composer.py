@@ -101,7 +101,7 @@ def select_rgb(item: Item, rules: dict | None = None) -> RgbSelection:
         return RgbSelection(bands=bands)
     return RgbSelection(
         reason=QCoreApplication.translate(
-            "emiSTAC",
+            "EmiSTAC",
             "No visual asset and no red, green and blue bands were found "
             "(eo:common_name or the collection rules).",
         )
@@ -116,7 +116,7 @@ def build_vrt(paths: list[str], output: str) -> str:
         dataset = gdal.Open(path)
         if dataset is None:
             raise RuntimeError(
-                QCoreApplication.translate("emiSTAC", "Could not open {path}").format(
+                QCoreApplication.translate("EmiSTAC", "Could not open {path}").format(
                     path=path
                 )
             )
@@ -126,7 +126,7 @@ def build_vrt(paths: list[str], output: str) -> str:
         elif not srs.IsSame(reference):
             raise RuntimeError(
                 QCoreApplication.translate(
-                    "emiSTAC", "The red, green and blue bands use different CRSs."
+                    "EmiSTAC", "The red, green and blue bands use different CRSs."
                 )
             )
         transform = dataset.GetGeoTransform()
@@ -140,7 +140,7 @@ def build_vrt(paths: list[str], output: str) -> str:
     vrt = gdal.BuildVRT(output, paths, options=options)
     if vrt is None:
         raise RuntimeError(
-            QCoreApplication.translate("emiSTAC", "GDAL could not build the VRT.")
+            QCoreApplication.translate("EmiSTAC", "GDAL could not build the VRT.")
         )
     vrt.FlushCache()
     vrt = None

@@ -51,19 +51,19 @@ def _error_detail(content: bytes) -> str:
 def http_error_message(status: int | None, detail: str = "") -> str:
     if status in (HTTP_UNAUTHORIZED, HTTP_FORBIDDEN):
         text = QCoreApplication.translate(
-            "emiSTAC",
+            "EmiSTAC",
             "Access denied (HTTP {status}). Check the connection credentials.",
         )
     elif status == HTTP_NOT_FOUND:
         text = QCoreApplication.translate(
-            "emiSTAC", "Resource not found (HTTP {status})."
+            "EmiSTAC", "Resource not found (HTTP {status})."
         )
     elif status is not None and status >= HTTP_ERROR:
         text = QCoreApplication.translate(
-            "emiSTAC", "The server returned HTTP {status}."
+            "EmiSTAC", "The server returned HTTP {status}."
         )
     else:
-        text = QCoreApplication.translate("emiSTAC", "Network error.")
+        text = QCoreApplication.translate("EmiSTAC", "Network error.")
     text = text.format(status=status)
     return f"{text} {detail}".strip()
 
@@ -146,6 +146,6 @@ def request_json(
     except ValueError as exc:
         raise StacError(
             QCoreApplication.translate(
-                "emiSTAC", "The server response is not valid JSON."
+                "EmiSTAC", "The server response is not valid JSON."
             )
         ) from exc

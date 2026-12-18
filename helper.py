@@ -41,7 +41,7 @@ from configparser import ConfigParser
 
 # ── Plugin identity ──────────────────────────────────────────────────────────
 PLUGIN_NAME = "emi_stac"
-PLUGIN_DISPLAY = "emiSTAC"
+PLUGIN_DISPLAY = "EmiSTAC"
 
 # ── QGIS Docker image tags ───────────────────────────────────────────────────
 QGIS_TEST_VERSION = "latest"

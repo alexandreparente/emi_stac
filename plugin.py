@@ -32,7 +32,7 @@ class EmiStacPlugin:
         self.action = QAction(plugin_icon(), "EmiSTAC", self.iface.mainWindow())
         self.action.setCheckable(True)
         self.action.setToolTip(
-            QCoreApplication.translate("emiSTAC", "Search and load STAC imagery")
+            QCoreApplication.translate("EmiSTAC", "Search and load STAC imagery")
         )
         self.toolbar = self.iface.addToolBar("EmiSTAC")
         self.toolbar.setObjectName("EmiSTACToolbar")
@@ -42,12 +42,12 @@ class EmiStacPlugin:
         window = self.iface.mainWindow()
         settings_action = QAction(
             QgsApplication.getThemeIcon("/mActionOptions.svg"),
-            QCoreApplication.translate("emiSTAC", "Settings…"),
+            QCoreApplication.translate("EmiSTAC", "Settings…"),
             window,
         )
         settings_action.triggered.connect(self.show_settings)
         about_action = QAction(
-            plugin_icon(), QCoreApplication.translate("emiSTAC", "About"), window
+            plugin_icon(), QCoreApplication.translate("EmiSTAC", "About"), window
         )
         about_action.triggered.connect(lambda: show_about(window))
         self.menu_actions = [settings_action, about_action]

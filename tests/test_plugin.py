@@ -38,7 +38,7 @@ def test_pt_br_translation():
     try:
         assert translator is not None
         assert QCoreApplication.translate("SearchPanel", "Search") == "Buscar"
-        assert QCoreApplication.translate("emiSTAC", "Natural color") == "Cor natural"
+        assert QCoreApplication.translate("EmiSTAC", "Natural color") == "Cor natural"
         panel = SearchPanel(get_iface())
         assert panel.search_button.text() == "Buscar"
     finally:

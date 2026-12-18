@@ -98,7 +98,7 @@ def _open(path: str):
     dataset = gdal.Open(path)
     if dataset is None:
         raise RuntimeError(
-            QCoreApplication.translate("emiSTAC", "Could not open {path}").format(
+            QCoreApplication.translate("EmiSTAC", "Could not open {path}").format(
                 path=path
             )
         )
@@ -248,7 +248,7 @@ def _calculate(
     if calculator.processCalculation(feedback) != QgsRasterCalculator.Result.Success:
         raise RuntimeError(
             calculator.lastError()
-            or QCoreApplication.translate("emiSTAC", "Could not compute the index.")
+            or QCoreApplication.translate("EmiSTAC", "Could not compute the index.")
         )
     return target
 
@@ -294,7 +294,7 @@ def build_index_vrt(
     if gdal.Open(output) is None:
         raise RuntimeError(
             QCoreApplication.translate(
-                "emiSTAC", "This GDAL version cannot compute the index."
+                "EmiSTAC", "This GDAL version cannot compute the index."
             )
         )
     return output

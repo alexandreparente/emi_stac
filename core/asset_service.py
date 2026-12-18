@@ -25,11 +25,11 @@ SIZE_STEP = 1024.0
 
 def group_label(group: AssetGroup) -> str:
     return {
-        AssetGroup.DATA: QCoreApplication.translate("emiSTAC", "Images / bands"),
-        AssetGroup.VISUAL: QCoreApplication.translate("emiSTAC", "Visual"),
-        AssetGroup.METADATA: QCoreApplication.translate("emiSTAC", "Metadata"),
-        AssetGroup.PREVIEW: QCoreApplication.translate("emiSTAC", "Previews"),
-        AssetGroup.AUXILIARY: QCoreApplication.translate("emiSTAC", "Auxiliary"),
+        AssetGroup.DATA: QCoreApplication.translate("EmiSTAC", "Images / bands"),
+        AssetGroup.VISUAL: QCoreApplication.translate("EmiSTAC", "Visual"),
+        AssetGroup.METADATA: QCoreApplication.translate("EmiSTAC", "Metadata"),
+        AssetGroup.PREVIEW: QCoreApplication.translate("EmiSTAC", "Previews"),
+        AssetGroup.AUXILIARY: QCoreApplication.translate("EmiSTAC", "Auxiliary"),
     }[group]
 
 

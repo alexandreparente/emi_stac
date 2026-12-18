@@ -29,7 +29,7 @@ class VrtTask(BaseTask):
         scale_offsets: list[tuple[float | None, float | None]] | None = None,
     ) -> None:
         super().__init__(
-            QCoreApplication.translate("emiSTAC", "EmiSTAC: preparing {name}").format(
+            QCoreApplication.translate("EmiSTAC", "EmiSTAC: preparing {name}").format(
                 name=name
             )
         )

@@ -22,7 +22,7 @@ class SearchTask(BaseTask):
         generation: int = 0,
     ) -> None:
         super().__init__(
-            QCoreApplication.translate("emiSTAC", "EmiSTAC: searching items"),
+            QCoreApplication.translate("EmiSTAC", "EmiSTAC: searching items"),
             generation,
         )
         self.connection = connection

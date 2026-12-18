@@ -24,7 +24,7 @@ class CatalogTask(BaseTask):
     def __init__(self, connection: ConnectionInfo, generation: int = 0) -> None:
         super().__init__(
             QCoreApplication.translate(
-                "emiSTAC", "EmiSTAC: reading catalog {name}"
+                "EmiSTAC", "EmiSTAC: reading catalog {name}"
             ).format(name=connection.name),
             generation,
         )

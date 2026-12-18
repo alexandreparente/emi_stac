@@ -7,7 +7,7 @@ from pathlib import Path
 from qgis.core import QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication, QLocale, QTranslator
 
-CONTEXT = "emiSTAC"
+CONTEXT = "EmiSTAC"
 I18N_DIR = Path(__file__).resolve().parent.parent / "i18n"
 
 
@@ -24,7 +24,7 @@ class TranslatableMixin:
 def install_translator() -> QTranslator | None:
     locale = QgsSettings().value("locale/userLocale", "") or QLocale().name()
     for name in (locale, locale[:2]):
-        qm = I18N_DIR / f"emiSTAC_{name}.qm"
+        qm = I18N_DIR / f"EmiSTAC_{name}.qm"
         if qm.is_file():
             translator = QTranslator()
             if translator.load(str(qm)):

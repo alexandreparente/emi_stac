@@ -159,31 +159,31 @@ def show_about(parent: QWidget | None = None) -> None:
         for url, label in (
             (
                 meta.get("homepage", ""),
-                QCoreApplication.translate("emiSTAC", "Home page"),
+                QCoreApplication.translate("EmiSTAC", "Home page"),
             ),
             (
                 meta.get("tracker", ""),
-                QCoreApplication.translate("emiSTAC", "Report a problem"),
+                QCoreApplication.translate("EmiSTAC", "Report a problem"),
             ),
         )
         if url
     )
     description = QCoreApplication.translate(
-        "emiSTAC", "Search, preview, download and load images from STAC catalogs."
+        "EmiSTAC", "Search, preview, download and load images from STAC catalogs."
     )
     credits_text = QCoreApplication.translate(
-        "emiSTAC", "Built on QGIS, GDAL and the STAC specification."
+        "EmiSTAC", "Built on QGIS, GDAL and the STAC specification."
     )
     text = (
         f"<h3>EmiSTAC {meta.get('version', '')}</h3>"
         f"<p>{description}</p>"
-        f"<p><b>{QCoreApplication.translate('emiSTAC', 'Author')}:</b> "
+        f"<p><b>{QCoreApplication.translate('EmiSTAC', 'Author')}:</b> "
         f"{meta.get('author', '')}<br>"
-        f"<b>{QCoreApplication.translate('emiSTAC', 'License')}:</b> "
+        f"<b>{QCoreApplication.translate('EmiSTAC', 'License')}:</b> "
         "GNU GPL v3 or later</p>"
         f"<p>{credits_text}</p>"
         f"<p>{links}</p>"
     )
     QMessageBox.about(
-        parent, QCoreApplication.translate("emiSTAC", "About EmiSTAC"), text
+        parent, QCoreApplication.translate("EmiSTAC", "About EmiSTAC"), text
     )

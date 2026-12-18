@@ -35,17 +35,17 @@ def check_formula(formula: str) -> str:
     """Empty when the formula is valid, otherwise the reason."""
     text = formula.strip()
     if not text:
-        return QCoreApplication.translate("emiSTAC", "Enter a formula.")
+        return QCoreApplication.translate("EmiSTAC", "Enter a formula.")
     if len(text) > MAX_LENGTH:
-        return QCoreApplication.translate("emiSTAC", "The formula is too long.")
+        return QCoreApplication.translate("EmiSTAC", "The formula is too long.")
     if not ALLOWED.match(text):
         return QCoreApplication.translate(
-            "emiSTAC", "Use band names, numbers, operators and parentheses only."
+            "EmiSTAC", "Use band names, numbers, operators and parentheses only."
         )
     if not formula_bands(text):
-        return QCoreApplication.translate("emiSTAC", "Use at least one band.")
+        return QCoreApplication.translate("EmiSTAC", "Use at least one band.")
     if QgsRasterCalcNode.parseRasterCalcString(qgis_expression(text), "") is None:
-        return QCoreApplication.translate("emiSTAC", "The formula is not valid.")
+        return QCoreApplication.translate("EmiSTAC", "The formula is not valid.")
     return ""
 
 

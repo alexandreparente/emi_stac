@@ -18,7 +18,7 @@ class DownloadTask(QgsTask):
 
     def __init__(self, job: DownloadJob) -> None:
         super().__init__(
-            QCoreApplication.translate("emiSTAC", "EmiSTAC: downloading {name}").format(
+            QCoreApplication.translate("EmiSTAC", "EmiSTAC: downloading {name}").format(
                 name=job.request.label or job.request.destination.name
             ),
             QgsTask.Flag.CanCancel,

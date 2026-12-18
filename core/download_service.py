@@ -157,7 +157,7 @@ class DownloadJob(QObject):
         if size and shutil.disk_usage(destination.parent).free < size:
             self._finish(
                 DownloadStatus.FAILED,
-                QCoreApplication.translate("emiSTAC", "Not enough disk space."),
+                QCoreApplication.translate("EmiSTAC", "Not enough disk space."),
             )
             return
         self._file = QFile(str(self.part_path))
@@ -215,7 +215,7 @@ class DownloadJob(QObject):
             self._abort(
                 DownloadStatus.FAILED,
                 QCoreApplication.translate(
-                    "emiSTAC", "Could not write the file (disk full?): {error}"
+                    "EmiSTAC", "Could not write the file (disk full?): {error}"
                 ).format(error=self._file.errorString()),
             )
             return
@@ -235,7 +235,7 @@ class DownloadJob(QObject):
         self._abort(
             DownloadStatus.FAILED,
             QCoreApplication.translate(
-                "emiSTAC", "Download timed out (no data received)."
+                "EmiSTAC", "Download timed out (no data received)."
             ),
         )
 
@@ -279,7 +279,7 @@ class DownloadJob(QObject):
         if not location or self._redirects > MAX_REDIRECTS:
             self._finish(
                 DownloadStatus.FAILED,
-                QCoreApplication.translate("emiSTAC", "Too many redirects."),
+                QCoreApplication.translate("EmiSTAC", "Too many redirects."),
             )
             return
         target = reply.url().resolved(QUrl(location)).toString()
@@ -299,7 +299,7 @@ class DownloadJob(QObject):
             self._finish(
                 DownloadStatus.FAILED,
                 QCoreApplication.translate(
-                    "emiSTAC",
+                    "EmiSTAC",
                     "Size mismatch: expected {expected} bytes, got {received}.",
                 ).format(expected=expected, received=self._received),
             )
@@ -307,7 +307,7 @@ class DownloadJob(QObject):
         if self._hasher is not None and self._hasher.digest() != self._expected_digest:
             self._finish(
                 DownloadStatus.FAILED,
-                QCoreApplication.translate("emiSTAC", "Checksum mismatch."),
+                QCoreApplication.translate("EmiSTAC", "Checksum mismatch."),
             )
             return
         try:
