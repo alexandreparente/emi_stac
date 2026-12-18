@@ -141,10 +141,6 @@ def ramp_spec(ramp: QgsColorRamp) -> dict:
     return QgsSymbolLayerUtils.colorRampToVariant("", ramp)
 
 
-def _tr(text: str) -> str:
-    return QCoreApplication.translate("emiSTAC", text)
-
-
 def _rgb(key: str, name: str, bands: tuple[str, str, str]) -> Recipe:
     return Recipe(key, RGB, name, bands=bands, builtin=True)
 
@@ -174,13 +170,31 @@ def _index(
 def builtin_recipes(kind: str) -> list[Recipe]:
     if kind == RGB:
         return [
-            _rgb("natural_color", _tr("Natural color"), ("red", "green", "blue")),
-            _rgb("false_color", _tr("False color (infrared)"), ("nir", "red", "green")),
-            _rgb("swir", _tr("Short-wave infrared"), ("swir22", "nir", "red")),
-            _rgb("agriculture", _tr("Agriculture"), ("swir16", "nir", "blue")),
+            _rgb(
+                "natural_color",
+                QCoreApplication.translate("emiSTAC", "Natural color"),
+                ("red", "green", "blue"),
+            ),
+            _rgb(
+                "false_color",
+                QCoreApplication.translate("emiSTAC", "False color (infrared)"),
+                ("nir", "red", "green"),
+            ),
+            _rgb(
+                "swir",
+                QCoreApplication.translate("emiSTAC", "Short-wave infrared"),
+                ("swir22", "nir", "red"),
+            ),
+            _rgb(
+                "agriculture",
+                QCoreApplication.translate("emiSTAC", "Agriculture"),
+                ("swir16", "nir", "blue"),
+            ),
             _rgb(
                 "swir_red",
-                _tr("Short-wave infrared (SWIR2, SWIR1, red)"),
+                QCoreApplication.translate(
+                    "emiSTAC", "Short-wave infrared (SWIR2, SWIR1, red)"
+                ),
                 ("swir22", "swir16", "red"),
             ),
         ]
@@ -188,7 +202,9 @@ def builtin_recipes(kind: str) -> list[Recipe]:
         _index(
             "ndvi",
             "NDVI",
-            _tr("Normalized Difference Vegetation Index"),
+            QCoreApplication.translate(
+                "emiSTAC", "Normalized Difference Vegetation Index"
+            ),
             "(nir - red) / (nir + red)",
             -0.2,
             0.9,
@@ -197,7 +213,7 @@ def builtin_recipes(kind: str) -> list[Recipe]:
         _index(
             "ndwi",
             "NDWI",
-            _tr("Normalized Difference Water Index"),
+            QCoreApplication.translate("emiSTAC", "Normalized Difference Water Index"),
             "(green - nir) / (green + nir)",
             -0.6,
             0.6,
@@ -206,7 +222,9 @@ def builtin_recipes(kind: str) -> list[Recipe]:
         _index(
             "ndmi",
             "NDMI",
-            _tr("Normalized Difference Moisture Index"),
+            QCoreApplication.translate(
+                "emiSTAC", "Normalized Difference Moisture Index"
+            ),
             "(nir - swir16) / (nir + swir16)",
             -1.0,
             1.0,
@@ -215,7 +233,7 @@ def builtin_recipes(kind: str) -> list[Recipe]:
         _index(
             "nbr",
             "NBR",
-            _tr("Normalized Burn Ratio"),
+            QCoreApplication.translate("emiSTAC", "Normalized Burn Ratio"),
             "(nir - swir22) / (nir + swir22)",
             -0.5,
             0.8,
@@ -224,7 +242,7 @@ def builtin_recipes(kind: str) -> list[Recipe]:
         _index(
             "nbr2",
             "NBR2",
-            _tr("Normalized Burn Ratio 2"),
+            QCoreApplication.translate("emiSTAC", "Normalized Burn Ratio 2"),
             "(swir16 - swir22) / (swir16 + swir22)",
             -0.2,
             0.5,
@@ -233,7 +251,7 @@ def builtin_recipes(kind: str) -> list[Recipe]:
         _index(
             "mirbi",
             "MIRBI",
-            _tr("Mid-Infrared Burn Index"),
+            QCoreApplication.translate("emiSTAC", "Mid-Infrared Burn Index"),
             "10 * swir22 - 9.8 * swir16 + 2",
             1.0,
             2.25,
@@ -242,7 +260,9 @@ def builtin_recipes(kind: str) -> list[Recipe]:
         _index(
             "ndbi",
             "NDBI",
-            _tr("Normalized Difference Built-up Index"),
+            QCoreApplication.translate(
+                "emiSTAC", "Normalized Difference Built-up Index"
+            ),
             "(swir16 - nir) / (swir16 + nir)",
             -1.0,
             1.0,

@@ -19,10 +19,6 @@ MAX_LENGTH = 300
 ALLOWED = re.compile(r"^[A-Za-z0-9_.\s+\-*/^(),<>=!]*$")
 
 
-def _tr(text: str) -> str:
-    return QCoreApplication.translate("emiSTAC", text)
-
-
 def qgis_expression(formula: str) -> str:
     """The formula in raster calculator syntax: bands become "name@1"."""
 
@@ -39,15 +35,17 @@ def check_formula(formula: str) -> str:
     """Empty when the formula is valid, otherwise the reason."""
     text = formula.strip()
     if not text:
-        return _tr("Enter a formula.")
+        return QCoreApplication.translate("emiSTAC", "Enter a formula.")
     if len(text) > MAX_LENGTH:
-        return _tr("The formula is too long.")
+        return QCoreApplication.translate("emiSTAC", "The formula is too long.")
     if not ALLOWED.match(text):
-        return _tr("Use band names, numbers, operators and parentheses only.")
+        return QCoreApplication.translate(
+            "emiSTAC", "Use band names, numbers, operators and parentheses only."
+        )
     if not formula_bands(text):
-        return _tr("Use at least one band.")
+        return QCoreApplication.translate("emiSTAC", "Use at least one band.")
     if QgsRasterCalcNode.parseRasterCalcString(qgis_expression(text), "") is None:
-        return _tr("The formula is not valid.")
+        return QCoreApplication.translate("emiSTAC", "The formula is not valid.")
     return ""
 
 
