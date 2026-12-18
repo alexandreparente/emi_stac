@@ -6,14 +6,14 @@
 
 from dataclasses import replace
 
-from qgis.core import QgsApplication
 from qgis.gui import QgsColorRampButton, QgsDoubleSpinBox
-from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtGui import QPalette
 from qgis.PyQt.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
+    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -30,6 +30,15 @@ from qgis.PyQt.QtWidgets import (
 from emi_stac.core import recipes
 from emi_stac.core.formula import check_formula
 from emi_stac.core.recipes import IDENTIFIER, Recipe, color_ramp, ramp_spec
+from emi_stac.ui.recipe_delegate import (
+    DOWN,
+    EDIT,
+    LAST,
+    RECIPE_ROLE,
+    UP,
+    VISIBLE,
+    RecipeDelegate,
+)
 from emi_stac.utils.i18n import TranslatableMixin
 
 # STAC eo:common_name values offered in the band lists.
@@ -53,6 +62,7 @@ COMMON_BANDS = (
 OPERATORS = ("+", "-", "*", "/", "^", "(", ")", ",")
 FORMULA_FUNCTIONS = ("sqrt", "abs", "ln", "log10", "min", "max")
 RANGE_LIMIT = 1e6
+HEADER_COLOR = "#1f5fbf"  # same blue as the plugin icons
 
 
 def _band_combo(parent: QWidget, value: str) -> QComboBox:
@@ -240,53 +250,54 @@ class IndexDialog(TranslatableMixin, QDialog):
 
 
 class RecipeList(TranslatableMixin, QWidget):
-    """Ordered list of one kind of recipe; checked ones show in the details."""
+    """Ordered list of one kind of recipe, each row with its action icons."""
 
     def __init__(self, kind: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.kind = kind
+        self.title = (
+            self.tr("Compositions") if kind == recipes.RGB else self.tr("Indices")
+        )
         hint = QLabel(
             self.tr(
-                "Checked items are offered in the image details, in this order. "
-                "Built-in items can be edited and restored."
+                "Items marked with the eye are offered in the image details, "
+                "in this order."
             ),
             self,
         )
         hint.setWordWrap(True)
+        self.header = QLabel(self)
+        self.header.setObjectName("recipeHeader")
+        self.header.setMargin(8)
+        self.header.setAutoFillBackground(True)
+        self.header.setBackgroundRole(QPalette.ColorRole.Button)
         self.list = QListWidget(self)
-        self.list.itemDoubleClicked.connect(lambda _item: self.edit_current())
-        self.list.currentRowChanged.connect(self._update_buttons)
+        self.list.setMouseTracking(True)
+        self.list.setUniformItemSizes(True)
+        self.delegate = RecipeDelegate(self.list)
+        self.list.setItemDelegate(self.delegate)
+        self.delegate.actionTriggered.connect(self.trigger)
+        self.list.itemDoubleClicked.connect(
+            lambda item: self.trigger(self.list.row(item), EDIT)
+        )
+        frame = QFrame(self)
+        frame.setFrameShape(QFrame.Shape.StyledPanel)
+        frame_layout = QVBoxLayout(frame)
+        frame_layout.setContentsMargins(0, 0, 0, 0)
+        frame_layout.setSpacing(0)
+        self.list.setFrameShape(QFrame.Shape.NoFrame)
+        frame_layout.addWidget(self.header)
+        frame_layout.addWidget(self.list)
 
         self.add_button = QPushButton(self.tr("Add…"), self)
-        self.edit_button = QPushButton(self.tr("Edit…"), self)
-        self.remove_button = QPushButton(self.tr("Remove"), self)
-        self.restore_button = QPushButton(self.tr("Restore default"), self)
-        self.up_button = QPushButton(self.tr("Move up"), self)
-        self.down_button = QPushButton(self.tr("Move down"), self)
         self.add_button.clicked.connect(self.add)
-        self.edit_button.clicked.connect(self.edit_current)
-        self.remove_button.clicked.connect(self.remove_current)
-        self.restore_button.clicked.connect(self.restore_current)
-        self.up_button.clicked.connect(lambda: self.move_current(-1))
-        self.down_button.clicked.connect(lambda: self.move_current(1))
-        buttons = QVBoxLayout()
-        for button in (
-            self.add_button,
-            self.edit_button,
-            self.remove_button,
-            self.restore_button,
-            self.up_button,
-            self.down_button,
-        ):
-            buttons.addWidget(button)
+        buttons = QHBoxLayout()
         buttons.addStretch(1)
-
-        row = QHBoxLayout()
-        row.addWidget(self.list, 1)
-        row.addLayout(buttons)
+        buttons.addWidget(self.add_button)
         layout = QVBoxLayout(self)
         layout.addWidget(hint)
-        layout.addLayout(row)
+        layout.addWidget(frame, 1)
+        layout.addLayout(buttons)
         self.set_recipes(recipes.load(kind))
 
     # list contents
@@ -294,50 +305,47 @@ class RecipeList(TranslatableMixin, QWidget):
     def set_recipes(self, items: list[Recipe]) -> None:
         self.list.clear()
         for recipe in items:
-            self.list.addItem(self._item(recipe))
-        self.list.setCurrentRow(0)
-        self._update_buttons()
+            item = QListWidgetItem()
+            item.setData(RECIPE_ROLE, recipe)
+            self.list.addItem(item)
+        self._update_header()
 
-    def _item(self, recipe: Recipe) -> QListWidgetItem:
-        item = QListWidgetItem()
-        self._fill(item, recipe)
-        return item
-
-    def _fill(self, item: QListWidgetItem, recipe: Recipe) -> None:
-        summary = (
-            recipe.formula
-            if recipe.is_index
-            else "R {} · G {} · B {}".format(*recipe.bands)
-        )
-        text = f"{recipe.name} — {summary}"
-        if recipes.is_modified(recipe):
-            text += " " + self.tr("(edited)")
-        item.setText(text)
-        item.setToolTip(recipe.tooltip())
-        item.setData(Qt.ItemDataRole.UserRole, recipe)
-        item.setFlags(
-            Qt.ItemFlag.ItemIsEnabled
-            | Qt.ItemFlag.ItemIsSelectable
-            | Qt.ItemFlag.ItemIsUserCheckable
-        )
-        item.setCheckState(
-            Qt.CheckState.Checked if recipe.visible else Qt.CheckState.Unchecked
-        )
-        item.setIcon(
-            QgsApplication.getThemeIcon("/locked.svg")
-            if recipe.builtin
-            else QgsApplication.getThemeIcon("/mActionEditTable.svg")
+    def _update_header(self) -> None:
+        self.header.setText(
+            f'<b style="color:{HEADER_COLOR}">{self.title} ({self.list.count()})</b>'
         )
 
     def recipe_at(self, row: int) -> Recipe:
-        item = self.list.item(row)
-        recipe = item.data(Qt.ItemDataRole.UserRole)
-        return replace(recipe, visible=item.checkState() == Qt.CheckState.Checked)
+        return self.list.item(row).data(RECIPE_ROLE)
+
+    def _set(self, row: int, recipe: Recipe) -> None:
+        self.list.item(row).setData(RECIPE_ROLE, recipe)
 
     def recipes(self) -> list[Recipe]:
         return [self.recipe_at(row) for row in range(self.list.count())]
 
     # actions
+
+    def trigger(self, row: int, action: str) -> None:
+        if not 0 <= row < self.list.count():
+            return
+        recipe = self.recipe_at(row)
+        self.list.setCurrentRow(row)
+        if action == VISIBLE:
+            self._set(row, replace(recipe, visible=not recipe.visible))
+        elif action in (UP, DOWN):
+            self.move(row, -1 if action == UP else 1)
+        elif action == EDIT:
+            edited = self._edit(recipe)
+            if edited is not None:
+                self._set(row, edited)
+        elif action == LAST:
+            if not recipe.builtin:
+                self.list.takeItem(row)
+                self._update_header()
+            elif recipes.is_modified(recipe):
+                default = recipes.builtin(self.kind, recipe.key)
+                self._set(row, replace(default, visible=recipe.visible))
 
     def _edit(self, recipe: Recipe) -> Recipe | None:
         dialog_class = IndexDialog if recipe.is_index else CompositionDialog
@@ -355,38 +363,15 @@ class RecipeList(TranslatableMixin, QWidget):
         )
         recipe = self._edit(template)
         if recipe is not None:
-            self.list.addItem(self._item(recipe))
+            item = QListWidgetItem()
+            item.setData(RECIPE_ROLE, recipe)
+            self.list.addItem(item)
             self.list.setCurrentRow(self.list.count() - 1)
+            self._update_header()
 
-    def edit_current(self) -> None:
-        row = self.list.currentRow()
-        if row < 0:
-            return
-        recipe = self._edit(self.recipe_at(row))
-        if recipe is not None:
-            self._fill(self.list.item(row), recipe)
-            self._update_buttons()
-
-    def remove_current(self) -> None:
-        row = self.list.currentRow()
-        if row >= 0 and not self.recipe_at(row).builtin:
-            self.list.takeItem(row)
-            self._update_buttons()
-
-    def restore_current(self) -> None:
-        row = self.list.currentRow()
-        if row < 0:
-            return
-        current = self.recipe_at(row)
-        default = recipes.builtin(self.kind, current.key)
-        if default is not None:
-            self._fill(self.list.item(row), replace(default, visible=current.visible))
-            self._update_buttons()
-
-    def move_current(self, step: int) -> None:
-        row = self.list.currentRow()
+    def move(self, row: int, step: int) -> None:
         target = row + step
-        if row < 0 or not 0 <= target < self.list.count():
+        if not 0 <= target < self.list.count():
             return
         item = self.list.takeItem(row)
         self.list.insertItem(target, item)
@@ -397,13 +382,3 @@ class RecipeList(TranslatableMixin, QWidget):
 
     def save(self) -> None:
         recipes.save(self.kind, self.recipes())
-
-    def _update_buttons(self) -> None:
-        row = self.list.currentRow()
-        selected = row >= 0
-        recipe = self.recipe_at(row) if selected else None
-        self.edit_button.setEnabled(selected)
-        self.remove_button.setEnabled(bool(recipe and not recipe.builtin))
-        self.restore_button.setEnabled(bool(recipe and recipes.is_modified(recipe)))
-        self.up_button.setEnabled(row > 0)
-        self.down_button.setEnabled(selected and row < self.list.count() - 1)

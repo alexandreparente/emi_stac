@@ -2,10 +2,21 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-from qgis.PyQt.QtCore import Qt
+from dataclasses import replace
+
+from qgis.PyQt.QtCore import QPoint, QRect
+from qgis.PyQt.QtWidgets import QListWidget
 
 from emi_stac.core import recipes
 from emi_stac.core.formula import check_formula, qgis_expression
+from emi_stac.ui.recipe_delegate import (
+    DOWN,
+    EDIT,
+    LAST,
+    UP,
+    VISIBLE,
+    RecipeDelegate,
+)
 from emi_stac.ui.recipe_settings import FormulaEditor
 from emi_stac.ui.settings_dialog import SettingsDialog
 
@@ -24,11 +35,11 @@ def test_recipe_list_hides_and_reorders():
 
     dialog = SettingsDialog()
     indices = dialog.indices
-    indices.list.item(0).setCheckState(Qt.CheckState.Unchecked)  # NDVI
-    indices.list.setCurrentRow(1)  # NDWI
-    indices.move_current(-1)
-    indices.list.setCurrentRow(0)
-    assert not indices.remove_button.isEnabled()  # built-ins stay
+    assert indices.header.text().endswith(f"Indices ({indices.list.count()})</b>")
+    indices.trigger(0, VISIBLE)  # hide NDVI
+    indices.trigger(1, UP)  # NDWI first
+    indices.trigger(0, LAST)  # built-ins are not removed
+    assert indices.list.count() == len(recipes.builtin_recipes(recipes.INDEX))
     dialog.save()
     visible = [r.key for r in recipes.visible(recipes.INDEX)]
     assert visible[0] == "ndwi"
@@ -39,6 +50,23 @@ def test_recipe_list_hides_and_reorders():
     dialog.save()
     assert recipes.visible(recipes.INDEX)[0].key == "ndvi"
     dialog.deleteLater()
+
+
+def test_recipe_delegate_actions():
+
+    view = QListWidget()
+    delegate = RecipeDelegate(view)
+    rect = QRect(0, 0, 400, 34)
+    rects = delegate.action_rects(rect)
+    assert list(rects) == [LAST, EDIT, DOWN, UP, VISIBLE]
+    assert delegate.action_at(rect, rects[UP].center()) == UP
+    assert delegate.action_at(rect, QPoint(5, 5)) == ""
+    ndvi = recipes.builtin(recipes.INDEX, "ndvi")
+    assert not delegate.enabled(UP, 0, 3, ndvi)
+    assert not delegate.enabled(DOWN, 2, 3, ndvi)
+    assert not delegate.enabled(LAST, 1, 3, ndvi)  # locked
+    assert delegate.enabled(LAST, 1, 3, replace(ndvi, minimum=0.0))  # restore
+    view.deleteLater()
 
 
 def test_formula_check_uses_the_qgis_parser():
