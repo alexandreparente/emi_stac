@@ -36,6 +36,7 @@ from emi_stac.ui.recipe_delegate import (
     EDIT,
     LAST,
     RECIPE_ROLE,
+    ROW_HEIGHT,
     UP,
     VISIBLE,
     RecipeDelegate,
@@ -83,6 +84,7 @@ CALCULATOR_FUNCTIONS = (
     "ln",
 )
 RANGE_LIMIT = 1e6
+VISIBLE_ROWS = 4
 HEADER_COLOR = "#1f5fbf"  # same blue as the plugin icons
 
 
@@ -225,7 +227,10 @@ class RecipeList(TranslatableMixin, QWidget):
         frame_layout.setSpacing(0)
         frame_layout.addWidget(self.header)
         frame_layout.addWidget(self.list)
-        layout.addWidget(frame, 1)
+        # four rows show; the rest scroll
+        self.list.setFixedHeight(VISIBLE_ROWS * ROW_HEIGHT + 2 * self.list.frameWidth())
+        layout.addWidget(frame)
+        layout.addStretch(1)
         self.set_recipes(recipes.load(kind))
         self.clear_form()
 
