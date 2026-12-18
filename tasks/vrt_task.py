@@ -6,7 +6,7 @@ from qgis.core import QgsRasterLayer
 from qgis.PyQt.QtCore import QCoreApplication
 
 from emi_stac.core.composites import build_index_vrt
-from emi_stac.core.layers import stretch_rgb, style_index
+from emi_stac.core.layers import reopen, stretch_rgb, style_index
 from emi_stac.core.recipes import Recipe, color_ramp
 from emi_stac.core.rgb_composer import build_vrt
 from emi_stac.tasks.base_task import BaseTask
@@ -64,3 +64,9 @@ class VrtTask(BaseTask):
             layer.moveToThread(QCoreApplication.instance().thread())
             self.layer = layer
         return path
+
+    def finished(self, result: bool) -> None:  # noqa: FBT001
+        # The stretch computed above is kept; the layer is reopened here.
+        if self.layer is not None:
+            self.layer = reopen(self.layer)
+        super().finished(result)

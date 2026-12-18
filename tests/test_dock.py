@@ -132,6 +132,45 @@ def test_single_asset_opens_in_background(dock, tmp_path):
     QgsProject.instance().clear()
 
 
+def test_task_layers_are_reopened_in_main_thread(dock, tmp_path, monkeypatch):
+
+    # A CRS built in a worker thread breaks reprojection once the thread ends.
+    from qgis.PyQt.QtCore import QThread
+
+    from emi_stac.core import layers as layers_module
+    from emi_stac.tasks import layer_task, vrt_task
+
+    threads = []
+
+    def spy(layer):
+        threads.append(QThread.currentThread())
+        return layers_module.reopen(layer)
+
+    monkeypatch.setattr(layer_task, "reopen", spy)
+    monkeypatch.setattr(vrt_task, "reopen", spy)
+    QgsProject.instance().clear()
+    bands = {"red": 300, "nir": 900}
+    assets = {
+        name: {
+            "href": _write_band(tmp_path / f"{name}.tif", value),
+            "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+            "eo:bands": [{"common_name": name}],
+        }
+        for name, value in bands.items()
+    }
+    item = Item.from_dict({"id": "reopen", "collection": "c", "assets": assets})
+    dock.vrt_dir = tmp_path / "vrt"
+    ndvi = next(p for p in available_products(item)[1] if p.key == "ndvi")
+    dock.add_product(item, ndvi)
+    dock.load_asset(item, item.assets["nir"])
+    layers = list(_wait_for_layers(2).values())
+    assert len(layers) == 2
+    assert threads == [QgsApplication.instance().thread()] * 2
+    index_layer = next(lyr for lyr in layers if "NDVI" in lyr.name())
+    assert isinstance(index_layer.renderer(), QgsSingleBandPseudoColorRenderer)
+    QgsProject.instance().clear()
+
+
 def test_downloaded_asset_is_added_to_map(dock, tmp_path, monkeypatch):
 
     QgsProject.instance().clear()

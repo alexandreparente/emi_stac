@@ -114,6 +114,21 @@ def create_layer(
     return layer if layer.isValid() else None
 
 
+def reopen(layer: QgsMapLayer) -> QgsMapLayer | None:
+    """Opens again, in the current thread, a layer prepared by a task.
+
+    A layer built in a worker thread keeps a CRS tied to that thread; once the
+    thread ends, reprojection to the project CRS fails and the layer stops
+    drawing. GDAL keeps the headers cached, so reopening is quick.
+    """
+    copy = type(layer)(layer.source(), layer.name(), layer.providerType())
+    if not copy.isValid():
+        return None
+    if isinstance(layer, QgsRasterLayer) and layer.renderer() is not None:
+        copy.setRenderer(layer.renderer().clone())
+    return copy
+
+
 def add_layer(layer: QgsMapLayer) -> QgsMapLayer:
     return QgsProject.instance().addMapLayer(layer)
 
