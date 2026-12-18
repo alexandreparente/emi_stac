@@ -6,21 +6,22 @@
 
 from dataclasses import replace
 
+from qgis.core import QgsApplication
 from qgis.gui import QgsColorRampButton, QgsDoubleSpinBox
 from qgis.PyQt.QtGui import QPalette
 from qgis.PyQt.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QFormLayout,
     QFrame,
     QGridLayout,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
+    QPlainTextEdit,
     QPushButton,
     QToolButton,
     QVBoxLayout,
@@ -59,13 +60,33 @@ COMMON_BANDS = (
     "lwir12",
     "pan",
 )
-OPERATORS = ("+", "-", "*", "/", "^", "(", ")", ",")
-FORMULA_FUNCTIONS = ("sqrt", "abs", "ln", "log10", "min", "max")
+# Same buttons, in the same order, as the QGIS raster calculator.
+CALCULATOR_BUTTONS = (
+    ("+", "*", "(", "min", "IF", "cos", "acos"),
+    ("-", "/", ")", "max", "AND", "sin", "asin"),
+    ("<", ">", "=", "abs", "OR", "tan", "atan"),
+    ("<=", ">=", "!=", "^", "sqrt", "log10", "ln"),
+)
+CALCULATOR_FUNCTIONS = (
+    "min",
+    "max",
+    "abs",
+    "IF",
+    "cos",
+    "sin",
+    "tan",
+    "acos",
+    "asin",
+    "atan",
+    "sqrt",
+    "log10",
+    "ln",
+)
 RANGE_LIMIT = 1e6
 HEADER_COLOR = "#1f5fbf"  # same blue as the plugin icons
 
 
-def _band_combo(parent: QWidget, value: str) -> QComboBox:
+def _band_combo(parent: QWidget, value: str = "") -> QComboBox:
     combo = QComboBox(parent)
     combo.setEditable(True)
     combo.addItems(COMMON_BANDS)
@@ -73,207 +94,124 @@ def _band_combo(parent: QWidget, value: str) -> QComboBox:
     return combo
 
 
-class CompositionDialog(TranslatableMixin, QDialog):
-    """Name and the three bands painted in red, green and blue."""
-
-    def __init__(self, recipe: Recipe, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.recipe = recipe
-        self.setWindowTitle(self.tr("Composition"))
-        self.name_edit = QLineEdit(recipe.name, self)
-        self.name_edit.setPlaceholderText(self.tr("e.g. False color (NIR, red, green)"))
-        bands = (*recipe.bands, "", "", "")[:3]
-        self.band_combos = [_band_combo(self, band) for band in bands]
-        form = QFormLayout()
-        form.addRow(self.tr("Name"), self.name_edit)
-        for label, combo in zip(
-            (
-                self.tr("Red band (R)"),
-                self.tr("Green band (G)"),
-                self.tr("Blue band (B)"),
-            ),
-            self.band_combos,
-            strict=True,
-        ):
-            form.addRow(label, combo)
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
-            self,
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout = QVBoxLayout(self)
-        layout.addLayout(form)
-        layout.addWidget(buttons)
-
-    def result_recipe(self) -> Recipe:
-        return replace(
-            self.recipe,
-            name=self.name_edit.text().strip(),
-            bands=tuple(c.currentText().strip() for c in self.band_combos),
-        )
-
-    def accept(self) -> None:
-        recipe = self.result_recipe()
-        if not recipe.name:
-            error = self.tr("Enter the name of the composition.")
-        elif not all(IDENTIFIER.fullmatch(b) for b in recipe.bands):
-            error = self.tr("Enter the three bands (letters, digits and _).")
-        else:
-            error = ""
-        if error:
-            QMessageBox.warning(self, self.windowTitle(), error)
-            return
-        super().accept()
+def _field(label: str, widget: QWidget, parent: QWidget) -> QVBoxLayout:
+    """Label above its field, as in the emilayout forms."""
+    layout = QVBoxLayout()
+    layout.setSpacing(2)
+    layout.addWidget(QLabel(label, parent))
+    layout.addWidget(widget)
+    return layout
 
 
-class FormulaEditor(TranslatableMixin, QWidget):
-    """Formula line with band, operator and function buttons, checked as typed."""
+def _insert_text(button_text: str) -> str:
+    if button_text in CALCULATOR_FUNCTIONS:
+        return f"{button_text.lower()}("
+    if button_text in "()":
+        return button_text
+    return f" {button_text} "
+
+
+class FormulaDialog(TranslatableMixin, QDialog):
+    """Small formula editor: bands, raster calculator buttons and a check."""
 
     def __init__(self, formula: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.edit = QLineEdit(formula, self)
+        self.setWindowTitle(self.tr("Formula editor"))
+        self.setMinimumWidth(560)
+        self.band_combo = _band_combo(self, "nir")
+        self.add_band_button = QPushButton(self.tr("Add"), self)
+        self.add_band_button.clicked.connect(
+            lambda: self.insert(self.band_combo.currentText().strip())
+        )
+        band_row = QHBoxLayout()
+        band_row.addWidget(QLabel(self.tr("Band"), self))
+        band_row.addWidget(self.band_combo, 1)
+        band_row.addWidget(self.add_band_button)
+
+        operators = QGroupBox(self.tr("Operators"), self)
+        grid = QGridLayout(operators)
+        grid.setSpacing(4)
+        for row, texts in enumerate(CALCULATOR_BUTTONS):
+            for col, text in enumerate(texts):
+                button = QPushButton(text, operators)
+                insert = _insert_text(text)
+                button.clicked.connect(lambda _checked=False, t=insert: self.insert(t))
+                grid.addWidget(button, row, col)
+
+        self.edit = QPlainTextEdit(formula, self)
         self.edit.setPlaceholderText("(nir - red) / (nir + red)")
-        self.bands = QListWidget(self)
-        self.bands.addItems(COMMON_BANDS)
-        self.bands.setToolTip(self.tr("Double-click a band to insert it"))
-        self.bands.setMaximumHeight(120)
-        self.bands.itemDoubleClicked.connect(lambda item: self.insert(item.text()))
-        grid = QGridLayout()
-        grid.setSpacing(2)
-        for i, text in enumerate(OPERATORS + FORMULA_FUNCTIONS):
-            button = QToolButton(self)
-            button.setText(text)
-            button.setMinimumWidth(36)
-            insert = f"{text}(" if text in FORMULA_FUNCTIONS else f" {text} "
-            if text in "(),":
-                insert = text
-            button.clicked.connect(lambda _checked=False, s=insert: self.insert(s))
-            grid.addWidget(button, i // 7, i % 7)
+        self.edit.setMaximumHeight(80)
         self.status = QLabel(self)
         self.status.setWordWrap(True)
-        tools = QHBoxLayout()
-        tools.addWidget(self.bands, 1)
-        tools.addLayout(grid)
+        self.buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
+            self,
+        )
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addLayout(band_row)
+        layout.addWidget(operators)
+        layout.addWidget(QLabel(self.tr("Formula"), self))
         layout.addWidget(self.edit)
-        layout.addLayout(tools)
         layout.addWidget(self.status)
+        layout.addWidget(self.buttons)
         self.edit.textChanged.connect(self.check)
         self.check()
 
     def formula(self) -> str:
-        return self.edit.text().strip()
+        return " ".join(self.edit.toPlainText().split())
 
     def insert(self, text: str) -> None:
-        self.edit.insert(text)
-        self.edit.setFocus()
+        if text:
+            self.edit.insertPlainText(text)
+            self.edit.setFocus()
 
     def check(self) -> str:
         error = check_formula(self.formula())
         self.status.setText(error or self.tr("Valid formula"))
         self.status.setEnabled(not error)
+        self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(not error)
         return error
 
 
-class IndexDialog(TranslatableMixin, QDialog):
-    """Name, formula, colour ramp and the range painted by the ramp."""
-
-    def __init__(self, recipe: Recipe, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.recipe = recipe
-        self.setWindowTitle(self.tr("Index"))
-        self.setMinimumWidth(520)
-        self.name_edit = QLineEdit(recipe.name, self)
-        self.name_edit.setPlaceholderText("NDVI")
-        self.title_edit = QLineEdit(recipe.title, self)
-        self.title_edit.setPlaceholderText(
-            self.tr("e.g. Normalized Difference Vegetation Index")
-        )
-        self.formula_editor = FormulaEditor(recipe.formula, self)
-        self.ramp_button = QgsColorRampButton(self, self.tr("Color ramp"))
-        self.ramp_button.setColorRamp(color_ramp(recipe.ramp))
-        self.min_spin = self._spin(recipe.minimum)
-        self.max_spin = self._spin(recipe.maximum)
-        range_row = QHBoxLayout()
-        range_row.addWidget(self.min_spin)
-        range_row.addWidget(QLabel(self.tr("to"), self))
-        range_row.addWidget(self.max_spin)
-        form = QFormLayout()
-        form.addRow(self.tr("Name"), self.name_edit)
-        form.addRow(self.tr("Full name"), self.title_edit)
-        form.addRow(self.tr("Formula"), self.formula_editor)
-        form.addRow(self.tr("Color ramp"), self.ramp_button)
-        form.addRow(self.tr("Range"), range_row)
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
-            self,
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout = QVBoxLayout(self)
-        layout.addLayout(form)
-        layout.addWidget(buttons)
-
-    def _spin(self, value: float) -> QgsDoubleSpinBox:
-        spin = QgsDoubleSpinBox(self)
-        spin.setRange(-RANGE_LIMIT, RANGE_LIMIT)
-        spin.setDecimals(4)
-        spin.setSingleStep(0.1)
-        spin.setValue(value)
-        return spin
-
-    def result_recipe(self) -> Recipe:
-        ramp = self.ramp_button.colorRamp()
-        return replace(
-            self.recipe,
-            name=self.name_edit.text().strip(),
-            title=self.title_edit.text().strip(),
-            formula=self.formula_editor.formula(),
-            minimum=self.min_spin.value(),
-            maximum=self.max_spin.value(),
-            ramp=ramp_spec(ramp) if ramp is not None else dict(self.recipe.ramp),
-        )
-
-    def accept(self) -> None:
-        recipe = self.result_recipe()
-        error = self.formula_editor.check()
-        if not recipe.name:
-            error = self.tr("Enter the name of the index.")
-        elif not error and recipe.minimum >= recipe.maximum:
-            error = self.tr("The minimum must be less than the maximum.")
-        if error:
-            QMessageBox.warning(self, self.windowTitle(), error)
-            return
-        super().accept()
-
-
 class RecipeList(TranslatableMixin, QWidget):
-    """Ordered list of one kind of recipe, each row with its action icons."""
+    """Form to add or edit a recipe over the ordered list of that kind."""
 
     def __init__(self, kind: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.kind = kind
+        self.editing_key = ""
         self.title = (
             self.tr("Compositions") if kind == recipes.RGB else self.tr("Indices")
         )
-        hint = QLabel(
-            self.tr(
-                "Items marked with the eye are offered in the image details, "
-                "in this order."
-            ),
-            self,
-        )
-        hint.setWordWrap(True)
+        layout = QVBoxLayout(self)
+        self.name_edit = QLineEdit(self)
+        if kind == recipes.RGB:
+            self._build_composition_form(layout)
+        else:
+            self._build_index_form(layout)
+
+        self.message = QLabel(self)
+        self.message.setWordWrap(True)
+        self.cancel_button = QPushButton(self.tr("Cancel"), self)
+        self.cancel_button.clicked.connect(self.clear_form)
+        self.submit_button = QPushButton(self.tr("Add"), self)
+        self.submit_button.clicked.connect(self.submit)
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.message, 1)
+        buttons.addWidget(self.cancel_button)
+        buttons.addWidget(self.submit_button)
+        layout.addLayout(buttons)
+
         self.header = QLabel(self)
-        self.header.setObjectName("recipeHeader")
         self.header.setMargin(8)
         self.header.setAutoFillBackground(True)
         self.header.setBackgroundRole(QPalette.ColorRole.Button)
         self.list = QListWidget(self)
         self.list.setMouseTracking(True)
         self.list.setUniformItemSizes(True)
+        self.list.setFrameShape(QFrame.Shape.NoFrame)
         self.delegate = RecipeDelegate(self.list)
         self.list.setItemDelegate(self.delegate)
         self.delegate.actionTriggered.connect(self.trigger)
@@ -285,20 +223,148 @@ class RecipeList(TranslatableMixin, QWidget):
         frame_layout = QVBoxLayout(frame)
         frame_layout.setContentsMargins(0, 0, 0, 0)
         frame_layout.setSpacing(0)
-        self.list.setFrameShape(QFrame.Shape.NoFrame)
         frame_layout.addWidget(self.header)
         frame_layout.addWidget(self.list)
-
-        self.add_button = QPushButton(self.tr("Add…"), self)
-        self.add_button.clicked.connect(self.add)
-        buttons = QHBoxLayout()
-        buttons.addStretch(1)
-        buttons.addWidget(self.add_button)
-        layout = QVBoxLayout(self)
-        layout.addWidget(hint)
         layout.addWidget(frame, 1)
-        layout.addLayout(buttons)
         self.set_recipes(recipes.load(kind))
+        self.clear_form()
+
+    # forms
+
+    def _build_composition_form(self, layout: QVBoxLayout) -> None:
+        self.name_edit.setPlaceholderText(self.tr("e.g. False color (NIR, red, green)"))
+        layout.addLayout(_field(self.tr("Composition name"), self.name_edit, self))
+        self.band_combos = [_band_combo(self) for _ in range(3)]
+        row = QHBoxLayout()
+        labels = (
+            self.tr("Red band (R)"),
+            self.tr("Green band (G)"),
+            self.tr("Blue band (B)"),
+        )
+        for label, combo in zip(labels, self.band_combos, strict=True):
+            row.addLayout(_field(label, combo, self))
+        layout.addLayout(row)
+
+    def _build_index_form(self, layout: QVBoxLayout) -> None:
+        self.name_edit.setPlaceholderText("NDVI")
+        layout.addLayout(_field(self.tr("Index name"), self.name_edit, self))
+        self.formula_edit = QLineEdit(self)
+        self.formula_edit.setPlaceholderText("(nir - red) / (nir + red)")
+        self.formula_button = QToolButton(self)
+        self.formula_button.setIcon(QgsApplication.getThemeIcon("/mIconExpression.svg"))
+        self.formula_button.setToolTip(self.tr("Open the formula editor"))
+        self.formula_button.clicked.connect(self.open_formula_editor)
+        formula_row = QHBoxLayout()
+        formula_row.addWidget(self.formula_edit, 1)
+        formula_row.addWidget(self.formula_button)
+        formula_box = QWidget(self)
+        formula_box.setLayout(formula_row)
+        formula_row.setContentsMargins(0, 0, 0, 0)
+        layout.addLayout(
+            _field(
+                self.tr("Formula (bands, numbers, operators and parentheses)"),
+                formula_box,
+                self,
+            )
+        )
+        self.ramp_button = QgsColorRampButton(self, self.tr("Color ramp"))
+        self.min_spin = self._spin()
+        self.max_spin = self._spin()
+        row = QHBoxLayout()
+        row.addLayout(_field(self.tr("Color ramp"), self.ramp_button, self), 2)
+        row.addLayout(_field(self.tr("Minimum value"), self.min_spin, self), 1)
+        row.addLayout(_field(self.tr("Maximum value"), self.max_spin, self), 1)
+        layout.addLayout(row)
+
+    def _spin(self) -> QgsDoubleSpinBox:
+        spin = QgsDoubleSpinBox(self)
+        spin.setRange(-RANGE_LIMIT, RANGE_LIMIT)
+        spin.setDecimals(4)
+        spin.setSingleStep(0.1)
+        return spin
+
+    def open_formula_editor(self) -> None:
+        dialog = FormulaDialog(self.formula_edit.text(), self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.formula_edit.setText(dialog.formula())
+
+    def fill_form(self, recipe: Recipe) -> None:
+        self.name_edit.setText(recipe.name)
+        if recipe.is_index:
+            self.formula_edit.setText(recipe.formula)
+            self.ramp_button.setColorRamp(color_ramp(recipe.ramp))
+            self.min_spin.setValue(recipe.minimum)
+            self.max_spin.setValue(recipe.maximum)
+        else:
+            for combo, band in zip(self.band_combos, recipe.bands, strict=False):
+                combo.setCurrentText(band)
+
+    def clear_form(self) -> None:
+        self.editing_key = ""
+        template = (
+            Recipe("", self.kind, "", bands=("nir", "red", "green"))
+            if self.kind == recipes.RGB
+            else Recipe("", self.kind, "")
+        )
+        self.fill_form(template)
+        self.name_edit.clear()
+        self.submit_button.setText(self.tr("Add"))
+        self.cancel_button.setVisible(False)
+        self.message.clear()
+
+    def form_recipe(self) -> Recipe:
+        row = self._row_of(self.editing_key)
+        base = (
+            self.recipe_at(row)
+            if row >= 0
+            else Recipe(recipes.new_key(), self.kind, "")
+        )
+        name = self.name_edit.text().strip()
+        if self.kind != recipes.INDEX:
+            bands = tuple(c.currentText().strip() for c in self.band_combos)
+            return replace(base, name=name, bands=bands)
+        ramp = self.ramp_button.colorRamp()
+        return replace(
+            base,
+            name=name,
+            formula=" ".join(self.formula_edit.text().split()),
+            minimum=self.min_spin.value(),
+            maximum=self.max_spin.value(),
+            ramp=ramp_spec(ramp) if ramp is not None else dict(base.ramp),
+        )
+
+    def form_error(self, recipe: Recipe) -> str:
+        if not recipe.name:
+            return self.tr("Enter the name.")
+        if not recipe.is_index:
+            if not all(IDENTIFIER.fullmatch(b) for b in recipe.bands):
+                return self.tr("Enter the three bands (letters, digits and _).")
+            return ""
+        error = check_formula(recipe.formula)
+        if error:
+            return error
+        if recipe.minimum >= recipe.maximum:
+            return self.tr("The minimum must be less than the maximum.")
+        return ""
+
+    def submit(self) -> bool:
+        recipe = self.form_recipe()
+        error = self.form_error(recipe)
+        if error:
+            self.message.setText(error)
+            return False
+        row = self._row_of(self.editing_key)
+        if row >= 0:
+            self._set(row, recipe)
+        else:
+            item = QListWidgetItem()
+            item.setData(RECIPE_ROLE, recipe)
+            self.list.addItem(item)
+            row = self.list.count() - 1
+            self._update_header()
+        self.list.setCurrentRow(row)
+        self.clear_form()
+        return True
 
     # list contents
 
@@ -313,6 +379,13 @@ class RecipeList(TranslatableMixin, QWidget):
     def _update_header(self) -> None:
         self.header.setText(
             f'<b style="color:{HEADER_COLOR}">{self.title} ({self.list.count()})</b>'
+        )
+
+    def _row_of(self, key: str) -> int:
+        if not key:
+            return -1
+        return next(
+            (r for r in range(self.list.count()) if self.recipe_at(r).key == key), -1
         )
 
     def recipe_at(self, row: int) -> Recipe:
@@ -336,38 +409,21 @@ class RecipeList(TranslatableMixin, QWidget):
         elif action in (UP, DOWN):
             self.move(row, -1 if action == UP else 1)
         elif action == EDIT:
-            edited = self._edit(recipe)
-            if edited is not None:
-                self._set(row, edited)
+            self.fill_form(recipe)
+            self.editing_key = recipe.key
+            self.submit_button.setText(self.tr("Update"))
+            self.cancel_button.setVisible(True)
+            self.message.clear()
+            self.name_edit.setFocus()
         elif action == LAST:
             if not recipe.builtin:
+                if recipe.key == self.editing_key:
+                    self.clear_form()
                 self.list.takeItem(row)
                 self._update_header()
             elif recipes.is_modified(recipe):
                 default = recipes.builtin(self.kind, recipe.key)
                 self._set(row, replace(default, visible=recipe.visible))
-
-    def _edit(self, recipe: Recipe) -> Recipe | None:
-        dialog_class = IndexDialog if recipe.is_index else CompositionDialog
-        dialog = dialog_class(recipe, self)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
-            return None
-        return dialog.result_recipe()
-
-    def add(self) -> None:
-        template = Recipe(
-            recipes.new_key(),
-            self.kind,
-            "",
-            bands=("nir", "red", "green") if self.kind == recipes.RGB else (),
-        )
-        recipe = self._edit(template)
-        if recipe is not None:
-            item = QListWidgetItem()
-            item.setData(RECIPE_ROLE, recipe)
-            self.list.addItem(item)
-            self.list.setCurrentRow(self.list.count() - 1)
-            self._update_header()
 
     def move(self, row: int, step: int) -> None:
         target = row + step
@@ -378,6 +434,7 @@ class RecipeList(TranslatableMixin, QWidget):
         self.list.setCurrentRow(target)
 
     def restore_all(self) -> None:
+        self.clear_form()
         self.set_recipes(recipes.builtin_recipes(self.kind))
 
     def save(self) -> None:

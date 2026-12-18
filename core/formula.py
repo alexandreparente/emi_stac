@@ -51,6 +51,39 @@ def check_formula(formula: str) -> str:
     return ""
 
 
+IF_CALL = re.compile(r"\bif\s*\(", re.IGNORECASE)
+
+
+def _split_arguments(text: str) -> list[str]:
+    parts, depth, start = [], 0, 0
+    for i, char in enumerate(text):
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+        elif char == "," and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+    parts.append(text[start:])
+    return parts
+
+
+def _replace_if(text: str) -> str:
+    """if(a, b, c), as the raster calculator writes it, becomes (a ? b : c)."""
+    match = IF_CALL.search(text)
+    if match is None:
+        return text
+    depth, end = 1, match.end()
+    while end < len(text) and depth:
+        depth += {"(": 1, ")": -1}.get(text[end], 0)
+        end += 1
+    arguments = _split_arguments(text[match.end() : end - 1])
+    if depth or len(arguments) != 3:  # noqa: PLR2004
+        return text
+    a, b, c = (_replace_if(part.strip()) for part in arguments)
+    return f"{text[: match.start()]}(({a}) ? ({b}) : ({c})){_replace_if(text[end:])}"
+
+
 def muparser_expression(formula: str) -> str:
     """The formula for the GDAL expression pixel function (muparser)."""
 
@@ -58,5 +91,5 @@ def muparser_expression(formula: str) -> str:
         name = match.group(0)
         return {"and": "&&", "or": "||"}.get(name.lower(), name)
 
-    text = IDENTIFIER.sub(word, formula.strip())
+    text = IDENTIFIER.sub(word, _replace_if(formula.strip()))
     return re.sub(r"(?<![<>!=])=(?!=)", "==", text)

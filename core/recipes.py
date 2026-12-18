@@ -38,6 +38,7 @@ FUNCTIONS = (
     "atan",
     "min",
     "max",
+    "if",
 )
 KEYWORDS = ("and", "or")
 # Display names of the common band names, used in tooltips.

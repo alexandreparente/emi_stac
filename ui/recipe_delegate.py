@@ -142,7 +142,7 @@ class RecipeDelegate(TranslatableMixin, QStyledItemDelegate):
         name = recipe.name
         if recipes.is_modified(recipe):
             name += " " + self.tr("(edited)")
-        name_width = min(metrics.horizontalAdvance(name), text_rect.width())
+        name_width = min(metrics.horizontalAdvance(name) + 2, text_rect.width())
         flags = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         painter.setPen(text_color)
         painter.drawText(
