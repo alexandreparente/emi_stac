@@ -113,3 +113,28 @@ def test_gdal_retries_scoped_to_host():
         assert option == "5"
     finally:
         clear_gdal_credentials()
+
+
+def test_settings_restore_one_provider():
+
+    from emi_stac.ui.provider_list import EXISTS_ROLE
+    from emi_stac.ui.settings_dialog import SettingsDialog
+
+    _remove_defaults()
+    _add("Earth Search", url="https://earth-search.aws.element84.com/v1")
+    try:
+        dialog = SettingsDialog()
+        providers = dialog.providers
+        exists = [
+            providers.list.item(r).data(EXISTS_ROLE)
+            for r in range(providers.list.count())
+        ]
+        assert exists == [False, True, False, False]
+        providers.restore(0)  # Copernicus Data Space only
+        assert "Copernicus Data Space" in connection_names()
+        assert "INPE Data Cube" not in connection_names()
+        assert providers.list.item(0).data(EXISTS_ROLE)
+        assert dialog.providers_restored
+        dialog.deleteLater()
+    finally:
+        _remove_defaults()

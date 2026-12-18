@@ -10,7 +10,6 @@ from qgis.PyQt.QtWidgets import (
     QFormLayout,
     QLabel,
     QMessageBox,
-    QPushButton,
     QSpinBox,
     QTabWidget,
     QVBoxLayout,
@@ -18,7 +17,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from emi_stac.core import recipes
-from emi_stac.core.default_providers import DEFAULT_PROVIDERS, add_missing_providers
+from emi_stac.ui.provider_list import ProviderList
 from emi_stac.ui.recipe_settings import RecipeList
 from emi_stac.utils import settings
 from emi_stac.utils.i18n import TranslatableMixin
@@ -70,14 +69,10 @@ class SettingsDialog(TranslatableMixin, QDialog):
         )
         form.addRow(self.tr("Images per page"), self.page_size_spin)
 
-        form = self._section(layout, self.tr("Connections"))
-
-        self.providers_button = QPushButton(self.tr("Restore default providers"), self)
-        self.providers_button.setToolTip(
-            "\n".join(name for name, _url in DEFAULT_PROVIDERS)
-        )
-        self.providers_button.clicked.connect(self.restore_providers)
-        form.addRow(self.providers_button)
+        self._section_title(layout, self.tr("Connections"))
+        self.providers = ProviderList(self)
+        self.providers.restored.connect(self._on_provider_restored)
+        layout.addWidget(self.providers)
 
         layout.addStretch(1)
         self.compositions = RecipeList(recipes.RGB, self.tabs)
@@ -107,12 +102,15 @@ class SettingsDialog(TranslatableMixin, QDialog):
         self.selected_button.setColor(settings.selected_color())
         self.page_size_spin.setValue(settings.page_size())
 
-    def _section(self, layout: QVBoxLayout, title: str) -> QFormLayout:
-        """Bold section title over a form, with no frame around it."""
+    def _section_title(self, layout: QVBoxLayout, title: str) -> None:
         label = QLabel(f"<b>{title}</b>", self)
         if layout.count():
             layout.addSpacing(8)
         layout.addWidget(label)
+
+    def _section(self, layout: QVBoxLayout, title: str) -> QFormLayout:
+        """Bold section title over a form, with no frame around it."""
+        self._section_title(layout, title)
         form = QFormLayout()
         form.setContentsMargins(12, 0, 0, 0)
         layout.addLayout(form)
@@ -125,16 +123,8 @@ class SettingsDialog(TranslatableMixin, QDialog):
         button.setAllowOpacity(False)
         return button
 
-    def restore_providers(self) -> None:
-        """Add the missing default connections; existing ones are kept."""
-        added = add_missing_providers()
-        self.providers_restored = bool(added)
-        text = (
-            self.tr("Connections added: {names}.").format(names=", ".join(added))
-            if added
-            else self.tr("All default providers are already configured.")
-        )
-        QMessageBox.information(self, self.tr("Default providers"), text)
+    def _on_provider_restored(self, _name: str) -> None:
+        self.providers_restored = True
 
     def restore_defaults(self) -> None:
         """Defaults of the open tab only."""

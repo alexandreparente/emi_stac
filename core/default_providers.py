@@ -23,22 +23,33 @@ def normalized_url(url: str) -> str:
     return f"{qurl.scheme().lower()}://{qurl.host().lower()}{path}"
 
 
+def provider_exists(name: str, url: str) -> bool:
+    """A connection with this name or URL is already configured."""
+    names = set(QgsStacConnection.connectionList())
+    if name in names:
+        return True
+    target = normalized_url(url)
+    return any(
+        normalized_url(QgsStacConnection.connection(n).url) == target for n in names
+    )
+
+
+def add_provider(name: str, url: str) -> bool:
+    """Add one provider unless it exists; existing connections never change."""
+    if provider_exists(name, url):
+        return False
+    data = QgsStacConnection.Data()
+    data.url = url
+    QgsStacConnection.addConnection(name, data)
+    return True
+
+
 def add_missing_providers() -> list[str]:
     """Add the providers with no connection of the same name or URL.
 
-    Existing connections are never changed. Returns the names added.
+    Returns the names added.
     """
-    names = set(QgsStacConnection.connectionList())
-    urls = {normalized_url(QgsStacConnection.connection(n).url) for n in names}
-    added = []
-    for name, url in DEFAULT_PROVIDERS:
-        if name in names or normalized_url(url) in urls:
-            continue
-        data = QgsStacConnection.Data()
-        data.url = url
-        QgsStacConnection.addConnection(name, data)
-        added.append(name)
-    return added
+    return [name for name, url in DEFAULT_PROVIDERS if add_provider(name, url)]
 
 
 def register_providers_once() -> list[str]:
