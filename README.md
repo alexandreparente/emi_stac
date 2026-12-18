@@ -12,6 +12,15 @@ using the STAC connections already configured in QGIS. Works with QGIS 3.44
 ### Image Download
 ![Image download screen](site/screenshot/download.png)
 
+### Settings: General
+![General settings](site/screenshot/settings_general.png)
+
+### Settings: Compositions
+![Composition settings](site/screenshot/settings_compositions.png)
+
+### Settings: Indices
+![Index settings](site/screenshot/settings_indices.png)
+
 ## Installation
 
 1. Download the plugin ZIP file from the
