@@ -512,7 +512,9 @@ select = [
     "YTT303",
 ]
 # Qt/QGIS API names are camelCase (initGui, closeEvent, pyqtSignal attributes).
-ignore = ["N802", "N815"]
+# N999: the checkout folder name (e.g. EmiStac) is not the package name; the
+# plugin is installed as emi_stac.
+ignore = ["N802", "N815", "N999"]
 
 [tool.ruff.lint.per-file-ignores]
 "helper.py" = ["T201", "S603", "S607"]
