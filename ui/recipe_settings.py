@@ -84,7 +84,7 @@ CALCULATOR_FUNCTIONS = (
     "ln",
 )
 RANGE_LIMIT = 1e6
-VISIBLE_ROWS = 4
+VISIBLE_ROWS = {recipes.RGB: 7, recipes.INDEX: 6}
 HEADER_COLOR = "#1f5fbf"  # same blue as the plugin icons
 
 
@@ -227,8 +227,9 @@ class RecipeList(TranslatableMixin, QWidget):
         frame_layout.setSpacing(0)
         frame_layout.addWidget(self.header)
         frame_layout.addWidget(self.list)
-        # four rows show; the rest scroll
-        self.list.setFixedHeight(VISIBLE_ROWS * ROW_HEIGHT + 2 * self.list.frameWidth())
+        # measured so each tab is as tall as the General tab; the rest scrolls
+        rows = VISIBLE_ROWS[kind]
+        self.list.setFixedHeight(rows * ROW_HEIGHT + 2 * self.list.frameWidth())
         layout.addWidget(frame)
         layout.addStretch(1)
         self.set_recipes(recipes.load(kind))
