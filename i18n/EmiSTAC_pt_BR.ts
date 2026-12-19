@@ -215,7 +215,7 @@
         <translation>EmiSTAC: baixando {name}</translation>
     </message>
     <message>
-        <location filename="../tasks/layer_task.py" line="31" />
+        <location filename="../tasks/layer_task.py" line="34" />
         <source>EmiSTAC: opening {name}</source>
         <translation>EmiSTAC: abrindo {name}</translation>
     </message>
@@ -292,142 +292,172 @@
 </context><context>
     <name>EmiStacDock</name>
     <message>
-        <location filename="../ui/dock_widget.py" line="141" />
+        <location filename="../ui/dock_widget.py" line="144" />
         <source>Load more images</source>
         <translation>Carregar mais imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="162" />
+        <location filename="../ui/dock_widget.py" line="165" />
         <source>New connection (opens the STAC page of the Data Source Manager)</source>
         <translation>Nova conexão (abre a página STAC do Gerenciador de Fontes de Dados)</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="165" />
+        <location filename="../ui/dock_widget.py" line="168" />
         <source>Footprints on map</source>
         <translation>Footprints no mapa</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="170" />
+        <location filename="../ui/dock_widget.py" line="173" />
         <source>Settings…</source>
         <translation>Configurações…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="250" />
+        <location filename="../ui/dock_widget.py" line="253" />
         <source>No STAC connection in QGIS. Use + to create one.</source>
         <translation>Nenhuma conexão STAC no QGIS. Use + para criar uma.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="264" />
+        <location filename="../ui/dock_widget.py" line="267" />
         <source>Reading catalog…</source>
         <translation>Lendo o catálogo…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="273" />
+        <location filename="../ui/dock_widget.py" line="276" />
         <source>STAC API: {api} · search GET: {get} · POST: {post} · CQL2: {cql2}</source>
         <translation>API STAC: {api} · busca GET: {get} · POST: {post} · CQL2: {cql2}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="284" />
+        <location filename="../ui/dock_widget.py" line="287" />
         <source>Static catalog: no server-side search. Items of the chosen collection are listed and filtered locally.</source>
         <translation>Catálogo estático: sem busca no servidor. Os itens da coleção escolhida são listados e filtrados localmente.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="316" />
+        <location filename="../ui/dock_widget.py" line="319" />
         <source>This catalog cannot be searched.</source>
         <translation>Não é possível buscar neste catálogo.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="320" />
+        <location filename="../ui/dock_widget.py" line="323" />
         <source>Searching…</source>
         <translation>Buscando…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="323" />
+        <location filename="../ui/dock_widget.py" line="326" />
         <source>The catalog does not filter by cloud cover; the filter is applied locally and pages may have fewer items.</source>
         <translation>O catálogo não filtra por cobertura de nuvens; o filtro é aplicado localmente e as páginas podem ter menos itens.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="359" />
+        <location filename="../ui/dock_widget.py" line="362" />
         <source>{shown} of {total} images</source>
         <translation>{shown} de {total} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="363" />
+        <location filename="../ui/dock_widget.py" line="366" />
         <source>{shown} images</source>
         <translation>{shown} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="431" />
+        <location filename="../ui/dock_widget.py" line="434" />
         <source>Download folder</source>
         <translation>Pasta de download</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="457" />
+        <location filename="../ui/dock_widget.py" line="460" />
         <source>Nothing to download.</source>
         <translation>Nada para baixar.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="469" />
+        <location filename="../ui/dock_widget.py" line="472" />
         <source>Overwrite files</source>
         <translation>Sobrescrever arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="470" />
+        <location filename="../ui/dock_widget.py" line="473" />
         <source>{n} file(s) already exist. Overwrite them?</source>
         <translation>{n} arquivo(s) já existe(m). Sobrescrever?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="494" />
+        <location filename="../ui/dock_widget.py" line="497" />
         <source>{n} download(s) started.</source>
         <translation>{n} download(s) iniciado(s).</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="504" />
+        <location filename="../ui/dock_widget.py" line="507" />
         <source>Download failed: {name}: {error}</source>
         <translation>Falha no download: {name}: {error}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="518" />
+        <location filename="../ui/dock_widget.py" line="521" />
         <source>Downloaded {name}</source>
         <translation>{name} baixado</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="520" />
+        <location filename="../ui/dock_widget.py" line="523" />
         <source>Open folder</source>
         <translation>Abrir pasta</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="538" />
+        <location filename="../ui/dock_widget.py" line="541" />
         <source>Cannot be added to the map (download only): {keys}</source>
         <translation>Não pode ser adicionado ao mapa (apenas download): {keys}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="553" />
+        <location filename="../ui/dock_widget.py" line="556" />
         <source>Download first?</source>
         <translation>Baixar antes?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="554" />
+        <location filename="../ui/dock_widget.py" line="557" />
         <source>{key} is not optimized for remote access. Download it before adding it to the map?</source>
         <translation>{key} não é otimizado para acesso remoto. Baixar antes de adicionar ao mapa?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="583" />
+        <location filename="../ui/dock_widget.py" line="600" />
         <source>Could not open {key}.</source>
         <translation>Não foi possível abrir {key}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="603" />
+        <location filename="../ui/dock_widget.py" line="611" />
+        <source>{key} has {width} × {height} pixels and no overviews. Over the network, each view reads the image at full resolution and can take several minutes.</source>
+        <translation>{key} tem {width} × {height} pixels e não tem overviews. Pela rede, cada visualização lê a imagem em resolução total e pode levar vários minutos.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="621" />
+        <source>Download it before adding it to the map ({size})?</source>
+        <translation>Baixar antes de adicionar ao mapa ({size})?</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="627" />
+        <source>Download it before adding it to the map?</source>
+        <translation>Baixar antes de adicionar ao mapa?</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="636" />
+        <source>Image without overviews</source>
+        <translation>Imagem sem overviews</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="639" />
+        <source>Download</source>
+        <translation>Baixar</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="641" />
+        <source>Open anyway</source>
+        <translation>Abrir assim mesmo</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="661" />
         <source>{name}: bands not found in this image.</source>
         <translation>{name}: bandas não encontradas nesta imagem.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="629" />
+        <location filename="../ui/dock_widget.py" line="687" />
         <source>Preparing {name}…</source>
         <translation>Preparando {name}…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="641" />
+        <location filename="../ui/dock_widget.py" line="699" />
         <source>Could not open {name}.</source>
         <translation>Não foi possível abrir {name}.</translation>
     </message>

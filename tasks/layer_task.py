@@ -10,6 +10,7 @@ from emi_stac.core.layers import (
     create_layer,
     hide_black_borders,
     layer_source,
+    slow_remote_raster,
 )
 from emi_stac.models.asset import Asset
 from emi_stac.tasks.base_task import BaseTask
@@ -26,6 +27,8 @@ class LayerTask(BaseTask):
         asset: Asset,
         auth: ConnectionAuth,
         local_path: str | None = None,
+        *,
+        check_overviews: bool = False,
     ) -> None:
         super().__init__(
             QCoreApplication.translate("EmiSTAC", "EmiSTAC: opening {name}").format(
@@ -38,6 +41,10 @@ class LayerTask(BaseTask):
         self.local_path = local_path
         self.layer: QgsMapLayer | None = None
         self.limits: list[tuple[float, float]] | None = None
+        self.check_overviews = check_overviews
+        # (width, height, bytes) when the remote raster has no overviews;
+        # the layer is then left to the user's choice.
+        self.slow: tuple[int, int, int] | None = None
 
     def execute(self) -> None:
         # GDAL only here; the layer is created in finished(), main thread.
@@ -47,11 +54,15 @@ class LayerTask(BaseTask):
                 ("http://", "https://")
             ):
                 register_gdal_credentials(self.asset.href, self.auth)
+                if self.check_overviews:
+                    self.slow = slow_remote_raster(source.uri)
+                    if self.slow is not None:
+                        return
             # Reads the headers too, so the layer then opens quickly.
             self.limits = band_limits(source.uri)
 
     def on_finished(self, result: bool) -> None:  # noqa: FBT001
-        if result:
+        if result and self.slow is None:
             self.layer = create_layer(
                 self.asset, self.name, self.auth, self.local_path, self.limits
             )

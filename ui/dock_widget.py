@@ -8,7 +8,7 @@ from pathlib import Path
 
 from qgis.core import Qgis, QgsApplication
 from qgis.gui import QgsDockWidget, QgsMessageBar
-from qgis.PyQt.QtCore import QSize, QUrl, pyqtSignal
+from qgis.PyQt.QtCore import QLocale, QSize, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (
     QApplication,
@@ -56,6 +56,7 @@ from emi_stac.ui.result_delegate import THUMB_SIZE
 from emi_stac.ui.results_model import ResultsModel
 from emi_stac.ui.results_view import ResultsView
 from emi_stac.ui.search_panel import SearchPanel
+from emi_stac.ui.widgets.notice_panel import NoticePanel
 from emi_stac.utils import settings
 from emi_stac.utils.authentication import ConnectionAuth, register_gdal_credentials
 from emi_stac.utils.i18n import TranslatableMixin
@@ -125,6 +126,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         layout.addWidget(self.message_bar)
         self.stack = QStackedWidget(frame)
         layout.addWidget(self.stack, 1)
+        self.notice = NoticePanel(frame)
+        layout.addWidget(self.notice)
 
         page = QWidget(self.stack)
         page_layout = QVBoxLayout(page)
@@ -568,14 +571,28 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self._add_asset(item, asset)
 
     def _add_asset(
-        self, item: Item, asset: Asset, local_path: str | None = None
+        self,
+        item: Item,
+        asset: Asset,
+        local_path: str | None = None,
+        *,
+        check_overviews: bool = True,
     ) -> None:
-        task = LayerTask(f"{item.id} {asset.key}", asset, self._auth(), local_path)
-        task.done.connect(self._on_layer_done)
+        task = LayerTask(
+            f"{item.id} {asset.key}",
+            asset,
+            self._auth(),
+            local_path,
+            check_overviews=check_overviews and local_path is None,
+        )
+        task.done.connect(lambda t, item=item: self._on_layer_done(t, item))
         self.registry.start(task)
 
-    def _on_layer_done(self, task: LayerTask) -> None:
+    def _on_layer_done(self, task: LayerTask, item: Item | None = None) -> None:
         if task.was_canceled:
+            return
+        if task.slow is not None and item is not None:
+            self._ask_slow_raster(item, task.asset, task.slow)
             return
         if task.layer is None:
             self.message(
@@ -585,6 +602,47 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             )
             return
         add_layer(task.layer)
+
+    def _ask_slow_raster(
+        self, item: Item, asset: Asset, slow: tuple[int, int, int]
+    ) -> None:
+        width, height, size = slow
+        locale = QLocale()
+        text = self.tr(
+            "{key} has {width} × {height} pixels and no overviews. Over the "  # noqa: RUF001
+            "network, each view reads the image at full resolution and can "
+            "take several minutes."
+        ).format(
+            key=asset.key,
+            width=locale.toString(width),
+            height=locale.toString(height),
+        )
+        question = (
+            self.tr("Download it before adding it to the map ({size})?").format(
+                size=locale.formattedDataSize(
+                    size, 1, QLocale.DataSizeFormat.DataSizeSIFormat
+                )
+            )
+            if size
+            else self.tr("Download it before adding it to the map?")
+        )
+
+        def download() -> None:
+            for key in self.download_selection(item, [asset], to_cache=True):
+                self._pending_load[key] = (item, asset)
+
+        # Stays until a choice; closing it cancels.
+        self.notice.show_notice(
+            self.tr("Image without overviews"),
+            f"{text}\n\n{question}",
+            [
+                (self.tr("Download"), download),
+                (
+                    self.tr("Open anyway"),
+                    lambda: self._add_asset(item, asset, check_overviews=False),
+                ),
+            ],
+        )
 
     def add_product(self, item: Item, product: Recipe) -> None:
         natural = recipes.builtin(recipes.RGB, "natural_color")

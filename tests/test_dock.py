@@ -219,6 +219,69 @@ def test_eye_is_grey_without_image_or_rgb_bands():
     assert delegate.enabled(pan, ACTION_VIEW)
 
 
+def test_slow_remote_raster(tmp_path):
+
+    from emi_stac.core.layers import slow_remote_raster
+
+    def striped(name, width, *, overviews=False):
+        path = str(tmp_path / name)
+        ds = gdal.GetDriverByName("GTiff").Create(
+            path, width, 100, 3, gdal.GDT_Byte, ["BLOCKYSIZE=1"]
+        )
+        if overviews:
+            ds.BuildOverviews("NEAREST", [2])
+        ds = None
+        return path
+
+    big = striped("big.tif", 3000)
+    width, height, size = slow_remote_raster(big)
+    assert (width, height) == (3000, 100)
+    assert size > 0
+    assert slow_remote_raster(striped("small.tif", 2048)) is None
+    assert slow_remote_raster(striped("ovr.tif", 3000, overviews=True)) is None
+
+
+@pytest.mark.parametrize("choice", ["Open anyway", "Download", "Cancel"])
+def test_slow_raster_asks_before_opening(dock, monkeypatch, choice):
+
+    from qgis.PyQt.QtWidgets import QPushButton
+
+    from emi_stac.models.asset import Asset
+    from emi_stac.tasks import layer_task
+    from emi_stac.tasks.layer_task import LayerTask
+    from emi_stac.utils.authentication import ConnectionAuth
+
+    slow = (43192, 25595, 4_422_304_983)
+    monkeypatch.setattr(layer_task, "slow_remote_raster", lambda _path: slow)
+    asset = Asset(
+        key="visual",
+        href="https://data.example.org/mosaic.tif",
+        media_type="image/tiff; application=geotiff",
+    )
+    item = Item.from_dict({"id": "mosaic", "collection": "c", "assets": {}})
+    task = LayerTask("mosaic visual", asset, ConnectionAuth(), check_overviews=True)
+    task.finished(task.run())
+    assert task.slow == slow
+    assert task.layer is None
+
+    opened, downloads = [], []
+    monkeypatch.setattr(dock, "_add_asset", lambda *_a, **k: opened.append(k))
+    monkeypatch.setattr(
+        dock, "download_selection", lambda *_a, **k: downloads.append(k) or []
+    )
+    dock._on_layer_done(task, item)  # noqa: SLF001
+    notice = dock.notice
+    assert not notice.isHidden()
+    assert "no overviews" in notice.text.text()
+    if choice == "Cancel":
+        notice.close_button.click()
+    else:
+        next(b for b in notice.findChildren(QPushButton) if b.text() == choice).click()
+    assert notice.isHidden()
+    assert opened == ([{"check_overviews": False}] if choice == "Open anyway" else [])
+    assert downloads == ([{"to_cache": True}] if choice == "Download" else [])
+
+
 def test_task_layers_are_created_in_main_thread(dock, tmp_path, monkeypatch):
 
     # A QGIS layer or CRS built in a worker thread breaks the transforms.

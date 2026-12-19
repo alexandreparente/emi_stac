@@ -231,6 +231,23 @@ def hide_black_borders(layer: QgsMapLayer) -> bool:
     return True
 
 
+SLOW_SIDE = 2048
+
+
+def slow_remote_raster(path: str) -> tuple[int, int, int] | None:
+    """(width, height, bytes) of a raster with no overviews and over
+    SLOW_SIDE pixels: each view reads it at full resolution. None otherwise.
+    """
+    dataset = gdal.Open(path)
+    if dataset is None or dataset.RasterCount == 0:
+        return None
+    width, height = dataset.RasterXSize, dataset.RasterYSize
+    if dataset.GetRasterBand(1).GetOverviewCount() or max(width, height) <= SLOW_SIDE:
+        return None
+    stat = gdal.VSIStatL(path)
+    return width, height, stat.size if stat is not None else 0
+
+
 def _without_fill(values: np.ndarray) -> np.ndarray:
     """Drops the 0 that fills scene borders when it would pull the cut down.
 
