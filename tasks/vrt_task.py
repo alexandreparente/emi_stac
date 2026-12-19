@@ -6,7 +6,7 @@ from qgis.core import QgsRasterLayer
 from qgis.PyQt.QtCore import QCoreApplication
 
 from emi_stac.core.composites import build_index_vrt
-from emi_stac.core.layers import reopen, stretch_rgb, style_index
+from emi_stac.core.layers import rgb_limits, stretch_rgb, style_index
 from emi_stac.core.recipes import Recipe, color_ramp
 from emi_stac.core.rgb_composer import build_vrt
 from emi_stac.tasks.base_task import BaseTask
@@ -15,8 +15,8 @@ from emi_stac.tasks.base_task import BaseTask
 class VrtTask(BaseTask):
     """Writes a composition or index VRT and prepares its layer.
 
-    Opening the layer and computing its stretch read the remote bands, so
-    both run here instead of blocking the QGIS interface.
+    The bands and the stretch are read here with GDAL; the layer is created
+    in the main thread.
     """
 
     def __init__(
@@ -39,6 +39,7 @@ class VrtTask(BaseTask):
         self.recipe = recipe
         self.scale_offsets = scale_offsets
         self.layer: QgsRasterLayer | None = None
+        self.limits: list[tuple[float, float]] = []
 
     def execute(self) -> str:
         recipe = self.recipe
@@ -53,20 +54,21 @@ class VrtTask(BaseTask):
             )
         else:
             path = build_vrt(self.paths, self.output)
-        layer = QgsRasterLayer(path, self.name, "gdal")
-        if layer.isValid():
-            if recipe.is_index:
-                style_index(
-                    layer, recipe.minimum, recipe.maximum, color_ramp(recipe.ramp)
-                )
-            else:
-                stretch_rgb(layer)
-            layer.moveToThread(QCoreApplication.instance().thread())
-            self.layer = layer
+        # GDAL only here; QGIS objects are created in finished().
+        if not recipe.is_index:
+            self.limits = rgb_limits(path)
         return path
 
     def finished(self, result: bool) -> None:  # noqa: FBT001
-        # The stretch computed above is kept; the layer is reopened here.
-        if self.layer is not None:
-            self.layer = reopen(self.layer)
+        if result and self.result:
+            layer = QgsRasterLayer(self.result, self.name, "gdal")
+            if layer.isValid():
+                recipe = self.recipe
+                if recipe.is_index:
+                    style_index(
+                        layer, recipe.minimum, recipe.maximum, color_ramp(recipe.ramp)
+                    )
+                else:
+                    stretch_rgb(layer, self.limits)
+                self.layer = layer
         super().finished(result)

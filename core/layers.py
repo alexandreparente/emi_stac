@@ -7,6 +7,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
+from osgeo import gdal
 from qgis.core import (
     Qgis,
     QgsColorRamp,
@@ -20,7 +22,6 @@ from qgis.core import (
     QgsProject,
     QgsRasterLayer,
     QgsRasterShader,
-    QgsRectangle,
     QgsSingleBandPseudoColorRenderer,
     QgsStyle,
     QgsVectorLayer,
@@ -41,6 +42,7 @@ from emi_stac.utils.geometry import (
 
 FOOTPRINT_LAYER_NAME = "EmiSTAC footprints"
 STRETCH_SAMPLE = 250000
+CUMULATIVE_CUT = (2, 98)
 BBOX_2D = 4
 BBOX_3D = 6
 RGB_BANDS = 3
@@ -114,37 +116,67 @@ def create_layer(
     return layer if layer.isValid() else None
 
 
-def reopen(layer: QgsMapLayer) -> QgsMapLayer | None:
-    """Opens again, in the current thread, a layer prepared by a task.
-
-    A layer built in a worker thread keeps a CRS tied to that thread; once the
-    thread ends, reprojection to the project CRS fails and the layer stops
-    drawing. GDAL keeps the headers cached, so reopening is quick.
-    """
-    copy = type(layer)(layer.source(), layer.name(), layer.providerType())
-    if not copy.isValid():
-        return None
-    if isinstance(layer, QgsRasterLayer) and layer.renderer() is not None:
-        copy.setRenderer(layer.renderer().clone())
-    return copy
-
-
 def add_layer(layer: QgsMapLayer) -> QgsMapLayer:
     return QgsProject.instance().addMapLayer(layer)
 
 
-def stretch_rgb(layer: QgsRasterLayer) -> None:
-    """Cumulative cut stretch, suited to UInt16 reflectance bands."""
-    if layer.bandCount() < RGB_BANDS:
+def warm_up(path: str) -> None:
+    """Reads the headers with GDAL so the layer then opens quickly.
+
+    Only GDAL runs in tasks: a QGIS layer or CRS built in a worker thread
+    breaks the QGIS coordinate transforms once that thread ends, and layers
+    stop drawing.
+    """
+    gdal.Open(path)
+
+
+def rgb_limits(path: str) -> list[tuple[float, float]]:
+    """2-98 % cumulative cut of each band, read from a small overview."""
+    dataset = gdal.Open(path)
+    if dataset is None or dataset.RasterCount < RGB_BANDS:
+        return []
+    side = int(STRETCH_SAMPLE**0.5)
+    scale = max(dataset.RasterXSize, dataset.RasterYSize) / side
+    width = max(1, round(dataset.RasterXSize / max(scale, 1)))
+    height = max(1, round(dataset.RasterYSize / max(scale, 1)))
+    limits = []
+    for index in range(1, RGB_BANDS + 1):
+        band = dataset.GetRasterBand(index)
+        values = band.ReadAsArray(buf_xsize=width, buf_ysize=height).astype(float)
+        nodata = band.GetNoDataValue()
+        valid = values[np.isfinite(values)]
+        if nodata is not None:
+            valid = valid[valid != nodata]
+        if valid.size == 0:
+            return []
+        low, high = np.percentile(valid, CUMULATIVE_CUT)
+        limits.append((float(low), float(high)))
+    return limits
+
+
+def stretch_rgb(layer: QgsRasterLayer, limits: list[tuple[float, float]]) -> None:
+    """Min/max stretch of the first three bands, suited to UInt16 reflectance."""
+    if layer.bandCount() < RGB_BANDS or len(limits) < RGB_BANDS:
         return
     renderer = QgsMultiBandColorRenderer(layer.dataProvider(), 1, 2, 3)
+    data_type = layer.dataProvider().dataType(1)
+    for setter, (low, high) in zip(
+        (
+            renderer.setRedContrastEnhancement,
+            renderer.setGreenContrastEnhancement,
+            renderer.setBlueContrastEnhancement,
+        ),
+        limits,
+        strict=False,
+    ):
+        enhancement = QgsContrastEnhancement(data_type)
+        enhancement.setContrastEnhancementAlgorithm(
+            QgsContrastEnhancement.ContrastEnhancementAlgorithm.StretchToMinimumMaximum
+        )
+        enhancement.setMinimumValue(low)
+        enhancement.setMaximumValue(high)
+        setter(enhancement)
     layer.setRenderer(renderer)
-    layer.setContrastEnhancement(
-        QgsContrastEnhancement.ContrastEnhancementAlgorithm.StretchToMinimumMaximum,
-        Qgis.RasterRangeLimit.CumulativeCut,
-        QgsRectangle(),
-        STRETCH_SAMPLE,
-    )
 
 
 def style_index(

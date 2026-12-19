@@ -2,17 +2,17 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-from qgis.core import QgsMapLayer
+from qgis.core import QgsMapLayer  # noqa: TC002
 from qgis.PyQt.QtCore import QCoreApplication
 
-from emi_stac.core.layers import create_layer, reopen
+from emi_stac.core.layers import create_layer, layer_source, warm_up
 from emi_stac.models.asset import Asset
 from emi_stac.tasks.base_task import BaseTask
-from emi_stac.utils.authentication import ConnectionAuth
+from emi_stac.utils.authentication import ConnectionAuth, register_gdal_credentials
 
 
 class LayerTask(BaseTask):
-    """Opens an asset layer away from the interface; remote headers can be slow."""
+    """Reads the remote headers away from the interface, then opens the layer."""
 
     def __init__(
         self,
@@ -32,15 +32,17 @@ class LayerTask(BaseTask):
         self.local_path = local_path
         self.layer: QgsMapLayer | None = None
 
-    def execute(self) -> QgsMapLayer | None:
-        # Reads the remote headers here; the layer is reopened in finished().
-        layer = create_layer(self.asset, self.name, self.auth, self.local_path)
-        if layer is not None:
-            layer.moveToThread(QCoreApplication.instance().thread())
-        self.layer = layer
-        return layer
+    def execute(self) -> None:
+        # GDAL only here; the layer is created in finished(), main thread.
+        source = layer_source(self.asset, self.local_path)
+        if source is not None and source.provider == "gdal":
+            if self.local_path is None and self.asset.href.startswith(
+                ("http://", "https://")
+            ):
+                register_gdal_credentials(self.asset.href, self.auth)
+            warm_up(source.uri)
 
     def finished(self, result: bool) -> None:  # noqa: FBT001
-        if self.layer is not None:
-            self.layer = reopen(self.layer)
+        if result:
+            self.layer = create_layer(self.asset, self.name, self.auth, self.local_path)
         super().finished(result)

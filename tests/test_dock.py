@@ -194,9 +194,10 @@ def test_eye_opens_a_single_band_image(dock, tmp_path):
     QgsProject.instance().clear()
 
 
-def test_task_layers_are_reopened_in_main_thread(dock, tmp_path, monkeypatch):
+def test_task_layers_are_created_in_main_thread(dock, tmp_path, monkeypatch):
 
-    # A CRS built in a worker thread breaks reprojection once the thread ends.
+    # A QGIS layer or CRS built in a worker thread breaks the transforms.
+    from qgis.core import QgsRasterLayer
     from qgis.PyQt.QtCore import QThread
 
     from emi_stac.core import layers as layers_module
@@ -204,14 +205,15 @@ def test_task_layers_are_reopened_in_main_thread(dock, tmp_path, monkeypatch):
 
     threads = []
 
-    def spy(layer):
+    def spy(*args):
         threads.append(QThread.currentThread())
-        return layers_module.reopen(layer)
+        return QgsRasterLayer(*args)
 
-    monkeypatch.setattr(layer_task, "reopen", spy)
-    monkeypatch.setattr(vrt_task, "reopen", spy)
+    monkeypatch.setattr(layers_module, "QgsRasterLayer", spy)
+    monkeypatch.setattr(vrt_task, "QgsRasterLayer", spy)
+    assert layer_task.create_layer is layers_module.create_layer
     QgsProject.instance().clear()
-    bands = {"red": 300, "nir": 900}
+    bands = {"red": 300, "green": 200, "blue": 100, "nir": 900}
     assets = {
         name: {
             "href": _write_band(tmp_path / f"{name}.tif", value),
@@ -220,17 +222,33 @@ def test_task_layers_are_reopened_in_main_thread(dock, tmp_path, monkeypatch):
         }
         for name, value in bands.items()
     }
-    item = Item.from_dict({"id": "reopen", "collection": "c", "assets": assets})
+    item = Item.from_dict({"id": "main", "collection": "c", "assets": assets})
     dock.vrt_dir = tmp_path / "vrt"
-    ndvi = next(p for p in available_products(item)[1] if p.key == "ndvi")
-    dock.add_product(item, ndvi)
+    compositions, indices = available_products(item)
+    dock.add_product(item, next(p for p in indices if p.key == "ndvi"))
+    dock.add_product(item, next(p for p in compositions if p.key == "false_color"))
     dock.load_asset(item, item.assets["nir"])
-    layers = list(_wait_for_layers(2).values())
-    assert len(layers) == 2
-    assert threads == [QgsApplication.instance().thread()] * 2
+    layers = list(_wait_for_layers(3).values())
+    assert len(layers) == 3
+    assert threads == [QgsApplication.instance().thread()] * 3
     index_layer = next(lyr for lyr in layers if "NDVI" in lyr.name())
     assert isinstance(index_layer.renderer(), QgsSingleBandPseudoColorRenderer)
     QgsProject.instance().clear()
+
+
+def test_rgb_limits_cut_two_percent(tmp_path):
+
+    from emi_stac.core.layers import rgb_limits
+
+    path = str(tmp_path / "rgb.tif")
+    ds = gdal.GetDriverByName("GTiff").Create(path, 100, 100, 3, gdal.GDT_UInt16)
+    values = np.arange(10000, dtype=np.uint16).reshape(100, 100)
+    for band in range(1, 4):
+        ds.GetRasterBand(band).WriteArray(values)
+    ds = None
+    (low, high), *_ = rgb_limits(path)
+    assert 150 < low < 250
+    assert 9750 < high < 9850
 
 
 def test_downloaded_asset_is_added_to_map(dock, tmp_path, monkeypatch):
