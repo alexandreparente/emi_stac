@@ -34,7 +34,7 @@
         <translation>Página inicial STAC inválida.</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="119" />
+        <location filename="../core/rgb_composer.py" line="132" />
         <location filename="../core/composites.py" line="101" />
         <source>Could not open {path}</source>
         <translation>Não foi possível abrir {path}</translation>
@@ -165,17 +165,17 @@
         <translation>Índice de Área Construída por Diferença Normalizada</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="103" />
+        <location filename="../core/rgb_composer.py" line="116" />
         <source>No visual asset and no red, green and blue bands were found (eo:common_name or the collection rules).</source>
         <translation>Nenhum asset visual nem bandas vermelha, verde e azul foram encontrados (eo:common_name ou regras da coleção).</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="128" />
+        <location filename="../core/rgb_composer.py" line="141" />
         <source>The red, green and blue bands use different CRSs.</source>
         <translation>As bandas vermelha, verde e azul usam SRCs diferentes.</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="143" />
+        <location filename="../core/rgb_composer.py" line="156" />
         <source>GDAL could not build the VRT.</source>
         <translation>O GDAL não conseguiu montar o VRT.</translation>
     </message>
@@ -215,7 +215,7 @@
         <translation>EmiSTAC: baixando {name}</translation>
     </message>
     <message>
-        <location filename="../tasks/layer_task.py" line="25" />
+        <location filename="../tasks/layer_task.py" line="31" />
         <source>EmiSTAC: opening {name}</source>
         <translation>EmiSTAC: abrindo {name}</translation>
     </message>
@@ -225,42 +225,42 @@
         <translation>EmiSTAC: buscando itens</translation>
     </message>
     <message>
-        <location filename="../tasks/vrt_task.py" line="32" />
+        <location filename="../tasks/vrt_task.py" line="39" />
         <source>EmiSTAC: preparing {name}</source>
         <translation>EmiSTAC: preparando {name}</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="162" />
+        <location filename="../ui/settings_dialog.py" line="175" />
         <source>Home page</source>
         <translation>Página inicial</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="166" />
+        <location filename="../ui/settings_dialog.py" line="179" />
         <source>Report a problem</source>
         <translation>Relatar um problema</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="171" />
+        <location filename="../ui/settings_dialog.py" line="184" />
         <source>Search, preview, download and load images from STAC catalogs.</source>
         <translation>Busque, visualize, baixe e carregue imagens de catálogos STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="174" />
+        <location filename="../ui/settings_dialog.py" line="187" />
         <source>Built on QGIS, GDAL and the STAC specification.</source>
         <translation>Construído com QGIS, GDAL e a especificação STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="180" />
+        <location filename="../ui/settings_dialog.py" line="193" />
         <source>Author</source>
         <translation>Autor</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="182" />
+        <location filename="../ui/settings_dialog.py" line="195" />
         <source>License</source>
         <translation>Licença</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="188" />
+        <location filename="../ui/settings_dialog.py" line="201" />
         <source>About EmiSTAC</source>
         <translation>Sobre o EmiSTAC</translation>
     </message>
@@ -417,17 +417,17 @@
         <translation>Não foi possível abrir {key}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="605" />
+        <location filename="../ui/dock_widget.py" line="610" />
         <source>{name}: bands not found in this image.</source>
         <translation>{name}: bandas não encontradas nesta imagem.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="631" />
+        <location filename="../ui/dock_widget.py" line="636" />
         <source>Preparing {name}…</source>
         <translation>Preparando {name}…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="643" />
+        <location filename="../ui/dock_widget.py" line="648" />
         <source>Could not open {name}.</source>
         <translation>Não foi possível abrir {name}.</translation>
     </message>
@@ -466,132 +466,132 @@
 </context><context>
     <name>ProductDetails</name>
     <message>
-        <location filename="../ui/product_details.py" line="153" />
+        <location filename="../ui/product_details.py" line="157" />
         <source>Back to the list</source>
         <translation>Voltar à lista</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="164" />
+        <location filename="../ui/product_details.py" line="168" />
         <source>More actions</source>
         <translation>Mais ações</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="170" />
+        <location filename="../ui/product_details.py" line="174" />
         <source>Zoom to footprint</source>
         <translation>Zoom no contorno</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="175" />
+        <location filename="../ui/product_details.py" line="179" />
         <source>Copy item URL</source>
         <translation>Copiar URL do item</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="178" />
+        <location filename="../ui/product_details.py" line="182" />
         <source>Show STAC JSON</source>
         <translation>Mostrar JSON STAC</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="195" />
+        <location filename="../ui/product_details.py" line="199" />
         <source>Images</source>
         <translation>Imagens</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="195" />
+        <location filename="../ui/product_details.py" line="199" />
         <source>Available from the provider</source>
         <translation>Disponíveis no provedor</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="198" />
+        <location filename="../ui/product_details.py" line="202" />
         <source>Compositions</source>
         <translation>Composições</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="198" />
+        <location filename="../ui/product_details.py" line="202" />
         <source>Built on the fly as VRT</source>
         <translation>Montadas na hora como VRT</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="201" />
+        <location filename="../ui/product_details.py" line="205" />
         <source>Indices</source>
         <translation>Índices</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="201" />
+        <location filename="../ui/product_details.py" line="205" />
         <source>Band formulas, built as VRT</source>
         <translation>Fórmulas de bandas, montadas como VRT</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="203" />
+        <location filename="../ui/product_details.py" line="207" />
         <source>Resources</source>
         <translation>Recursos</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="211" />
+        <location filename="../ui/product_details.py" line="215" />
         <source>Details</source>
         <translation>Detalhes</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="215" />
+        <location filename="../ui/product_details.py" line="219" />
         <source>Date</source>
         <translation>Data</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="216" />
+        <location filename="../ui/product_details.py" line="220" />
         <source>Clouds</source>
         <translation>Nuvens</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="217" />
+        <location filename="../ui/product_details.py" line="221" />
         <source>Collection</source>
         <translation>Coleção</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="218" />
+        <location filename="../ui/product_details.py" line="222" />
         <source>Satellite</source>
         <translation>Satélite</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="219" />
+        <location filename="../ui/product_details.py" line="223" />
         <source>Scene</source>
         <translation>Cena</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="234" />
+        <location filename="../ui/product_details.py" line="238" />
         <source>All properties</source>
         <translation>Todas as propriedades</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="238" />
+        <location filename="../ui/product_details.py" line="242" />
         <source>Key</source>
         <translation>Chave</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="238" />
+        <location filename="../ui/product_details.py" line="242" />
         <source>Value</source>
         <translation>Valor</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="271" />
+        <location filename="../ui/product_details.py" line="275" />
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="272" />
+        <location filename="../ui/product_details.py" line="276" />
         <source>Add to map</source>
         <translation>Adicionar ao mapa</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="367" />
+        <location filename="../ui/product_details.py" line="371" />
         <source>STAC extensions</source>
         <translation>Extensões STAC</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="374" />
+        <location filename="../ui/product_details.py" line="378" />
         <source>No preview available</source>
         <translation>Prévia indisponível</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="407" />
+        <location filename="../ui/product_details.py" line="411" />
         <source>{n} selected</source>
         <translation>{n} selecionadas</translation>
     </message>
@@ -854,75 +854,85 @@
 </context><context>
     <name>SettingsDialog</name>
     <message>
-        <location filename="../ui/settings_dialog.py" line="31" />
+        <location filename="../ui/settings_dialog.py" line="32" />
         <source>EmiSTAC settings</source>
         <translation>Configurações do EmiSTAC</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="40" />
+        <location filename="../ui/settings_dialog.py" line="41" />
         <source>Storage</source>
         <translation>Armazenamento</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="50" />
-        <location filename="../ui/settings_dialog.py" line="43" />
+        <location filename="../ui/settings_dialog.py" line="51" />
+        <location filename="../ui/settings_dialog.py" line="44" />
         <source>Cache folder</source>
         <translation>Pasta de cache</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="45" />
+        <location filename="../ui/settings_dialog.py" line="46" />
         <source>Images downloaded only to be shown on the map and the VRT files of compositions and indices are kept here.</source>
         <translation>Aqui ficam as imagens baixadas só para exibição no mapa e os arquivos VRT de composições e índices.</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="52" />
+        <location filename="../ui/settings_dialog.py" line="53" />
         <source>Map</source>
         <translation>Mapa</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="60" />
-        <location filename="../ui/settings_dialog.py" line="55" />
+        <location filename="../ui/settings_dialog.py" line="61" />
+        <location filename="../ui/settings_dialog.py" line="56" />
         <source>Footprint color</source>
         <translation>Cor dos footprints</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="61" />
-        <location filename="../ui/settings_dialog.py" line="58" />
+        <location filename="../ui/settings_dialog.py" line="62" />
+        <location filename="../ui/settings_dialog.py" line="59" />
         <source>Selected image color</source>
         <translation>Cor da imagem selecionada</translation>
     </message>
     <message>
         <location filename="../ui/settings_dialog.py" line="63" />
+        <source>Transparent black borders</source>
+        <translation>Bordas pretas transparentes</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="65" />
+        <source>Pixels that are 0 in the three bands of compositions and multiband images without nodata are drawn as transparent. Applies to layers added after the change.</source>
+        <translation>Pixels com valor 0 nas três bandas de composições e imagens multibanda sem nodata são exibidos como transparentes. Vale para as camadas adicionadas após a alteração.</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="73" />
         <source>Search</source>
         <translation>Busca</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="68" />
+        <location filename="../ui/settings_dialog.py" line="78" />
         <source>Number of images loaded in the list per page</source>
         <translation>Número de imagens carregadas na lista por página</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="70" />
+        <location filename="../ui/settings_dialog.py" line="80" />
         <source>Images per page</source>
         <translation>Imagens por página</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="72" />
+        <location filename="../ui/settings_dialog.py" line="82" />
         <source>Connections</source>
         <translation>Conexões</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="80" />
+        <location filename="../ui/settings_dialog.py" line="90" />
         <source>General</source>
         <translation>Geral</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="81" />
+        <location filename="../ui/settings_dialog.py" line="91" />
         <source>Compositions</source>
         <translation>Composições</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="82" />
+        <location filename="../ui/settings_dialog.py" line="92" />
         <source>Indices</source>
         <translation>Índices</translation>
     </message>
