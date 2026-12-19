@@ -37,7 +37,7 @@ from emi_stac.utils.icons import vendor_icon
 
 PROVIDER_ROLE = Qt.ItemDataRole.UserRole  # (name, url)
 EXISTS_ROLE = Qt.ItemDataRole.UserRole + 1
-HEADER_COLOR = "#1f5fbf"
+HEADER_COLOR = "#000000"
 
 
 class ProviderDelegate(TranslatableMixin, QStyledItemDelegate):

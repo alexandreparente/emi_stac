@@ -85,7 +85,7 @@ CALCULATOR_FUNCTIONS = (
 )
 RANGE_LIMIT = 1e6
 VISIBLE_ROWS = {recipes.RGB: 7, recipes.INDEX: 6}
-HEADER_COLOR = "#1f5fbf"  # same blue as the plugin icons
+HEADER_COLOR = "#000000"  # same black as the plugin icons
 
 
 def _band_combo(parent: QWidget, value: str = "") -> QComboBox:
