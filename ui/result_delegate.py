@@ -11,7 +11,7 @@ from qgis.PyQt.QtWidgets import QApplication, QStyle, QStyledItemDelegate
 from emi_stac.core.composites import can_view
 from emi_stac.models.item import Item
 from emi_stac.ui.results_model import ITEM_ROLE, STATE_NONE, THUMBNAIL_STATE_ROLE
-from emi_stac.utils.icons import icon, vendor_icon
+from emi_stac.utils.icons import icon
 
 THUMB_SIZE = 120
 MARGIN = 6
@@ -75,7 +75,7 @@ class ResultDelegate(QStyledItemDelegate):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.icons = {
-            ACTION_VIEW: vendor_icon("eye"),
+            ACTION_VIEW: icon("eye"),
             ACTION_DOWNLOAD: icon("download"),
         }
         self.cloud_icon = icon("cloud")

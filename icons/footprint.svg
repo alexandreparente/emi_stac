@@ -22,9 +22,9 @@
      inkscape:pageopacity="0.0"
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
-     inkscape:zoom="23.658614"
-     inkscape:cx="12.130888"
-     inkscape:cy="12.955112"
+     inkscape:zoom="16.729166"
+     inkscape:cx="20.323786"
+     inkscape:cy="13.718556"
      inkscape:window-width="1853"
      inkscape:window-height="1011"
      inkscape:window-x="0"
@@ -87,7 +87,7 @@
      fill-opacity="0.35"
      d="M 3.175,0.81962 5.940672,2.346818 3.175,3.881614 0.409328,2.346818 Z"
      id="path6"
-     style="stroke-width:0.10583333;stroke:#e57a36;stroke-opacity:1;stroke-dasharray:0.42333333, 0.10583333;stroke-dashoffset:0;paint-order:normal" />
+     style="stroke-width:0.10583333;stroke:#c4a000;stroke-opacity:1;stroke-dasharray:0.42333333, 0.10583333;stroke-dashoffset:0;paint-order:normal;fill:#d5bc4c;fill-opacity:0.80000001" />
   <path
      fill="none"
      stroke="#e57a36"
@@ -102,27 +102,32 @@
      stroke="#e57a36"
      stroke-width="12"
      id="g10"
-     transform="matrix(0.007598,0,0,0.007598,-0.715176,-0.304884)">
+     transform="matrix(0.007598,0,0,0.007598,-0.715176,-0.304884)"
+     style="fill:#d6bb4c;fill-opacity:0.80000001;stroke:#c4a000;stroke-opacity:1">
     <circle
        cx="512"
        cy="148"
        r="27"
-       id="circle7" />
+       id="circle7"
+       style="fill:#d6bb4c;fill-opacity:0.80000001;stroke:#c4a000;stroke-opacity:1" />
     <circle
        cx="876"
        cy="349"
        r="27"
-       id="circle8" />
+       id="circle8"
+       style="fill:#d6bb4c;fill-opacity:0.80000001;stroke:#c4a000;stroke-opacity:1" />
     <circle
        cx="512"
        cy="551"
        r="27"
-       id="circle9" />
+       id="circle9"
+       style="fill:#d6bb4c;fill-opacity:0.80000001;stroke:#c4a000;stroke-opacity:1" />
     <circle
        cx="148"
        cy="349"
        r="27"
-       id="circle10" />
+       id="circle10"
+       style="fill:#d6bb4c;fill-opacity:0.80000001;stroke:#c4a000;stroke-opacity:1" />
   </g>
   <metadata
      id="metadata11">

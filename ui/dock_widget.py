@@ -81,7 +81,7 @@ from emi_stac.utils.authentication import (
 )
 from emi_stac.utils.compat import QAction, QActionGroup
 from emi_stac.utils.i18n import TranslatableMixin
-from emi_stac.utils.icons import icon, plugin_icon, vendor_icon
+from emi_stac.utils.icons import icon, plugin_icon
 
 PAGE_SEARCH = 0
 PAGE_DETAILS = 1
@@ -200,9 +200,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
 
     def _mode_labels(self) -> dict[str, tuple[str, str]]:
         return {
-            SEARCH_LOCATION: ("location-dot", self.tr("Search by location")),
-            SEARCH_ID: ("hashtag", self.tr("Search by exact id")),
-            SEARCH_TEXT: ("i-cursor", self.tr("Search by part of the id")),
+            SEARCH_LOCATION: ("search_location", self.tr("Search by location")),
+            SEARCH_ID: ("search_id", self.tr("Search by exact id")),
+            SEARCH_TEXT: ("search_like", self.tr("Search by part of the id")),
         }
 
     def _build_mode_button(self, parent: QWidget) -> QToolButton:
@@ -213,7 +213,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         group = QActionGroup(menu)
         self.mode_actions: dict[str, QAction] = {}
         for mode, (name, label) in self._mode_labels().items():
-            action = menu.addAction(vendor_icon(name), label)
+            action = menu.addAction(icon(name), label)
             action.setCheckable(True)
             group.addAction(action)
             action.triggered.connect(lambda _c, mode=mode: self.set_search_mode(mode))
@@ -233,7 +233,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         mode = self.search_panel.search_mode()
         name, label = self._mode_labels()[mode]
         self.mode_actions[mode].setChecked(True)
-        self.mode_button.setIcon(vendor_icon(name))
+        self.mode_button.setIcon(icon(name))
         self.mode_button.setToolTip(label)
         self._update_filter_button()
 
@@ -246,7 +246,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
 
     def _build_sort_button(self, parent: QWidget) -> QToolButton:
         self.sort_button = QToolButton(parent)
-        self.sort_button.setIcon(vendor_icon("arrow-down-wide-short"))
+        self.sort_button.setIcon(icon("short"))
         self.sort_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu = QMenu(self.sort_button)
         group = QActionGroup(menu)
@@ -290,7 +290,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
 
     def _build_filter_button(self, parent: QWidget) -> QToolButton:
         self.filter_button = QToolButton(parent)
-        self.filter_button.setIcon(vendor_icon("filter"))
+        self.filter_button.setIcon(icon("filter"))
         # Pressed while filters are active.
         self.filter_button.setCheckable(True)
         self.filter_button.clicked.connect(self._show_filters)
