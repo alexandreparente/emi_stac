@@ -48,6 +48,24 @@ def test_details_page(dock, load_fixture):
     assert dock.stack.currentIndex() == 0
 
 
+def test_collapsed_groups_hide_new_entries(dock, load_fixture):
+
+    # Qt shows new children of a visible widget on the next event loop pass.
+    item = Item.from_dict(load_fixture("item_bdc_cbers.json"))
+    dock.show_details(item)
+    dock.show()
+    group = dock.details.resources_group
+    group.setCollapsed(True)
+    dock.show_details(item)
+    for _ in range(5):
+        QgsApplication.processEvents()
+    assert group.isCollapsed()
+    box = group.boxes[0][0]
+    assert not box.isVisibleTo(group)
+    group.setCollapsed(False)
+    assert box.isVisibleTo(group)
+
+
 def test_results_cards(dock, load_fixture):
     items = [
         Item.from_dict(load_fixture(name))

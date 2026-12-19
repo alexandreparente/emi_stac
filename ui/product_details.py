@@ -94,8 +94,12 @@ class CheckGroup(TranslatableMixin, QgsCollapsibleGroupBox):
             hint_label = QLabel(hint, self)
             hint_label.setEnabled(False)
             layout.addWidget(hint_label)
-        self.grid = QGridLayout()
-        layout.addLayout(self.grid)
+        # Collapsing hides only the children present at that time, so the
+        # cells live in a fixed container; else they draw over the next groups.
+        self.content = QWidget(self)
+        self.grid = QGridLayout(self.content)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.content)
         for col in range(GRID_COLUMNS):
             self.grid.setColumnStretch(col, 1)
         self.boxes: list[tuple[QCheckBox, object]] = []
@@ -110,7 +114,7 @@ class CheckGroup(TranslatableMixin, QgsCollapsibleGroupBox):
         for i, (label, fmt, tooltip, payload) in enumerate(entries):
             row, col = divmod(i, GRID_COLUMNS)
             # the format sits right after its own label, not across the cell
-            cell = QWidget(self)
+            cell = QWidget(self.content)
             cell_layout = QHBoxLayout(cell)
             cell_layout.setContentsMargins(0, 0, 0, 0)
             cell_layout.setSpacing(4)
