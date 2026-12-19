@@ -15,6 +15,7 @@ from qgis.core import QgsCoordinateTransformContext, QgsRasterLayer
 from qgis.PyQt.QtCore import QCoreApplication
 
 from emi_stac.core import recipes
+from emi_stac.core.access import open_dataset
 from emi_stac.core.formula import muparser_expression, qgis_expression
 from emi_stac.core.recipes import Recipe, formula_bands
 from emi_stac.core.rgb_composer import (
@@ -119,17 +120,6 @@ def available_products(item: Item) -> tuple[list[Recipe], list[Recipe]]:
         [r for r in recipes.visible(recipes.RGB) if product_assets(item, r)],
         [r for r in recipes.visible(recipes.INDEX) if product_assets(item, r)],
     )
-
-
-def _open(path: str):
-    dataset = gdal.Open(path)
-    if dataset is None:
-        raise RuntimeError(
-            QCoreApplication.translate("EmiSTAC", "Could not open {path}").format(
-                path=path
-            )
-        )
-    return dataset
 
 
 def _overview_factors(dataset) -> list[int]:
@@ -298,7 +288,7 @@ def build_index_vrt(
     other formulas the expression function of GDAL 3.11+, or the QGIS raster
     calculator. `expression` forces that choice, for tests.
     """
-    datasets = [_open(path) for path in paths]
+    datasets = [open_dataset(path) for path in paths]
     grid = min(datasets, key=lambda d: abs(d.GetGeoTransform()[1]))
     scale_offsets = scale_offsets or [(None, None)] * len(paths)
     sources = [

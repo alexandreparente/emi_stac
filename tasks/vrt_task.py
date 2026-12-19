@@ -5,6 +5,7 @@
 from qgis.core import QgsRasterLayer  # noqa: TC002
 from qgis.PyQt.QtCore import QCoreApplication
 
+from emi_stac.core.access import AccessDeniedError
 from emi_stac.core.composites import build_index_vrt
 from emi_stac.core.layers import (
     hide_black_borders,
@@ -47,8 +48,17 @@ class VrtTask(BaseTask):
         self.scale_offsets = scale_offsets
         self.layer: QgsRasterLayer | None = None
         self.limits: list[tuple[float, float]] = []
+        # access.S3 or access.HTTP when the provider asks for credentials.
+        self.denied = ""
 
     def execute(self) -> str:
+        try:
+            return self._build()
+        except AccessDeniedError as exc:
+            self.denied = exc.kind
+            raise
+
+    def _build(self) -> str:
         recipe = self.recipe
         if recipe.is_index:
             path = build_index_vrt(

@@ -24,7 +24,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from emi_stac.core import connections, recipes
+from emi_stac.core import access, connections, recipes
 from emi_stac.core.asset_service import (
     can_load,
     destination_path,
@@ -594,6 +594,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         if task.slow is not None and item is not None:
             self._ask_slow_raster(item, task.asset, task.slow)
             return
+        if task.denied:
+            self._warn_denied(task.asset.key, task.denied)
+            return
         if task.layer is None:
             self.message(
                 task.error
@@ -644,6 +647,39 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             ],
         )
 
+    def _warn_denied(self, name: str, kind: str) -> None:
+        """Explains a refused access and opens where the credentials go."""
+        if kind == access.S3:
+            text = self.tr(
+                "{name} is in an S3 bucket that needs AWS credentials, such as "
+                "a requester pays bucket or one that needs a Copernicus "
+                "account. GDAL reads them from AWS_ACCESS_KEY_ID, "
+                "AWS_SECRET_ACCESS_KEY and the provider's other AWS options, "
+                "which can be set in the QGIS options, under System > "
+                "Environment, followed by a restart of QGIS."
+            ).format(name=name)
+            choice = (
+                self.tr("Open options"),
+                lambda: self.iface.showOptionsDialog(
+                    self.iface.mainWindow(), currentPage="mOptionsPageSystem"
+                ),
+            )
+        else:
+            text = self.tr(
+                "The provider refused access to {name} (HTTP 401 or 403). "
+                "Check the authentication of the STAC connection."
+            ).format(name=name)
+            choice = (
+                self.tr("Edit connection"),
+                lambda: self.iface.openDataSourceManagerPage("stac"),
+            )
+        self.notice.show_notice(
+            text,
+            Qgis.MessageLevel.Warning,
+            title=self.tr("Credentials required"),
+            choices=[choice],
+        )
+
     def add_product(self, item: Item, product: Recipe) -> None:
         natural = recipes.builtin(recipes.RGB, "natural_color")
         if product.key == natural.key and product.bands == natural.bands:
@@ -690,6 +726,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
 
     def _on_vrt_done(self, task: VrtTask) -> None:
         if task.was_canceled:
+            return
+        if task.denied:
+            self._warn_denied(task.name, task.denied)
             return
         if task.error or not task.result:
             self.message(task.error, Qgis.MessageLevel.Critical)

@@ -4,6 +4,16 @@
 <context>
     <name>EmiSTAC</name>
     <message>
+        <location filename="../core/access.py" line="42" />
+        <source>Access denied, credentials required: {path}</source>
+        <translation>Acesso negado, credenciais necessárias: {path}</translation>
+    </message>
+    <message>
+        <location filename="../core/access.py" line="72" />
+        <source>Could not open {path}</source>
+        <translation>Não foi possível abrir {path}</translation>
+    </message>
+    <message>
         <location filename="../core/asset_service.py" line="28" />
         <source>Images / bands</source>
         <translation>Imagens / bandas</translation>
@@ -34,18 +44,12 @@
         <translation>Página inicial STAC inválida.</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="132" />
-        <location filename="../core/composites.py" line="128" />
-        <source>Could not open {path}</source>
-        <translation>Não foi possível abrir {path}</translation>
-    </message>
-    <message>
-        <location filename="../core/composites.py" line="278" />
+        <location filename="../core/composites.py" line="268" />
         <source>Could not compute the index.</source>
         <translation>Não foi possível calcular o índice.</translation>
     </message>
     <message>
-        <location filename="../core/composites.py" line="323" />
+        <location filename="../core/composites.py" line="313" />
         <source>This GDAL version cannot compute the index.</source>
         <translation>Esta versão do GDAL não calcula o índice.</translation>
     </message>
@@ -165,17 +169,17 @@
         <translation>Índice de Área Construída por Diferença Normalizada</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="116" />
+        <location filename="../core/rgb_composer.py" line="117" />
         <source>No visual asset and no red, green and blue bands were found (eo:common_name or the collection rules).</source>
         <translation>Nenhum asset visual nem bandas vermelha, verde e azul foram encontrados (eo:common_name ou regras da coleção).</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="141" />
+        <location filename="../core/rgb_composer.py" line="136" />
         <source>The red, green and blue bands use different CRSs.</source>
         <translation>As bandas vermelha, verde e azul usam SRCs diferentes.</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="156" />
+        <location filename="../core/rgb_composer.py" line="151" />
         <source>GDAL could not build the VRT.</source>
         <translation>O GDAL não conseguiu montar o VRT.</translation>
     </message>
@@ -215,7 +219,7 @@
         <translation>EmiSTAC: baixando {name}</translation>
     </message>
     <message>
-        <location filename="../tasks/layer_task.py" line="34" />
+        <location filename="../tasks/layer_task.py" line="36" />
         <source>EmiSTAC: opening {name}</source>
         <translation>EmiSTAC: abrindo {name}</translation>
     </message>
@@ -225,7 +229,7 @@
         <translation>EmiSTAC: buscando itens</translation>
     </message>
     <message>
-        <location filename="../tasks/vrt_task.py" line="39" />
+        <location filename="../tasks/vrt_task.py" line="40" />
         <source>EmiSTAC: preparing {name}</source>
         <translation>EmiSTAC: preparando {name}</translation>
     </message>
@@ -412,52 +416,77 @@
         <translation>{key} não é otimizado para acesso remoto. Baixar antes de adicionar ao mapa?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="600" />
+        <location filename="../ui/dock_widget.py" line="603" />
         <source>Could not open {key}.</source>
         <translation>Não foi possível abrir {key}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="611" />
+        <location filename="../ui/dock_widget.py" line="614" />
         <source>{key} has {width} × {height} pixels and no overviews. Over the network, each view reads the image at full resolution and can take several minutes.</source>
         <translation>{key} tem {width} × {height} pixels e não tem overviews. Pela rede, cada visualização lê a imagem em resolução total e pode levar vários minutos.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="621" />
+        <location filename="../ui/dock_widget.py" line="624" />
         <source>Download it before adding it to the map ({size})?</source>
         <translation>Baixar antes de adicionar ao mapa ({size})?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="627" />
+        <location filename="../ui/dock_widget.py" line="630" />
         <source>Download it before adding it to the map?</source>
         <translation>Baixar antes de adicionar ao mapa?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="637" />
+        <location filename="../ui/dock_widget.py" line="640" />
         <source>Image without overviews</source>
         <translation>Imagem sem overviews</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="639" />
+        <location filename="../ui/dock_widget.py" line="642" />
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="641" />
+        <location filename="../ui/dock_widget.py" line="644" />
         <source>Open anyway</source>
         <translation>Abrir assim mesmo</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="661" />
+        <location filename="../ui/dock_widget.py" line="653" />
+        <source>{name} is in an S3 bucket that needs AWS credentials, such as a requester pays bucket or one that needs a Copernicus account. GDAL reads them from AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and the provider's other AWS options, which can be set in the QGIS options, under System &gt; Environment, followed by a restart of QGIS.</source>
+        <translation>{name} está num bucket S3 que exige credenciais AWS, como um bucket pago pelo usuário ou que exige uma conta Copernicus. O GDAL as lê de AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY e das demais opções AWS do provedor, que podem ser definidas nas opções do QGIS, em Sistema &gt; Ambiente; depois, reinicie o QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="662" />
+        <source>Open options</source>
+        <translation>Abrir opções</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="668" />
+        <source>The provider refused access to {name} (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
+        <translation>O provedor recusou o acesso a {name} (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="673" />
+        <source>Edit connection</source>
+        <translation>Editar conexão</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="679" />
+        <source>Credentials required</source>
+        <translation>Credenciais necessárias</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="697" />
         <source>{name}: bands not found in this image.</source>
         <translation>{name}: bandas não encontradas nesta imagem.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="687" />
+        <location filename="../ui/dock_widget.py" line="723" />
         <source>Preparing {name}…</source>
         <translation>Preparando {name}…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="699" />
+        <location filename="../ui/dock_widget.py" line="738" />
         <source>Could not open {name}.</source>
         <translation>Não foi possível abrir {name}.</translation>
     </message>

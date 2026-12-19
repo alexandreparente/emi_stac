@@ -12,6 +12,7 @@ from pathlib import Path
 from osgeo import gdal, osr
 from qgis.PyQt.QtCore import QCoreApplication
 
+from emi_stac.core.access import open_dataset
 from emi_stac.models.asset import Asset, LayerKind
 from emi_stac.models.item import Item
 
@@ -126,13 +127,7 @@ def build_vrt(paths: list[str], output: str) -> str:
     resolutions = set()
     reference = None
     for path in paths:
-        dataset = gdal.Open(path)
-        if dataset is None:
-            raise RuntimeError(
-                QCoreApplication.translate("EmiSTAC", "Could not open {path}").format(
-                    path=path
-                )
-            )
+        dataset = open_dataset(path)
         srs = osr.SpatialReference(wkt=dataset.GetProjection())
         if reference is None:
             reference = srs

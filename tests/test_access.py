@@ -1,0 +1,144 @@
+# EmiSTAC - search, preview, download and load STAC assets in QGIS
+# Copyright (C) 2026 Alexandre Parente Lima
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+from qgis.testing.mocked import get_iface
+
+from emi_stac.core import access
+from emi_stac.core.access import AccessDeniedError, denied_kind, open_dataset
+from emi_stac.models.asset import Asset
+from emi_stac.models.item import Item
+from emi_stac.ui.dock_widget import EmiStacDock
+
+AWS_MISSING = (
+    "InvalidCredentials: No valid AWS credentials found. For authenticated "
+    "requests, you need to set AWS_SECRET_ACCESS_KEY, AWS_ACCESS_KEY_ID"
+)
+
+
+@pytest.mark.parametrize(
+    ("path", "message", "kind"),
+    [
+        ("/vsis3/usgs-landsat/a.tif", AWS_MISSING, access.S3),
+        ("/vsis3/naip-analytic/a.tif", "AccessDenied: Access Denied", access.S3),
+        ("/vsicurl/https://x.org/a.tif", "HTTP response code: 403", access.HTTP),
+        ("/vsicurl/https://x.org/a.tif", "HTTP response code: 401", access.HTTP),
+        ("/vsicurl/https://x.org/a.tif", "HTTP response code: 404", ""),
+        ("/vsis3/bucket/a.tif", "not recognized as a supported file format", ""),
+        ("/tmp/a.tif", "No such file or directory", ""),
+    ],
+)
+def test_denied_kind(path, message, kind):
+    assert denied_kind(path, message) == kind
+
+
+@pytest.fixture
+def server():
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(403 if "secret" in self.path else 404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_HEAD = do_GET
+
+        def log_message(self, *_args):
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}"
+    httpd.shutdown()
+
+
+def test_open_dataset_tells_a_refused_access(server):
+    with pytest.raises(AccessDeniedError) as denied:
+        open_dataset(f"/vsicurl/{server}/secret/a.tif")
+    assert denied.value.kind == access.HTTP
+    with pytest.raises(RuntimeError) as missing:
+        open_dataset(f"/vsicurl/{server}/missing/a.tif")
+    assert not isinstance(missing.value, AccessDeniedError)
+
+
+@pytest.fixture
+def dock():
+    widget = EmiStacDock(get_iface())
+    yield widget
+    widget.shutdown()
+    widget.deleteLater()
+
+
+def _click(dock, choice):
+    from qgis.PyQt.QtWidgets import QPushButton
+
+    card = dock.notice.cards[-1]
+    assert card.title.text() == "Credentials required"
+    next(b for b in card.findChildren(QPushButton) if b.text() == choice).click()
+    assert card not in dock.notice.cards
+
+
+@pytest.mark.parametrize(
+    ("href", "kind", "choice", "opens"),
+    [
+        ("s3://usgs-landsat/a.tif", access.S3, "Open options", "showOptionsDialog"),
+        (
+            "https://data.example.org/a.tif",
+            access.HTTP,
+            "Edit connection",
+            "openDataSourceManagerPage",
+        ),
+    ],
+)
+def test_layer_without_credentials_says_so(
+    dock, monkeypatch, href, kind, choice, opens
+):
+    from emi_stac.tasks import layer_task
+    from emi_stac.tasks.layer_task import LayerTask
+    from emi_stac.utils.authentication import ConnectionAuth
+
+    def refuse(path):
+        raise AccessDeniedError(kind, path)
+
+    monkeypatch.setattr(layer_task, "open_dataset", refuse)
+    asset = Asset(key="red", href=href, media_type="image/tiff; application=geotiff")
+    task = LayerTask("scene red", asset, ConnectionAuth(), check_overviews=True)
+    task.finished(task.run())
+    assert task.denied == kind
+    assert task.layer is None
+
+    calls = []
+    monkeypatch.setattr(dock.iface, opens, lambda *a, **k: calls.append((a, k)))
+    item = Item.from_dict({"id": "scene", "collection": "c", "assets": {}})
+    dock._on_layer_done(task, item)  # noqa: SLF001
+    assert "red" in dock.notice.cards[-1].text.text()
+    _click(dock, choice)
+    assert len(calls) == 1
+
+
+def test_composition_without_credentials_says_so(dock, monkeypatch, tmp_path):
+    from emi_stac.core import recipes, rgb_composer
+    from emi_stac.tasks.vrt_task import VrtTask
+
+    def refuse(path):
+        raise AccessDeniedError(access.S3, path)
+
+    monkeypatch.setattr(rgb_composer, "open_dataset", refuse)
+    paths = [f"/vsis3/usgs-landsat/{b}.tif" for b in ("B4", "B3", "B2")]
+    natural = recipes.builtin(recipes.RGB, "natural_color")
+    task = VrtTask("scene Natural color", paths, str(tmp_path / "a.vrt"), natural)
+    task.finished(task.run())
+    assert task.denied == access.S3
+    assert task.layer is None
+
+    calls = []
+    monkeypatch.setattr(
+        dock.iface, "showOptionsDialog", lambda *_a, **k: calls.append(k)
+    )
+    dock._on_vrt_done(task)  # noqa: SLF001
+    _click(dock, "Open options")
+    assert calls == [{"currentPage": "mOptionsPageSystem"}]
