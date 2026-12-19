@@ -42,7 +42,7 @@ from emi_stac.core.layers import (
     needs_local_copy,
 )
 from emi_stac.core.recipes import Recipe
-from emi_stac.core.rgb_composer import select_rgb
+from emi_stac.core.rgb_composer import select_rgb, single_image
 from emi_stac.core.session import StacSession
 from emi_stac.core.thumbnail_loader import ThumbnailLoader
 from emi_stac.models.asset import Asset
@@ -597,6 +597,10 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             # The recipe also matches band aliases and asset keys.
             assets = selection.bands or product_assets(item, product)
             if not assets:
+                single = single_image(item)
+                if single is not None:
+                    self.load_asset(item, single)
+                    return
                 self.message(selection.reason, Qgis.MessageLevel.Warning)
                 return
         else:

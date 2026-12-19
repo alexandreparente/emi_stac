@@ -153,6 +153,29 @@ def test_natural_color_matches_band_keys(dock, tmp_path):
     QgsProject.instance().clear()
 
 
+def test_eye_opens_a_single_band_image(dock, tmp_path):
+
+    # Panchromatic bands and mosaics have one raster and no RGB bands.
+    QgsProject.instance().clear()
+    assets = {
+        "thumbnail": {
+            "href": str(tmp_path / "t.png"),
+            "type": "image/png",
+            "roles": ["thumbnail"],
+        },
+        "BAND1": {
+            "href": _write_band(tmp_path / "pan.tif", 500),
+            "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+            "roles": ["data"],
+        },
+    }
+    item = Item.from_dict({"id": "pan", "collection": "CBERS4-PAN5M", "assets": assets})
+    dock.add_product(item, recipes.builtin(recipes.RGB, "natural_color"))
+    layers = list(_wait_for_layers(1).values())
+    assert [layer.name() for layer in layers] == ["pan BAND1"]
+    QgsProject.instance().clear()
+
+
 def test_task_layers_are_reopened_in_main_thread(dock, tmp_path, monkeypatch):
 
     # A CRS built in a worker thread breaks reprojection once the thread ends.

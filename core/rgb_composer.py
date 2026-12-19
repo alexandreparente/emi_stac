@@ -53,6 +53,19 @@ def find_visual(item: Item) -> Asset | None:
     return None
 
 
+PREVIEW_ROLES = ("thumbnail", "overview")
+
+
+def single_image(item: Item) -> Asset | None:
+    """The only raster of the item, e.g. a panchromatic band or a mosaic."""
+    rasters = [
+        a
+        for a in item.assets.values()
+        if _is_raster(a) and not a.has_role(*PREVIEW_ROLES)
+    ]
+    return rasters[0] if len(rasters) == 1 else None
+
+
 def _resolution(asset: Asset) -> float:
     return asset.gsd if asset.gsd is not None else float("inf")
 
