@@ -43,6 +43,11 @@ from emi_stac.core.layers import (
     local_file_exists,
     needs_local_copy,
 )
+from emi_stac.core.queryables import (
+    Queryable,
+    condition_from_dict,
+    condition_to_dict,
+)
 from emi_stac.core.recipes import Recipe
 from emi_stac.core.search_service import sort_items
 from emi_stac.core.session import StacSession
@@ -50,11 +55,12 @@ from emi_stac.core.thumbnail_loader import ThumbnailLoader
 from emi_stac.models.asset import Asset
 from emi_stac.models.catalog import CloudFilterMode, ItemPage
 from emi_stac.models.item import Item
-from emi_stac.models.search_params import SortOrder
+from emi_stac.models.search_params import Condition, SortOrder
 from emi_stac.tasks.base_task import TaskRegistry
 from emi_stac.tasks.download_task import start_download_task
 from emi_stac.tasks.layer_task import LayerTask
 from emi_stac.tasks.vrt_task import VrtTask
+from emi_stac.ui.filter_popup import FilterPopup, describe
 from emi_stac.ui.product_details import ProductDetails
 from emi_stac.ui.result_delegate import THUMB_SIZE
 from emi_stac.ui.results_model import ResultsModel
@@ -173,6 +179,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.footprints_action.setCheckable(True)
         self.toolbar.addSeparator()
         self.toolbar.addWidget(self._build_sort_button(self.toolbar))
+        self.toolbar.addWidget(self._build_filter_button(self.toolbar))
         self.toolbar.addSeparator()
         self.settings_action = self.toolbar.addAction(
             QgsApplication.getThemeIcon("/mActionOptions.svg"), self.tr("Settings…")
@@ -230,6 +237,77 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             )
         self.sort_button.setToolTip(text)
 
+    def _build_filter_button(self, parent: QWidget) -> QToolButton:
+        self.filter_button = QToolButton(parent)
+        self.filter_button.setIcon(vendor_icon("filter"))
+        # Pressed while filters are active.
+        self.filter_button.setCheckable(True)
+        self.filter_button.clicked.connect(self._show_filters)
+        self._queryables: list[Queryable] | None = []
+        self._filter_popup: FilterPopup | None = None
+        self._update_filter_button()
+        return self.filter_button
+
+    def _filter_key(self) -> str:
+        connection = self.session.connection
+        collection = self.search_panel.current_collection()
+        if connection is None or not collection:
+            return ""
+        return f"{connection.url}|{collection}"
+
+    def active_filters(self) -> list[Condition]:
+        """Saved filters of the collection that its queryables still offer."""
+        if not self._queryables:
+            return []
+        key = self._filter_key()
+        if not key:
+            return []
+        names = {q.name for q in self._queryables}
+        found = (condition_from_dict(d) for d in settings.filters(key))
+        return [c for c in found if c is not None and c.name in names]
+
+    def _update_filter_button(self) -> None:
+        active = self.active_filters()
+        button = self.filter_button
+        button.setEnabled(bool(self._queryables))
+        button.setChecked(bool(active))
+        if self._queryables is None:
+            text = self.tr("Reading the filters of the collection…")
+        elif not self._queryables:
+            text = self.tr("This collection offers no filters besides cloud cover.")
+        elif active:
+            lines = [describe(c, self._queryables) for c in active]
+            text = self.tr("Filters:") + "\n" + "\n".join(lines)
+        else:
+            text = self.tr("Filter the images by other properties")
+        button.setToolTip(text)
+
+    def _on_queryables_loaded(self, collection_id: str, found: list) -> None:
+        if collection_id == self.search_panel.current_collection():
+            self._queryables = found
+            self._update_filter_button()
+
+    def _show_filters(self) -> None:
+        self._update_filter_button()  # a click toggles the pressed state
+        if not self._queryables:
+            return
+        popup = FilterPopup(self._queryables, self)
+        popup.set_conditions(self.active_filters())
+        if not popup.rows:
+            popup.add_row()
+        popup.applied.connect(self._apply_filters)
+        self._filter_popup = popup
+        popup.show_below(self.filter_button)
+
+    def _apply_filters(self, conditions: list[Condition]) -> None:
+        key = self._filter_key()
+        if not key:
+            return
+        settings.set_filters(key, [condition_to_dict(c) for c in conditions])
+        self._update_filter_button()
+        if self.model.rowCount():
+            self.search()
+
     def _connect(self) -> None:
         panel = self.search_panel
         panel.connectionChanged.connect(self._on_connection_changed)
@@ -246,6 +324,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.session.catalog_loaded.connect(self._on_catalog_loaded)
         self.session.catalog_failed.connect(self._on_catalog_failed)
         self.session.page_loaded.connect(self._on_page_loaded)
+        self.session.queryables_loaded.connect(self._on_queryables_loaded)
         self.session.search_failed.connect(self._on_search_failed)
         self.session.search_canceled.connect(lambda: panel.set_searching(False))
 
@@ -358,6 +437,10 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.search_panel.set_cloud_enabled(has_eo is not False)
         self.sort_actions[SortOrder.LEAST_CLOUDY].setEnabled(has_eo is not False)
         self._update_sort_tooltip()
+        self._queryables = None if collection_id else []
+        self._update_filter_button()
+        if collection_id:
+            self.session.load_queryables(collection_id)
 
     # search
 
@@ -372,6 +455,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             self.search_panel.aoi_mode(),
         )
         params.sort = self.sort_order()
+        params.filters = self.active_filters()
         plan = self.session.search(params)
         if plan is None:
             self.message(
@@ -382,7 +466,15 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self._update_sort_tooltip()
         self.search_panel.set_searching(True)
         self.count_label.setText(self.tr("Searching…"))
-        if params.has_cloud_filter and plan.cloud_mode == CloudFilterMode.CLIENT:
+        if params.filters and plan.cloud_mode == CloudFilterMode.CLIENT:
+            self.message(
+                self.tr(
+                    "The catalog does not filter on the server; the filters are "
+                    "applied locally and pages may have fewer items."
+                ),
+                Qgis.MessageLevel.Info,
+            )
+        elif params.has_cloud_filter and plan.cloud_mode == CloudFilterMode.CLIENT:
             self.message(
                 self.tr(
                     "The catalog does not filter by cloud cover; the filter is "

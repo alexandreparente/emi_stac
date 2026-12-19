@@ -4,6 +4,7 @@
 
 """Plugin preferences. Credentials are never stored here."""
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -144,6 +145,30 @@ def sort_order() -> SortOrder:
 
 def set_sort_order(order: SortOrder) -> None:
     set_value("search/sortOrder", order.value)
+
+
+def filters(key: str) -> list[dict]:
+    """Saved filters of a collection, key "catalog url|collection id"."""
+    try:
+        data = json.loads(value("search/filters", "{}", str) or "{}")
+    except ValueError:
+        return []
+    found = data.get(key) if isinstance(data, dict) else None
+    return found if isinstance(found, list) else []
+
+
+def set_filters(key: str, conditions: list[dict]) -> None:
+    try:
+        data = json.loads(value("search/filters", "{}", str) or "{}")
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    if conditions:
+        data[key] = conditions
+    else:
+        data.pop(key, None)
+    set_value("search/filters", json.dumps(data))
 
 
 def save_last_search(collections: list[str], max_cloud: int, aoi_mode: str) -> None:

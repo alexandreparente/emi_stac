@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from qgis.PyQt.QtCore import QCoreApplication, QObject, pyqtSignal
 
 from emi_stac.core.connections import ConnectionInfo, connection_info
+from emi_stac.core.queryables import Queryable, queryables_url
 from emi_stac.core.search_service import (
     SearchPlan,
     SearchRequest,
@@ -20,6 +21,7 @@ from emi_stac.core.url_signing import UrlSigner, signer_for
 from emi_stac.models.search_params import SearchParams
 from emi_stac.tasks.base_task import TaskRegistry
 from emi_stac.tasks.capabilities_task import CatalogResult, CatalogTask
+from emi_stac.tasks.queryables_task import QueryablesTask
 from emi_stac.tasks.search_task import SearchTask
 
 if TYPE_CHECKING:
@@ -35,6 +37,8 @@ class StacSession(QObject):
     page_loaded = pyqtSignal(object, bool)
     search_failed = pyqtSignal(str)
     search_canceled = pyqtSignal()
+    # collection id, list of Queryable (empty when there are none)
+    queryables_loaded = pyqtSignal(str, object)
 
     def __init__(self, registry: TaskRegistry, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -53,6 +57,8 @@ class StacSession(QObject):
         self._next_link = None
         # catalogs already read in this QGIS session, by (name, url)
         self._catalog_cache: dict[tuple[str, str], CatalogResult] = {}
+        # queryables by (catalog url, collection id)
+        self._queryables: dict[tuple[str, str], list[Queryable]] = {}
 
     @property
     def has_more(self) -> bool:
@@ -128,6 +134,37 @@ class StacSession(QObject):
             for cid in ids
             if cid in self.collections and self.collections[cid].item_assets
         }
+
+    def queryables(self, collection_id: str) -> list[Queryable] | None:
+        """Cached queryables; None while unknown."""
+        if self.connection is None:
+            return None
+        return self._queryables.get((self.connection.url, collection_id))
+
+    def load_queryables(self, collection_id: str) -> None:
+        """Emits queryables_loaded, at once when they are known."""
+        cached = self.queryables(collection_id)
+        if cached is not None:
+            self.queryables_loaded.emit(collection_id, cached)
+            return
+        caps = self.capabilities
+        collection = self.collections.get(collection_id)
+        url = queryables_url(collection) if collection else ""
+        if self.connection is None or caps is None or not caps.is_api or not url:
+            self.queryables_loaded.emit(collection_id, [])
+            return
+        task = QueryablesTask(collection_id, url, self.connection.auth)
+        key = (self.connection.url, collection_id)
+        task.done.connect(lambda t, key=key: self._on_queryables_done(t, key))
+        self.registry.start(task)
+
+    def _on_queryables_done(self, task: QueryablesTask, key: tuple[str, str]) -> None:
+        if task.was_canceled:
+            return
+        found = task.result or []
+        self._queryables[key] = found
+        if self.connection is not None and self.connection.url == key[0]:
+            self.queryables_loaded.emit(task.collection_id, found)
 
     def plan_search(self, params: SearchParams) -> SearchPlan | None:
         caps = self.capabilities

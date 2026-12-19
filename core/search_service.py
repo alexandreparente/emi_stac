@@ -11,10 +11,11 @@ from urllib.parse import urlencode
 
 from qgis.core import QgsFeedback, QgsGeometry
 
+from emi_stac.core.queryables import cql2_json, cql2_text, matches, query_extension
 from emi_stac.models.catalog import Capabilities, CloudFilterMode, ItemPage
 from emi_stac.models.item import Item
 from emi_stac.models.link import Link, find_link, parse_links
-from emi_stac.models.search_params import SearchParams, SortOrder
+from emi_stac.models.search_params import Condition, SearchParams, SortOrder
 from emi_stac.utils.authentication import ConnectionAuth
 from emi_stac.utils.geometry import bbox_to_geometry, geojson_to_geometry
 from emi_stac.utils.network import CanceledError, request_json
@@ -36,10 +37,11 @@ class ClientFilter:
     intersects: dict | None = None
     start: datetime | None = None
     end: datetime | None = None
+    conditions: list[Condition] = field(default_factory=list)
 
     @property
     def active(self) -> bool:
-        return any(
+        return bool(self.conditions) or any(
             v is not None
             for v in (self.max_cloud, self.intersects, self.start, self.end)
         )
@@ -79,6 +81,7 @@ def build_static_browse(params: SearchParams, collection_url: str) -> SearchPlan
         intersects=intersects,
         start=params.start,
         end=params.end,
+        conditions=list(params.filters),
     )
     request = SearchRequest(
         STATIC, collection_url, {"offset": 0, "limit": params.limit}
@@ -87,8 +90,9 @@ def build_static_browse(params: SearchParams, collection_url: str) -> SearchPlan
 
 
 def build_search(params: SearchParams, caps: Capabilities) -> SearchPlan:
+    # The cloud limit and the other filters travel together.
     cloud_mode = (
-        caps.cloud_filter_mode() if params.has_cloud_filter else CloudFilterMode.NONE
+        caps.cloud_filter_mode() if params.conditions() else CloudFilterMode.NONE
     )
     use_intersects = params.intersects is not None and caps.search_post
     needs_post = (
@@ -98,7 +102,8 @@ def build_search(params: SearchParams, caps: Capabilities) -> SearchPlan:
     )
     client = ClientFilter()
     if cloud_mode == CloudFilterMode.CLIENT:
-        client.max_cloud = params.max_cloud
+        client.max_cloud = params.max_cloud if params.has_cloud_filter else None
+        client.conditions = list(params.filters)
     if params.intersects is not None and not use_intersects:
         client.intersects = params.intersects
 
@@ -132,7 +137,7 @@ def _get_request(
     if datetime_range:
         query["datetime"] = datetime_range
     if cloud_mode == CloudFilterMode.CQL2_TEXT:
-        query["filter"] = f"eo:cloud_cover <= {params.max_cloud}"
+        query["filter"] = cql2_text(params.conditions())
         query["filter-lang"] = "cql2-text"
     sortby = params.sortby_get() if caps.sort else None
     if sortby:
@@ -163,15 +168,12 @@ def _post_request(
     if cloud_mode in (CloudFilterMode.CQL2_JSON, CloudFilterMode.CQL2_TEXT):
         if caps.filter_cql2_json:
             body["filter-lang"] = "cql2-json"
-            body["filter"] = {
-                "op": "<=",
-                "args": [{"property": "eo:cloud_cover"}, params.max_cloud],
-            }
+            body["filter"] = cql2_json(params.conditions())
         else:
             body["filter-lang"] = "cql2-text"
-            body["filter"] = f"eo:cloud_cover <= {params.max_cloud}"
+            body["filter"] = cql2_text(params.conditions())
     elif cloud_mode == CloudFilterMode.QUERY:
-        body["query"] = {"eo:cloud_cover": {"lte": params.max_cloud}}
+        body["query"] = query_extension(params.conditions())
     sortby = params.sortby_post() if caps.sort else None
     if sortby:
         body["sortby"] = sortby
@@ -219,6 +221,8 @@ def item_matches(item: Item, client: ClientFilter, area: QgsGeometry | None) -> 
         cloud = item.cloud_cover
         if cloud is not None and cloud > client.max_cloud:
             return False
+    if not all(matches(item.properties, c) for c in client.conditions):
+        return False
     acquired = item.acquired
     if acquired is not None:
         if client.start is not None and acquired < client.start:

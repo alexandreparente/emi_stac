@@ -560,3 +560,100 @@ def test_sort_menu_in_toolbar(dock, monkeypatch):
     dock.sort_actions[SortOrder.LEAST_CLOUDY].setEnabled(False)  # no eo:cloud_cover
     assert dock.sort_order() == SortOrder.NEWEST
     settings.set_sort_order(SortOrder.NEWEST)
+
+
+def test_filter_button_and_popup(dock, monkeypatch):
+    from qgis.PyQt.QtWidgets import QComboBox, QSpinBox
+
+    from emi_stac.core.connections import ConnectionInfo
+    from emi_stac.core.queryables import parse_queryables
+    from emi_stac.models.search_params import Condition, SearchParams
+    from emi_stac.ui.filter_popup import FilterPopup
+    from emi_stac.utils import settings
+
+    url = "https://filters.example.org/v1"
+    monkeypatch.setattr(dock.session, "connection", ConnectionInfo("f", url))
+    monkeypatch.setattr(dock.search_panel, "current_collection", lambda: "s2")
+    settings.set_filters(f"{url}|s2", [])
+    monkeypatch.setattr(dock.session, "load_queryables", lambda _cid: None)
+    dock._on_collection_changed("s2")  # noqa: SLF001
+    assert not dock.filter_button.isEnabled()
+    assert "Reading" in dock.filter_button.toolTip()
+
+    dock.session.queryables_loaded.emit("s2", [])
+    assert not dock.filter_button.isEnabled()
+    assert "no filters" in dock.filter_button.toolTip()
+
+    queryables = parse_queryables(
+        {
+            "properties": {
+                "sat:orbit_state": {
+                    "enum": ["ascending", "descending"],
+                    "type": "string",
+                    "title": "Orbit State",
+                },
+                "sat:relative_orbit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "title": "Relative Orbit",
+                },
+            }
+        }
+    )
+    dock.session.queryables_loaded.emit("s2", queryables)
+    assert dock.filter_button.isEnabled()
+    assert not dock.filter_button.isChecked()
+
+    dock._show_filters()  # noqa: SLF001
+    popup = dock._filter_popup  # noqa: SLF001
+    assert isinstance(popup, FilterPopup)
+    assert len(popup.rows) == 1
+    row = popup.rows[0]
+    row.field_combo.setCurrentIndex(row.field_combo.findData("sat:relative_orbit"))
+    assert isinstance(row.value_widget, QSpinBox)
+    assert row.value_widget.minimum() == 1
+    row.op_combo.setCurrentIndex(row.op_combo.findData(">="))
+    row.value_widget.setValue(50)
+    second = popup.add_row()
+    assert isinstance(second.value_widget, QComboBox)  # orbit state choices
+    second.value_widget.setCurrentIndex(second.value_widget.findData("descending"))
+
+    searches = []
+    monkeypatch.setattr(dock, "search", lambda: searches.append(1))
+    popup.apply_button.click()
+    expected = [
+        Condition("sat:relative_orbit", ">=", 50),
+        Condition("sat:orbit_state", "=", "descending"),
+    ]
+    assert dock.active_filters() == expected
+    assert dock.filter_button.isChecked()
+    assert "Relative Orbit ≥ 50" in dock.filter_button.toolTip()
+    assert "Orbit State = descending" in dock.filter_button.toolTip()
+    assert searches == []  # no results yet
+
+    # The popup opens with the saved filters; a removed row is dropped.
+    dock._show_filters()  # noqa: SLF001
+    popup = dock._filter_popup  # noqa: SLF001
+    assert [r.condition() for r in popup.rows] == expected
+    popup.rows[0].remove_button.click()
+    assert [r.condition() for r in popup.rows] == expected[1:]
+    popup.clear_button.click()
+    assert dock.active_filters() == []
+    assert not dock.filter_button.isChecked()
+
+    settings.set_filters(f"{url}|s2", [{"name": "gone", "op": "=", "value": 1}])
+    assert dock.active_filters() == []  # not offered by the collection
+
+    captured = []
+    settings.set_filters(
+        f"{url}|s2", [{"name": "sat:orbit_state", "op": "=", "value": "ascending"}]
+    )
+    monkeypatch.setattr(
+        dock.search_panel,
+        "params",
+        lambda: (SearchParams(collections=["s2"]), ""),
+    )
+    monkeypatch.setattr(dock.session, "search", lambda params: captured.append(params))
+    EmiStacDock.search(dock)
+    assert captured[0].filters == [Condition("sat:orbit_state", "=", "ascending")]
+    settings.set_filters(f"{url}|s2", [])
