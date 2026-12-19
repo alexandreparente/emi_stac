@@ -12,7 +12,6 @@ from emi_stac.core import access
 from emi_stac.core.access import (
     AccessDeniedError,
     denied_kind,
-    download_denied_kind,
     open_dataset,
 )
 from emi_stac.core.download_service import (
@@ -38,6 +37,16 @@ AWS_MISSING = (
         ("/vsicurl/https://x.org/a.tif", "HTTP response code: 403", access.HTTP),
         ("/vsicurl/https://x.org/a.tif", "HTTP response code: 401", access.HTTP),
         ("/vsicurl/https://x.org/a.tif", "HTTP response code: 404", ""),
+        (
+            "/vsis3/usgs-landsat/a.tif",
+            "HTTP response code on https://usgs-landsat.s3.amazonaws.com/a.tif: 403",
+            access.S3,
+        ),
+        (
+            "/vsis3/b/403/a.tif",
+            "HTTP response code on https://b.s3.amazonaws.com/403/a.tif: 404",
+            "",
+        ),
         ("/vsis3/bucket/a.tif", "not recognized as a supported file format", ""),
         ("/tmp/a.tif", "No such file or directory", ""),
     ],
@@ -155,35 +164,17 @@ def test_composition_without_credentials_says_so(dock, monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("url", "status", "kind"),
-    [
-        ("https://usgs-landsat.s3.amazonaws.com/a.TIF", 403, access.S3),
-        ("https://naip-analytic.s3.us-west-2.amazonaws.com/a.tif", 403, access.S3),
-        ("https://download.dataspace.copernicus.eu/odata/v1/a", 401, access.HTTP),
-        ("https://data.inpe.br/a.tif", 404, ""),
-        ("https://usgs-landsat.s3.amazonaws.com/a.TIF", 500, ""),
-    ],
+    ("denied", "expected"),
+    [(access.S3, "Open options"), (access.HTTP, "Edit connection"), ("", None)],
 )
-def test_download_denied_kind(url, status, kind):
-    assert download_denied_kind(url, status) == kind
-
-
-@pytest.mark.parametrize(
-    ("url", "status", "expected"),
-    [
-        ("https://usgs-landsat.s3.amazonaws.com/a.TIF", 403, "Open options"),
-        ("https://data.example.org/a.tif", 401, "Edit connection"),
-        ("https://data.example.org/a.tif", 404, None),
-    ],
-)
-def test_refused_download_says_so(dock, tmp_path, url, status, expected):
+def test_refused_download_says_so(dock, tmp_path, denied, expected):
     from qgis.PyQt.QtWidgets import QPushButton
 
     for card in list(dock.notice.cards):
         card.dismiss()
-    request = DownloadRequest(url, tmp_path / "a.tif", label="scene red")
+    request = DownloadRequest("s3://b/a.tif", tmp_path / "a.tif", label="scene red")
     dock.downloads.finished.emit(
-        DownloadResult(request, DownloadStatus.FAILED, f"HTTP {status}", status)
+        DownloadResult(request, DownloadStatus.FAILED, "HTTP 404", denied)
     )
     card = dock.notice.cards[-1]
     assert "scene red" in card.text.text()

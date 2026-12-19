@@ -8,6 +8,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from osgeo import gdal
 from qgis.PyQt.QtCore import QEventLoop, QTimer
 
 from emi_stac.core.download_service import (
@@ -129,7 +130,7 @@ def test_basic_auth(server, tmp_path):
     denied = run_job(DownloadJob(DownloadRequest(f"{server}/private", tmp_path / "d")))
     assert denied.status == DownloadStatus.FAILED
     assert "401" in denied.error
-    assert denied.http_status == 401
+    assert denied.denied == "http"
 
 
 def test_redirect_drops_credentials_on_host_change(server, tmp_path):
@@ -179,3 +180,51 @@ def test_manager_deduplicates(server, tmp_path):
     QTimer.singleShot(15000, loop.quit)
     loop.exec()
     assert [r.ok for r in done] == [True, True]
+
+
+def _s3_job(monkeypatch, tmp_path, data=b"", checksum=""):
+    from emi_stac.core.download_service import S3DownloadJob
+
+    source = "/vsimem/emistac_s3/a.tif"
+    if data:
+        gdal.FileFromMemBuffer(source, data)
+    monkeypatch.setattr(S3DownloadJob, "path", property(lambda _self: source))
+    request = DownloadRequest(
+        "s3://bucket/a.tif", tmp_path / "a.tif", checksum=checksum
+    )
+    return S3DownloadJob(request), request
+
+
+def test_s3_download_with_gdal(monkeypatch, tmp_path):
+    data = bytes(range(256)) * 100
+    checksum = "1220" + hashlib.sha256(data).hexdigest()
+    job, request = _s3_job(monkeypatch, tmp_path, data, checksum)
+    progress = []
+    result = run_job(job, on_progress=lambda r, t: progress.append((r, t)))
+    gdal.Unlink("/vsimem/emistac_s3/a.tif")
+    assert result.ok, result.error
+    assert request.destination.read_bytes() == data
+    assert progress[-1] == (len(data), len(data))
+    assert not job.part_path.exists()
+
+
+def test_s3_download_refused(monkeypatch, tmp_path):
+    from emi_stac.core.download_service import S3DownloadJob
+
+    job, request = _s3_job(monkeypatch, tmp_path)
+    refused = "HTTP response code on https://bucket.s3.amazonaws.com/a.tif: 403"
+    monkeypatch.setattr(S3DownloadJob, "_open", lambda _self: (None, refused))
+    result = run_job(job)
+    assert result.status == DownloadStatus.FAILED
+    assert result.denied == "s3"
+    assert not request.destination.exists()
+
+
+def test_manager_copies_s3_assets_with_gdal(monkeypatch, tmp_path):
+    from emi_stac.core.download_service import S3DownloadJob
+
+    started = []
+    monkeypatch.setattr(S3DownloadJob, "start", lambda job: started.append(job))
+    manager = DownloadManager()
+    manager.enqueue(DownloadRequest("s3://bucket/a.tif", tmp_path / "a.tif"))
+    assert len(started) == 1

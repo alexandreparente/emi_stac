@@ -2,15 +2,21 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Asset downloader over QgsNetworkAccessManager, written to disk in chunks."""
+"""Asset downloader over QgsNetworkAccessManager, written to disk in chunks.
+
+s3:// assets are copied with GDAL instead, which signs the requests with the
+AWS options (AWS_ACCESS_KEY_ID...).
+"""
 
 import hashlib
 import os
 import shutil
+import threading
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 
+from osgeo import gdal
 from qgis.core import QgsNetworkAccessManager
 from qgis.PyQt.QtCore import (
     QCoreApplication,
@@ -23,6 +29,8 @@ from qgis.PyQt.QtCore import (
 )
 from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 
+from emi_stac.core import access
+from emi_stac.core.access import denied_kind
 from emi_stac.utils.authentication import (
     ConnectionAuth,
     apply_request_auth,
@@ -36,6 +44,7 @@ HTTP_ERROR = 400
 MAX_REDIRECTS = 5
 VARINT_CONTINUE = 0x80
 VARINT_MASK = 0x7F
+S3_CHUNK = 4 * 1024 * 1024
 MULTIHASH_ALGORITHMS = {
     0x11: "sha1",
     0x12: "sha256",
@@ -72,7 +81,8 @@ class DownloadResult:
     request: DownloadRequest
     status: DownloadStatus
     error: str = ""
-    http_status: int = 0  # of a refused request, e.g. 403
+    # access.S3 or access.HTTP when the provider asked for credentials.
+    denied: str = ""
 
     @property
     def ok(self) -> bool:
@@ -135,7 +145,7 @@ class DownloadJob(QObject):
         self._abort_reason: DownloadStatus | None = None
         self._abort_error = ""
         self._received = 0
-        self._http_status = 0
+        self._denied = ""
         self._done = False
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -268,7 +278,7 @@ class DownloadJob(QObject):
             return
         if reply.error() != QNetworkReply.NetworkError.NoError or status >= HTTP_ERROR:
             message = http_error_message(status) if status else reply.errorString()
-            self._http_status = status
+            self._denied = access.HTTP if status in access.HTTP_DENIED else ""
             self._finish(DownloadStatus.FAILED, message)
             return
         self._complete()
@@ -334,9 +344,129 @@ class DownloadJob(QObject):
                 log_warning(f"Could not remove {self.part_path}")
         if error:
             log_warning(f"{self.request.label or self.request.url}: {error}")
-        self.finished.emit(
-            DownloadResult(self.request, status, error, self._http_status)
+        self.finished.emit(DownloadResult(self.request, status, error, self._denied))
+
+
+class S3DownloadJob(QObject):
+    """Copies an s3:// asset with GDAL in a worker thread.
+
+    Same signals as DownloadJob; they reach the main thread queued.
+    """
+
+    progress = pyqtSignal(object, object)
+    finished = pyqtSignal(object)
+
+    def __init__(self, request: DownloadRequest, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self.request = request
+        self._canceled = threading.Event()
+
+    @property
+    def part_path(self) -> Path:
+        return self.request.destination.with_name(
+            self.request.destination.name + ".part"
         )
+
+    @property
+    def path(self) -> str:
+        return "/vsis3/" + self.request.url.removeprefix("s3://")
+
+    def start(self) -> None:
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def cancel(self) -> None:
+        self._canceled.set()
+
+    def _run(self) -> None:
+        log(f"Download {self.request.url}")
+        try:
+            status, error, denied = self._copy()
+        except OSError as exc:
+            status, error, denied = DownloadStatus.FAILED, str(exc), ""
+        if status == DownloadStatus.DONE:
+            try:
+                os.replace(self.part_path, self.request.destination)
+            except OSError as exc:
+                status, error = DownloadStatus.FAILED, str(exc)
+        if status != DownloadStatus.DONE:
+            self.part_path.unlink(missing_ok=True)
+        if error:
+            log_warning(f"{self.request.label or self.request.url}: {error}")
+        self.finished.emit(DownloadResult(self.request, status, error, denied))
+
+    def _open(self):
+        gdal.ErrorReset()
+        handle = gdal.VSIFOpenExL(self.path, "rb", True)
+        return handle, gdal.GetLastErrorMsg()
+
+    def _copy(self) -> tuple[DownloadStatus, str, str]:
+        handle, message = self._open()
+        unsigned = handle is None
+        if unsigned:
+            # Public buckets are read unsigned when no credentials are set.
+            gdal.SetThreadLocalConfigOption("AWS_NO_SIGN_REQUEST", "YES")
+            handle, message = self._open()
+        try:
+            if handle is None:
+                return (
+                    DownloadStatus.FAILED,
+                    message
+                    or QCoreApplication.translate(
+                        "EmiSTAC", "Could not open {path}"
+                    ).format(path=self.request.url),
+                    denied_kind(self.path, message),
+                )
+            return self._write(handle)
+        finally:
+            if handle is not None:
+                gdal.VSIFCloseL(handle)
+            if unsigned:
+                gdal.SetThreadLocalConfigOption("AWS_NO_SIGN_REQUEST", None)
+
+    def _write(self, handle) -> tuple[DownloadStatus, str, str]:
+        stat = gdal.VSIStatL(self.path)
+        total = self.request.expected_size or (stat.size if stat is not None else 0)
+        folder = self.request.destination.parent
+        folder.mkdir(parents=True, exist_ok=True)
+        if total and shutil.disk_usage(folder).free < total:
+            return (
+                DownloadStatus.FAILED,
+                QCoreApplication.translate("EmiSTAC", "Not enough disk space."),
+                "",
+            )
+        parsed = (
+            parse_multihash(self.request.checksum) if self.request.checksum else None
+        )
+        hasher = _new_hasher(parsed[0], len(parsed[1])) if parsed else None
+        received = 0
+        with self.part_path.open("wb") as part:
+            while True:
+                if self._canceled.is_set():
+                    return DownloadStatus.CANCELED, "", ""
+                chunk = gdal.VSIFReadL(1, S3_CHUNK, handle)
+                if not chunk:
+                    break
+                part.write(chunk)
+                received += len(chunk)
+                if hasher is not None:
+                    hasher.update(chunk)
+                self.progress.emit(received, total)
+        if total and received != total:
+            return (
+                DownloadStatus.FAILED,
+                QCoreApplication.translate(
+                    "EmiSTAC",
+                    "Size mismatch: expected {expected} bytes, got {received}.",
+                ).format(expected=total, received=received),
+                "",
+            )
+        if hasher is not None and hasher.digest() != parsed[1]:
+            return (
+                DownloadStatus.FAILED,
+                QCoreApplication.translate("EmiSTAC", "Checksum mismatch."),
+                "",
+            )
+        return DownloadStatus.DONE, "", ""
 
 
 class DownloadManager(QObject):
@@ -358,7 +488,7 @@ class DownloadManager(QObject):
         self.inactivity_timeout_s = inactivity_timeout_s
         self._task_factory = task_factory
         self._queue: list[DownloadRequest] = []
-        self._running: dict[str, DownloadJob] = {}
+        self._running: dict[str, DownloadJob | S3DownloadJob] = {}
         self._tasks: dict[str, object] = {}
 
     def is_active(self, key: str) -> bool:
@@ -385,7 +515,11 @@ class DownloadManager(QObject):
     def _pump(self) -> None:
         while self._queue and len(self._running) < self.max_concurrent:
             request = self._queue.pop(0)
-            job = DownloadJob(request, self.inactivity_timeout_s, self)
+            job = (
+                S3DownloadJob(request, self)
+                if request.url.startswith("s3://")
+                else DownloadJob(request, self.inactivity_timeout_s, self)
+            )
             self._running[request.key] = job
             job.progress.connect(
                 lambda r, t, key=request.key: self.progress.emit(key, r, t)

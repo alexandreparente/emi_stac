@@ -4,12 +4,13 @@
 <context>
     <name>EmiSTAC</name>
     <message>
-        <location filename="../core/access.py" line="55" />
+        <location filename="../core/access.py" line="39" />
         <source>Access denied, credentials required: {path}</source>
         <translation>Acesso negado, credenciais necessárias: {path}</translation>
     </message>
     <message>
-        <location filename="../core/access.py" line="85" />
+        <location filename="../core/download_service.py" line="414" />
+        <location filename="../core/access.py" line="72" />
         <source>Could not open {path}</source>
         <translation>Não foi possível abrir {path}</translation>
     </message>
@@ -54,32 +55,35 @@
         <translation>Esta versão do GDAL não calcula o índice.</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="162" />
+        <location filename="../core/download_service.py" line="434" />
+        <location filename="../core/download_service.py" line="172" />
         <source>Not enough disk space.</source>
         <translation>Espaço em disco insuficiente.</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="219" />
+        <location filename="../core/download_service.py" line="229" />
         <source>Could not write the file (disk full?): {error}</source>
         <translation>Não foi possível gravar o arquivo (disco cheio?): {error}</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="239" />
+        <location filename="../core/download_service.py" line="249" />
         <source>Download timed out (no data received).</source>
         <translation>Tempo esgotado no download (nenhum dado recebido).</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="285" />
+        <location filename="../core/download_service.py" line="295" />
         <source>Too many redirects.</source>
         <translation>Redirecionamentos demais.</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="304" />
+        <location filename="../core/download_service.py" line="457" />
+        <location filename="../core/download_service.py" line="314" />
         <source>Size mismatch: expected {expected} bytes, got {received}.</source>
         <translation>Tamanho divergente: esperado {expected} bytes, recebido {received}.</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="313" />
+        <location filename="../core/download_service.py" line="466" />
+        <location filename="../core/download_service.py" line="323" />
         <source>Checksum mismatch.</source>
         <translation>Checksum divergente.</translation>
     </message>
@@ -381,7 +385,7 @@
         <translation>{n} arquivo(s) já existe(m). Sobrescrever?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="495" />
+        <location filename="../ui/dock_widget.py" line="496" />
         <source>{n} download(s) started.</source>
         <translation>{n} download(s) iniciado(s).</translation>
     </message>
@@ -452,53 +456,54 @@
     </message>
     <message>
         <location filename="../ui/dock_widget.py" line="657" />
-        <source>Could not download {name}: it is in an S3 bucket that needs AWS credentials, such as a requester pays bucket. EmiSTAC downloads only public files. With the credentials set in the QGIS options, under System &gt; Environment, add the image to the map instead.</source>
-        <translation>Não foi possível baixar {name}: a imagem está num bucket S3 que exige credenciais AWS, como um bucket pago pelo usuário. O EmiSTAC baixa apenas arquivos públicos. Com as credenciais definidas nas opções do QGIS, em Sistema &gt; Ambiente, adicione a imagem ao mapa.</translation>
+        <source>Could not download {name}.</source>
+        <translation>Não foi possível baixar {name}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="665" />
-        <source>{name} is in an S3 bucket that needs AWS credentials, such as a requester pays bucket or one that needs a Copernicus account. GDAL reads them from AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and the provider's other AWS options, which can be set in the QGIS options, under System &gt; Environment, followed by a restart of QGIS.</source>
-        <translation>{name} está num bucket S3 que exige credenciais AWS, como um bucket pago pelo usuário ou que exige uma conta Copernicus. O GDAL as lê de AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY e das demais opções AWS do provedor, que podem ser definidas nas opções do QGIS, em Sistema &gt; Ambiente; depois, reinicie o QGIS.</translation>
+        <location filename="../ui/dock_widget.py" line="755" />
+        <location filename="../ui/dock_widget.py" line="659" />
+        <source>Could not open {name}.</source>
+        <translation>Não foi possível abrir {name}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="674" />
+        <location filename="../ui/dock_widget.py" line="661" />
+        <source>{where} The image is in an S3 bucket that needs AWS credentials, such as a requester pays bucket or one that needs a Copernicus account. GDAL reads them from AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and other options of the provider, such as AWS_REQUEST_PAYER=requester for requester pays buckets. Set them in the QGIS options, under System &gt; Environment, and restart QGIS.</source>
+        <translation>{where} A imagem está num bucket S3 que exige credenciais AWS, como um bucket pago pelo usuário ou que exige uma conta Copernicus. O GDAL as lê de AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY e de outras opções do provedor, como AWS_REQUEST_PAYER=requester para buckets pagos pelo usuário. Defina-as nas opções do QGIS, em Sistema &gt; Ambiente, e reinicie o QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="671" />
         <source>Could not download {name}: the provider refused access (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
         <translation>Não foi possível baixar {name}: o provedor recusou o acesso (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="680" />
+        <location filename="../ui/dock_widget.py" line="677" />
         <source>The provider refused access to {name} (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
         <translation>O provedor recusou o acesso a {name} (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="686" />
+        <location filename="../ui/dock_widget.py" line="683" />
         <source>Open options</source>
         <translation>Abrir opções</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="693" />
+        <location filename="../ui/dock_widget.py" line="690" />
         <source>Edit connection</source>
         <translation>Editar conexão</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="699" />
+        <location filename="../ui/dock_widget.py" line="696" />
         <source>Credentials required</source>
         <translation>Credenciais necessárias</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="717" />
+        <location filename="../ui/dock_widget.py" line="714" />
         <source>{name}: bands not found in this image.</source>
         <translation>{name}: bandas não encontradas nesta imagem.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="743" />
+        <location filename="../ui/dock_widget.py" line="740" />
         <source>Preparing {name}…</source>
         <translation>Preparando {name}…</translation>
-    </message>
-    <message>
-        <location filename="../ui/dock_widget.py" line="758" />
-        <source>Could not open {name}.</source>
-        <translation>Não foi possível abrir {name}.</translation>
     </message>
 </context><context>
     <name>FormulaDialog</name>

@@ -4,7 +4,7 @@
 
 """Tells a refused access apart from other failures to open a raster."""
 
-from urllib.parse import urlsplit
+import re
 
 from qgis.PyQt.QtCore import QCoreApplication
 
@@ -25,26 +25,10 @@ S3_SIGNS = (
     "signaturedoesnotmatch",
     "accessdenied",
 )
-HTTP_SIGNS = (
-    "http response code: 401",
-    "http response code: 403",
-    "http error code: 401",
-    "http error code: 403",
-    "unauthorized",
-    "forbidden",
-    "access denied",
-)
-
-
+HTTP_SIGNS = ("unauthorized", "forbidden", "access denied")
+# "HTTP response code: 403", "HTTP response code on <url>: 403"...
+HTTP_DENIED_CODE = re.compile(r"http (response|error) code(?: on \S+)?:\s*40[13]\b")
 HTTP_DENIED = (401, 403)
-
-
-def download_denied_kind(url: str, status: int) -> str:
-    """S3, HTTP or "" for a download that ended with HTTP `status`."""
-    if status not in HTTP_DENIED:
-        return ""
-    host = urlsplit(url).hostname or ""
-    return S3 if host.endswith(".amazonaws.com") and ".s3" in host else HTTP
 
 
 class AccessDeniedError(RuntimeError):
@@ -63,7 +47,10 @@ class AccessDeniedError(RuntimeError):
 def denied_kind(path: str, message: str) -> str:
     """S3, HTTP or "" for a GDAL error message about `path`."""
     text = message.lower()
-    if not any(sign in text for sign in (*S3_SIGNS, *HTTP_SIGNS)):
+    if not (
+        any(sign in text for sign in (*S3_SIGNS, *HTTP_SIGNS))
+        or HTTP_DENIED_CODE.search(text)
+    ):
         return ""
     return S3 if path.startswith("/vsis3/") or "aws" in text else HTTP
 
