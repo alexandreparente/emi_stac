@@ -391,6 +391,34 @@ def test_black_borders_option(dock, tmp_path, enabled):
         QgsProject.instance().clear()
 
 
+def test_black_borders_of_8_bit_visual_image(dock, tmp_path):
+
+    # INPE Sentinel-2 TCI: three 8-bit bands, no nodata, 0 around the scene.
+    QgsProject.instance().clear()
+    path = tmp_path / "tci.tif"
+    ds = gdal.GetDriverByName("GTiff").Create(str(path), 20, 20, 3, gdal.GDT_Byte)
+    ds.SetGeoTransform([500000, 10, 0, 9000000, 0, -10])
+    srs = osr.SpatialReference()
+    srs.ImportFromEPSG(32724)
+    ds.SetProjection(srs.ExportToWkt())
+    for band in range(1, 4):
+        ds.GetRasterBand(band).WriteArray(np.full((20, 20), 80, dtype=np.uint8))
+    ds = None
+    assets = {
+        "TCI": {
+            "href": str(path),
+            "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+            "roles": ["visual"],
+        }
+    }
+    item = Item.from_dict({"id": "tci", "collection": "S2_L2A-1", "assets": assets})
+    dock.add_product(item, recipes.builtin(recipes.RGB, "natural_color"))
+    (layer,) = _wait_for_layers(1).values()
+    pixels = layer.renderer().rasterTransparency().transparentThreeValuePixelList()
+    assert len(pixels) == 1
+    QgsProject.instance().clear()
+
+
 def test_rgb_limits_cut_two_percent(tmp_path):
 
     from emi_stac.core.layers import rgb_limits

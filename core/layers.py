@@ -194,8 +194,10 @@ def open_styled_raster(path: str, name: str) -> QgsRasterLayer:
                 entry.remove(kind)
 
 
-# 8-bit visual composites are left out: black water is a real (0, 0, 0).
+# 8-bit visual images too (the INPE Sentinel-2 TCI has no nodata): they
+# keep 0 for the fill, so real black is (1, 1, 1) at least.
 FILL_TYPES = (
+    Qgis.DataType.Byte,
     Qgis.DataType.UInt16,
     Qgis.DataType.Int16,
     Qgis.DataType.UInt32,
@@ -208,8 +210,7 @@ def hide_black_borders(layer: QgsMapLayer) -> bool:
 
     Scenes served without nodata fill the area outside the image with 0,
     which QGIS draws as opaque black. A single band at 0 is kept (water can
-    be 0 in the infrared), and so are rasters with nodata, 8-bit or float
-    bands.
+    be 0 in the infrared), and so are rasters with nodata or float bands.
     """
     if layer.type() != Qgis.LayerType.Raster:
         return False
