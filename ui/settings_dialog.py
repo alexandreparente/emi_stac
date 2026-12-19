@@ -68,7 +68,7 @@ class SettingsDialog(TranslatableMixin, QDialog):
                 "Applies to layers added after the change."
             )
         )
-        form.addRow("", self.borders_check)
+        form.addRow(self.borders_check)  # aligned with the labels
 
         form = self._section(layout, self.tr("Search"))
 
