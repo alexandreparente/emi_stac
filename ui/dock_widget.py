@@ -300,8 +300,6 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             self.iface.mainWindow(),
         )
         dialog.set_conditions(self.active_filters())
-        if not dialog.rows:
-            dialog.add_row()
         dialog.accepted.connect(lambda: self._apply_filters(dialog.conditions()))
         self._filter_dialog = dialog
         dialog.open()  # modal, like the settings

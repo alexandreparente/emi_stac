@@ -608,16 +608,30 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     dialog = dock._filter_dialog  # noqa: SLF001
     assert isinstance(dialog, FilterDialog)
     assert dialog.isModal()
-    assert len(dialog.rows) == 1
-    row = dialog.rows[0]
-    row.field_combo.setCurrentIndex(row.field_combo.findData("sat:relative_orbit"))
-    assert isinstance(row.value_widget, QSpinBox)
-    assert row.value_widget.minimum() == 1
-    row.op_combo.setCurrentIndex(row.op_combo.findData(">="))
-    row.value_widget.setValue(50)
-    second = dialog.add_row()
-    assert isinstance(second.value_widget, QComboBox)  # orbit state choices
-    second.value_widget.setCurrentIndex(second.value_widget.findData("descending"))
+    assert dialog.list.count() == 0
+    # Four rows in view, the rest scrolls.
+    assert dialog.list.height() < 5 * 34
+    form = dialog.form
+    form.field_combo.setCurrentIndex(form.field_combo.findData("sat:relative_orbit"))
+    assert isinstance(form.value_widget, QSpinBox)
+    assert form.value_widget.minimum() == 1
+    form.op_combo.setCurrentIndex(form.op_combo.findData(">="))
+    form.value_widget.setValue(50)
+    dialog.submit_button.click()
+    form.field_combo.setCurrentIndex(form.field_combo.findData("sat:orbit_state"))
+    assert isinstance(form.value_widget, QComboBox)  # orbit state choices
+    form.value_widget.setCurrentIndex(form.value_widget.findData("ascending"))
+    dialog.submit_button.click()
+    assert dialog.list.count() == 2
+    assert "Filters (2)" in dialog.header.text()
+
+    # Edit the second filter from its row icon.
+    dialog.trigger(1, "edit")
+    assert dialog.submit_button.text() == "Update"
+    assert dialog.cancel_button.isVisible() or not dialog.isVisible()
+    form.value_widget.setCurrentIndex(form.value_widget.findData("descending"))
+    dialog.submit_button.click()
+    assert dialog.list.count() == 2
 
     searches = []
     monkeypatch.setattr(dock, "search", lambda: searches.append(1))
@@ -635,11 +649,15 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     # The dialog opens with the saved filters; a removed row is dropped.
     dock._show_filters()  # noqa: SLF001
     dialog = dock._filter_dialog  # noqa: SLF001
-    assert [r.condition() for r in dialog.rows] == expected
-    dialog.rows[0].remove_button.click()
-    assert [r.condition() for r in dialog.rows] == expected[1:]
+    assert dialog.conditions() == expected
+    dialog.trigger(0, "remove")
+    assert dialog.conditions() == expected[1:]
+    dialog.reject()
+    assert dock.active_filters() == expected  # Cancel keeps them
+    dock._show_filters()  # noqa: SLF001
+    dialog = dock._filter_dialog  # noqa: SLF001
     dialog.reset_button.click()
-    assert dialog.rows == []
+    assert dialog.conditions() == []
     dialog.ok_button.click()
     assert dock.active_filters() == []
     assert not dock.filter_button.isChecked()
