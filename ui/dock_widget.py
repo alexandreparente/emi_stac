@@ -60,7 +60,7 @@ from emi_stac.tasks.base_task import TaskRegistry
 from emi_stac.tasks.download_task import start_download_task
 from emi_stac.tasks.layer_task import LayerTask
 from emi_stac.tasks.vrt_task import VrtTask
-from emi_stac.ui.filter_popup import FilterPopup, describe
+from emi_stac.ui.filter_dialog import FilterDialog, describe
 from emi_stac.ui.product_details import ProductDetails
 from emi_stac.ui.result_delegate import THUMB_SIZE
 from emi_stac.ui.results_model import ResultsModel
@@ -244,7 +244,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.filter_button.setCheckable(True)
         self.filter_button.clicked.connect(self._show_filters)
         self._queryables: list[Queryable] | None = []
-        self._filter_popup: FilterPopup | None = None
+        self._filter_dialog: FilterDialog | None = None
         self._update_filter_button()
         return self.filter_button
 
@@ -291,13 +291,20 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self._update_filter_button()  # a click toggles the pressed state
         if not self._queryables:
             return
-        popup = FilterPopup(self._queryables, self)
-        popup.set_conditions(self.active_filters())
-        if not popup.rows:
-            popup.add_row()
-        popup.applied.connect(self._apply_filters)
-        self._filter_popup = popup
-        popup.show_below(self.filter_button)
+        collection = self.session.collections.get(
+            self.search_panel.current_collection()
+        )
+        dialog = FilterDialog(
+            self._queryables,
+            collection.display_name if collection else "",
+            self.iface.mainWindow(),
+        )
+        dialog.set_conditions(self.active_filters())
+        if not dialog.rows:
+            dialog.add_row()
+        dialog.accepted.connect(lambda: self._apply_filters(dialog.conditions()))
+        self._filter_dialog = dialog
+        dialog.open()  # modal, like the settings
 
     def _apply_filters(self, conditions: list[Condition]) -> None:
         key = self._filter_key()

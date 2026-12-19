@@ -2,16 +2,16 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Floating window with the filters of a collection, built from its queryables."""
+"""Dialog with the filters of a collection, built from its queryables."""
 
 from typing import Any
 
-from qgis.PyQt.QtCore import QPoint, Qt, pyqtSignal
+from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QDoubleSpinBox,
-    QFrame,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -25,7 +25,7 @@ from qgis.PyQt.QtWidgets import (
 from emi_stac.core.queryables import BOOLEAN, INTEGER, NUMBER, Queryable
 from emi_stac.models.search_params import Condition
 from emi_stac.utils.i18n import TranslatableMixin
-from emi_stac.utils.icons import vendor_icon
+from emi_stac.utils.icons import plugin_icon, vendor_icon
 
 # Shown instead of the CQL2 operators.
 OPERATOR_LABELS = {"=": "=", "<>": "≠", "<": "<", "<=": "≤", ">": ">", ">=": "≥"}
@@ -161,39 +161,52 @@ class FilterRow(TranslatableMixin, QWidget):
         return True
 
 
-class FilterPopup(TranslatableMixin, QFrame):
-    """Rows of conditions with Apply and Clear; closes when clicked outside."""
+class FilterDialog(TranslatableMixin, QDialog):
+    """Rows of conditions; OK applies them, Reset removes them all."""
 
-    applied = pyqtSignal(list)
-
-    def __init__(self, queryables: list[Queryable], parent=None) -> None:
-        super().__init__(parent, Qt.WindowType.Popup)
-        self.setFrameShape(QFrame.Shape.StyledPanel)
+    def __init__(
+        self, queryables: list[Queryable], collection: str = "", parent=None
+    ) -> None:
+        super().__init__(parent)
+        title = self.tr("Filters")
+        self.setWindowTitle(f"{title}: {collection}" if collection else title)
+        self.setWindowIcon(plugin_icon())
+        self.setMinimumWidth(560)
         self.queryables = queryables
         self.rows: list[FilterRow] = []
         layout = QVBoxLayout(self)
-        title = QLabel(self.tr("Filter the images by:"), self)
-        layout.addWidget(title)
-        self.rows_layout = QGridLayout()
+        layout.addWidget(QLabel(self.tr("Filter the images by:"), self))
+        self.rows_layout = QVBoxLayout()
         layout.addLayout(self.rows_layout)
         self.empty_label = QLabel(self.tr("No filter. Use + to add one."), self)
         self.empty_label.setEnabled(False)
         layout.addWidget(self.empty_label)
-        buttons = QHBoxLayout()
         self.add_button = QPushButton(self.tr("+ Add filter"), self)
-        self.clear_button = QPushButton(self.tr("Clear"), self)
-        self.apply_button = QPushButton(self.tr("Apply"), self)
-        self.apply_button.setDefault(True)
-        buttons.addWidget(self.add_button)
-        buttons.addStretch(1)
-        buttons.addWidget(self.clear_button)
-        buttons.addWidget(self.apply_button)
-        layout.addLayout(buttons)
+        row = QHBoxLayout()
+        row.addWidget(self.add_button)
+        row.addStretch(1)
+        layout.addLayout(row)
+        layout.addStretch(1)
+        self.buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok
+            | QDialogButtonBox.StandardButton.Cancel
+            | QDialogButtonBox.StandardButton.Reset,
+            self,
+        )
+        layout.addWidget(self.buttons)
         self.add_button.clicked.connect(lambda: self.add_row())
-        self.clear_button.clicked.connect(self._clear)
-        self.apply_button.clicked.connect(self._apply)
-        self.setMinimumWidth(420)
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
+        self.reset_button.clicked.connect(self.clear)
         self._update_empty()
+
+    @property
+    def ok_button(self) -> QPushButton:
+        return self.buttons.button(QDialogButtonBox.StandardButton.Ok)
+
+    @property
+    def reset_button(self) -> QPushButton:
+        return self.buttons.button(QDialogButtonBox.StandardButton.Reset)
 
     def add_row(self, condition: Condition | None = None) -> FilterRow | None:
         row = FilterRow(self.queryables, self)
@@ -202,7 +215,7 @@ class FilterPopup(TranslatableMixin, QFrame):
             return None
         row.removed.connect(self._remove_row)
         self.rows.append(row)
-        self.rows_layout.addWidget(row, len(self.rows), 0)
+        self.rows_layout.addWidget(row)
         self._update_empty()
         return row
 
@@ -217,24 +230,13 @@ class FilterPopup(TranslatableMixin, QFrame):
         if row in self.rows:
             self.rows.remove(row)
             self.rows_layout.removeWidget(row)
+            row.hide()
             row.deleteLater()
         self._update_empty()
-        self.adjustSize()
 
     def _update_empty(self) -> None:
         self.empty_label.setVisible(not self.rows)
 
-    def _clear(self) -> None:
+    def clear(self) -> None:
         for row in list(self.rows):
             self._remove_row(row)
-        self.applied.emit([])
-        self.close()
-
-    def _apply(self) -> None:
-        self.applied.emit(self.conditions())
-        self.close()
-
-    def show_below(self, widget: QWidget) -> None:
-        self.adjustSize()
-        self.move(widget.mapToGlobal(QPoint(0, widget.height())))
-        self.show()

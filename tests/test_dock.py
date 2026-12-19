@@ -562,13 +562,13 @@ def test_sort_menu_in_toolbar(dock, monkeypatch):
     settings.set_sort_order(SortOrder.NEWEST)
 
 
-def test_filter_button_and_popup(dock, monkeypatch):
+def test_filter_button_and_dialog(dock, monkeypatch):
     from qgis.PyQt.QtWidgets import QComboBox, QSpinBox
 
     from emi_stac.core.connections import ConnectionInfo
     from emi_stac.core.queryables import parse_queryables
     from emi_stac.models.search_params import Condition, SearchParams
-    from emi_stac.ui.filter_popup import FilterPopup
+    from emi_stac.ui.filter_dialog import FilterDialog
     from emi_stac.utils import settings
 
     url = "https://filters.example.org/v1"
@@ -605,22 +605,23 @@ def test_filter_button_and_popup(dock, monkeypatch):
     assert not dock.filter_button.isChecked()
 
     dock._show_filters()  # noqa: SLF001
-    popup = dock._filter_popup  # noqa: SLF001
-    assert isinstance(popup, FilterPopup)
-    assert len(popup.rows) == 1
-    row = popup.rows[0]
+    dialog = dock._filter_dialog  # noqa: SLF001
+    assert isinstance(dialog, FilterDialog)
+    assert dialog.isModal()
+    assert len(dialog.rows) == 1
+    row = dialog.rows[0]
     row.field_combo.setCurrentIndex(row.field_combo.findData("sat:relative_orbit"))
     assert isinstance(row.value_widget, QSpinBox)
     assert row.value_widget.minimum() == 1
     row.op_combo.setCurrentIndex(row.op_combo.findData(">="))
     row.value_widget.setValue(50)
-    second = popup.add_row()
+    second = dialog.add_row()
     assert isinstance(second.value_widget, QComboBox)  # orbit state choices
     second.value_widget.setCurrentIndex(second.value_widget.findData("descending"))
 
     searches = []
     monkeypatch.setattr(dock, "search", lambda: searches.append(1))
-    popup.apply_button.click()
+    dialog.ok_button.click()
     expected = [
         Condition("sat:relative_orbit", ">=", 50),
         Condition("sat:orbit_state", "=", "descending"),
@@ -631,13 +632,15 @@ def test_filter_button_and_popup(dock, monkeypatch):
     assert "Orbit State = descending" in dock.filter_button.toolTip()
     assert searches == []  # no results yet
 
-    # The popup opens with the saved filters; a removed row is dropped.
+    # The dialog opens with the saved filters; a removed row is dropped.
     dock._show_filters()  # noqa: SLF001
-    popup = dock._filter_popup  # noqa: SLF001
-    assert [r.condition() for r in popup.rows] == expected
-    popup.rows[0].remove_button.click()
-    assert [r.condition() for r in popup.rows] == expected[1:]
-    popup.clear_button.click()
+    dialog = dock._filter_dialog  # noqa: SLF001
+    assert [r.condition() for r in dialog.rows] == expected
+    dialog.rows[0].remove_button.click()
+    assert [r.condition() for r in dialog.rows] == expected[1:]
+    dialog.reset_button.click()
+    assert dialog.rows == []
+    dialog.ok_button.click()
     assert dock.active_filters() == []
     assert not dock.filter_button.isChecked()
 
