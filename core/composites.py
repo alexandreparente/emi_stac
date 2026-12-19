@@ -17,7 +17,12 @@ from qgis.PyQt.QtCore import QCoreApplication
 from emi_stac.core import recipes
 from emi_stac.core.formula import muparser_expression, qgis_expression
 from emi_stac.core.recipes import Recipe, formula_bands
-from emi_stac.core.rgb_composer import find_by_rules, load_rules
+from emi_stac.core.rgb_composer import (
+    find_by_rules,
+    load_rules,
+    select_rgb,
+    single_image,
+)
 from emi_stac.models.asset import Asset, LayerKind
 from emi_stac.models.item import Item
 
@@ -84,6 +89,28 @@ def product_assets(item: Item, recipe: Recipe) -> list[Asset]:
     if not found or None in found:
         return []
     return found
+
+
+def natural_color(item: Item) -> tuple[Asset | None, list[Asset], str]:
+    """What the card eye opens: one image, or the red, green and blue bands.
+
+    The reason is set when there is nothing to open.
+    """
+    selection = select_rgb(item)
+    if selection.visual is not None:
+        return selection.visual, [], ""
+    # The recipe also matches band aliases and asset keys.
+    natural = recipes.builtin(recipes.RGB, "natural_color")
+    bands = selection.bands or product_assets(item, natural)
+    if bands:
+        return None, bands, ""
+    image = single_image(item)
+    return image, [], "" if image is not None else selection.reason
+
+
+def can_view(item: Item) -> bool:
+    image, bands, _reason = natural_color(item)
+    return image is not None or bool(bands)
 
 
 def available_products(item: Item) -> tuple[list[Recipe], list[Recipe]]:

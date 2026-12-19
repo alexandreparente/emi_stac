@@ -8,6 +8,7 @@ from qgis.PyQt.QtCore import QLocale, QPoint, QRect, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPixmap
 from qgis.PyQt.QtWidgets import QApplication, QStyle, QStyledItemDelegate
 
+from emi_stac.core.composites import can_view
 from emi_stac.models.item import Item
 from emi_stac.ui.results_model import ITEM_ROLE, STATE_NONE, THUMBNAIL_STATE_ROLE
 from emi_stac.utils.icons import icon
@@ -77,6 +78,15 @@ class ResultDelegate(QStyledItemDelegate):
         self.cloud_icon = icon("cloud")
         self.placeholder = icon("cloud")
         self.hover: tuple[int, str] | None = None
+        self._viewable: dict[str, bool] = {}
+
+    def enabled(self, item: Item, action: str) -> bool:
+        """The eye is grey when the item has no image or RGB bands to open."""
+        if action != ACTION_VIEW:
+            return True
+        if item.uid not in self._viewable:
+            self._viewable[item.uid] = can_view(item)
+        return self._viewable[item.uid]
 
     def sizeHint(self, option, index) -> QSize:  # noqa: ARG002
         return QSize(option.rect.width(), ROW_HEIGHT)
@@ -176,7 +186,8 @@ class ResultDelegate(QStyledItemDelegate):
             text_color if selected else None,
         )
         for name, area in actions.items():
-            if self.hover == (index.row(), name):
+            enabled = self.enabled(item, name)
+            if enabled and self.hover == (index.row(), name):
                 hover = QColor(option.palette.color(QPalette.ColorRole.Highlight))
                 hover.setAlpha(40)
                 painter.setPen(Qt.PenStyle.NoPen)
@@ -187,13 +198,18 @@ class ResultDelegate(QStyledItemDelegate):
                 self.icons[name],
                 area.adjusted(offset, offset, -offset, -offset),
                 text_color if selected else None,
+                enabled=enabled,
             )
         painter.restore()
 
     @staticmethod
-    def _paint_icon(painter, source: QIcon, area: QRect, color) -> None:
+    def _paint_icon(
+        painter, source: QIcon, area: QRect, color, *, enabled: bool = True
+    ) -> None:
         # on a selected card the icons take the highlighted text color
-        if color is None:
+        if not enabled:
+            source.paint(painter, area, mode=QIcon.Mode.Disabled)
+        elif color is None:
             source.paint(painter, area)
         else:
             painter.drawPixmap(area, tinted(source, area.width(), color))

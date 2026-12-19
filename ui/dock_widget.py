@@ -31,7 +31,7 @@ from emi_stac.core.asset_service import (
     needs_download_to_load,
     safe_name,
 )
-from emi_stac.core.composites import product_assets
+from emi_stac.core.composites import natural_color, product_assets
 from emi_stac.core.download_service import DownloadManager, DownloadRequest
 from emi_stac.core.layers import (
     FootprintLayer,
@@ -42,7 +42,6 @@ from emi_stac.core.layers import (
     needs_local_copy,
 )
 from emi_stac.core.recipes import Recipe
-from emi_stac.core.rgb_composer import select_rgb, single_image
 from emi_stac.core.session import StacSession
 from emi_stac.core.thumbnail_loader import ThumbnailLoader
 from emi_stac.models.asset import Asset
@@ -590,18 +589,12 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     def add_product(self, item: Item, product: Recipe) -> None:
         natural = recipes.builtin(recipes.RGB, "natural_color")
         if product.key == natural.key and product.bands == natural.bands:
-            selection = select_rgb(item)
-            if selection.visual is not None:
-                self.load_asset(item, selection.visual)
+            image, assets, reason = natural_color(item)
+            if image is not None:
+                self.load_asset(item, image)
                 return
-            # The recipe also matches band aliases and asset keys.
-            assets = selection.bands or product_assets(item, product)
             if not assets:
-                single = single_image(item)
-                if single is not None:
-                    self.load_asset(item, single)
-                    return
-                self.message(selection.reason, Qgis.MessageLevel.Warning)
+                self.message(reason, Qgis.MessageLevel.Warning)
                 return
         else:
             assets = product_assets(item, product)

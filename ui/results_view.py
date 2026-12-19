@@ -45,11 +45,15 @@ class ResultsView(TranslatableMixin, QListView):
         super().resizeEvent(event)
         self._timer.start()
 
-    def _action_at(self, pos: QPoint):
+    def _action_at(self, pos: QPoint, *, enabled_only: bool = True):
         index = self.indexAt(pos)
         if not index.isValid():
             return index, None
-        return index, self.card_delegate.action_at(self.visualRect(index), pos)
+        action = self.card_delegate.action_at(self.visualRect(index), pos)
+        item = index.data(ITEM_ROLE)
+        if enabled_only and action and not self.card_delegate.enabled(item, action):
+            return index, None
+        return index, action
 
     def mouseMoveEvent(self, event) -> None:
         index, action = self._action_at(event_position(event))
@@ -82,13 +86,19 @@ class ResultsView(TranslatableMixin, QListView):
 
     def viewportEvent(self, event) -> bool:
         if event.type() == QEvent.Type.ToolTip:
-            _index, action = self._action_at(event.pos())
+            index, action = self._action_at(event.pos(), enabled_only=False)
             tips = {
                 ACTION_VIEW: self.tr("View on map (natural color)"),
                 ACTION_DOWNLOAD: self.tr("Choose files to download"),
             }
             if action:
-                QToolTip.showText(event.globalPos(), tips[action], self)
+                tip = tips[action]
+                if not self.card_delegate.enabled(index.data(ITEM_ROLE), action):
+                    tip = self.tr(
+                        "Nothing to show in natural color: no image or red, "
+                        "green and blue bands."
+                    )
+                QToolTip.showText(event.globalPos(), tip, self)
                 return True
         return super().viewportEvent(event)
 

@@ -194,6 +194,31 @@ def test_eye_opens_a_single_band_image(dock, tmp_path):
     QgsProject.instance().clear()
 
 
+def test_eye_is_grey_without_image_or_rgb_bands():
+
+    from emi_stac.ui.result_delegate import ACTION_DOWNLOAD, ACTION_VIEW, ResultDelegate
+
+    cog = "image/tiff; application=geotiff; profile=cloud-optimized"
+    radar = Item.from_dict(
+        {
+            "id": "s1",
+            "collection": "sentinel-1-rtc",
+            "assets": {k: {"href": f"/x/{k}.tif", "type": cog} for k in ("vv", "vh")},
+        }
+    )
+    pan = Item.from_dict(
+        {
+            "id": "pan",
+            "collection": "c",
+            "assets": {"b1": {"href": "/x/b.tif", "type": cog}},
+        }
+    )
+    delegate = ResultDelegate()
+    assert not delegate.enabled(radar, ACTION_VIEW)
+    assert delegate.enabled(radar, ACTION_DOWNLOAD)
+    assert delegate.enabled(pan, ACTION_VIEW)
+
+
 def test_task_layers_are_created_in_main_thread(dock, tmp_path, monkeypatch):
 
     # A QGIS layer or CRS built in a worker thread breaks the transforms.
