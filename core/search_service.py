@@ -14,7 +14,7 @@ from qgis.core import QgsFeedback, QgsGeometry
 from emi_stac.models.catalog import Capabilities, CloudFilterMode, ItemPage
 from emi_stac.models.item import Item
 from emi_stac.models.link import Link, find_link, parse_links
-from emi_stac.models.search_params import SearchParams
+from emi_stac.models.search_params import SearchParams, SortOrder
 from emi_stac.utils.authentication import ConnectionAuth
 from emi_stac.utils.geometry import bbox_to_geometry, geojson_to_geometry
 from emi_stac.utils.network import CanceledError, request_json
@@ -50,6 +50,20 @@ class SearchPlan:
     request: SearchRequest
     client_filter: ClientFilter
     cloud_mode: CloudFilterMode
+    # Set when the catalog does not sort: the loaded items are sorted here.
+    local_sort: SortOrder | None = None
+
+
+def sort_items(items: list[Item], order: SortOrder) -> list[Item]:
+    """Local sort; items without the date or cloud cover go last."""
+    if order == SortOrder.LEAST_CLOUDY:
+        known = [it for it in items if it.cloud_cover is not None]
+        rest = [it for it in items if it.cloud_cover is None]
+        return sorted(known, key=lambda it: it.cloud_cover) + rest
+    known = [it for it in items if it.acquired is not None]
+    rest = [it for it in items if it.acquired is None]
+    known.sort(key=lambda it: it.acquired, reverse=order == SortOrder.NEWEST)
+    return known + rest
 
 
 STATIC = "STATIC"
@@ -69,7 +83,7 @@ def build_static_browse(params: SearchParams, collection_url: str) -> SearchPlan
     request = SearchRequest(
         STATIC, collection_url, {"offset": 0, "limit": params.limit}
     )
-    return SearchPlan(request, client, CloudFilterMode.CLIENT)
+    return SearchPlan(request, client, CloudFilterMode.CLIENT, params.sort)
 
 
 def build_search(params: SearchParams, caps: Capabilities) -> SearchPlan:
@@ -92,7 +106,8 @@ def build_search(params: SearchParams, caps: Capabilities) -> SearchPlan:
         request = _post_request(params, caps, cloud_mode, use_intersects=use_intersects)
     else:
         request = _get_request(params, caps, cloud_mode)
-    return SearchPlan(request, client, cloud_mode)
+    local_sort = None if caps.sort else params.sort
+    return SearchPlan(request, client, cloud_mode, local_sort)
 
 
 def _bbox(params: SearchParams) -> list[float] | None:
@@ -119,6 +134,9 @@ def _get_request(
     if cloud_mode == CloudFilterMode.CQL2_TEXT:
         query["filter"] = f"eo:cloud_cover <= {params.max_cloud}"
         query["filter-lang"] = "cql2-text"
+    sortby = params.sortby_get() if caps.sort else None
+    if sortby:
+        query["sortby"] = sortby
     url = f"{caps.search_url}?{urlencode(query, safe=',/:')}"
     return SearchRequest("GET", url)
 
@@ -154,6 +172,9 @@ def _post_request(
             body["filter"] = f"eo:cloud_cover <= {params.max_cloud}"
     elif cloud_mode == CloudFilterMode.QUERY:
         body["query"] = {"eo:cloud_cover": {"lte": params.max_cloud}}
+    sortby = params.sortby_post() if caps.sort else None
+    if sortby:
+        body["sortby"] = sortby
     return SearchRequest("POST", caps.search_url, body)
 
 

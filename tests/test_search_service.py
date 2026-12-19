@@ -14,9 +14,11 @@ from emi_stac.core.search_service import (
     build_static_browse,
     next_request,
     parse_item_page,
+    sort_items,
 )
 from emi_stac.models.catalog import CloudFilterMode
-from emi_stac.models.search_params import SearchParams
+from emi_stac.models.item import Item
+from emi_stac.models.search_params import SearchParams, SortOrder
 
 POLYGON = {
     "type": "Polygon",
@@ -126,3 +128,48 @@ def test_static_browse_plan():
     assert plan.request.method == STATIC
     assert plan.request.body == {"offset": 0, "limit": 5}
     assert plan.client_filter.intersects is not None
+
+
+def test_sortby_get_and_post(load_fixture):
+    caps = _caps(load_fixture)
+    assert caps.sort
+    params = SearchParams(collections=["c"], sort=SortOrder.NEWEST)
+    plan = build_search(params, caps)
+    assert plan.request.method == "GET"
+    query = parse_qs(urlsplit(plan.request.url).query)
+    assert query["sortby"] == ["-properties.datetime"]
+    assert plan.local_sort is None
+
+    params = SearchParams(intersects=POLYGON, sort=SortOrder.LEAST_CLOUDY)
+    plan = build_search(params, caps)
+    assert plan.request.method == "POST"
+    assert plan.request.body["sortby"] == [
+        {"field": "properties.eo:cloud_cover", "direction": "asc"}
+    ]
+    oldest = SearchParams(sort=SortOrder.OLDEST)
+    assert "sortby=%2Bproperties.datetime" in build_search(oldest, caps).request.url
+
+
+def test_local_sort_without_the_extension(load_fixture):
+    caps = _caps(load_fixture, "bdc_landing.json")
+    caps.sort = False
+    plan = build_search(SearchParams(sort=SortOrder.OLDEST), caps)
+    assert "sortby" not in plan.request.url
+    assert plan.local_sort == SortOrder.OLDEST
+    static = build_static_browse(SearchParams(sort=SortOrder.NEWEST), "https://x/c")
+    assert static.local_sort == SortOrder.NEWEST
+
+
+def _item(uid, day=None, cloud=None):
+    props = {"datetime": f"2026-01-{day:02d}T10:00:00Z" if day else None}
+    if cloud is not None:
+        props["eo:cloud_cover"] = cloud
+    return Item.from_dict({"id": uid, "collection": "c", "properties": props})
+
+
+def test_sort_items_puts_unknown_last():
+    items = [_item("a", 3, 50), _item("b", None, None), _item("c", 1, 5), _item("d", 9)]
+    ids = lambda found: [it.id for it in found]  # noqa: E731
+    assert ids(sort_items(items, SortOrder.NEWEST)) == ["d", "a", "c", "b"]
+    assert ids(sort_items(items, SortOrder.OLDEST)) == ["c", "a", "d", "b"]
+    assert ids(sort_items(items, SortOrder.LEAST_CLOUDY)) == ["c", "a", "b", "d"]

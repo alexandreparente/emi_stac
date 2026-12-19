@@ -4,8 +4,23 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from enum import Enum
 
 MAX_CLOUD = 100
+
+
+class SortOrder(Enum):
+    NEWEST = "newest"
+    OLDEST = "oldest"
+    LEAST_CLOUDY = "least_cloudy"
+
+
+# STAC sort extension: (field, direction) of each order.
+SORT_FIELDS = {
+    SortOrder.NEWEST: ("properties.datetime", "desc"),
+    SortOrder.OLDEST: ("properties.datetime", "asc"),
+    SortOrder.LEAST_CLOUDY: ("properties.eo:cloud_cover", "asc"),
+}
 
 
 def to_rfc3339(value: datetime) -> str:
@@ -23,6 +38,7 @@ class SearchParams:
     end: datetime | None = None
     max_cloud: int | None = None
     limit: int = 50
+    sort: SortOrder | None = None
 
     def datetime_range(self) -> str | None:
         """RFC 3339 instant or interval, open ends as '..'."""
@@ -33,6 +49,19 @@ class SearchParams:
         start = to_rfc3339(self.start) if self.start else ".."
         end = to_rfc3339(self.end) if self.end else ".."
         return f"{start}/{end}"
+
+    def sortby_get(self) -> str | None:
+        """GET form, e.g. "-properties.datetime"."""
+        if self.sort is None:
+            return None
+        name, direction = SORT_FIELDS[self.sort]
+        return ("-" if direction == "desc" else "+") + name
+
+    def sortby_post(self) -> list[dict] | None:
+        if self.sort is None:
+            return None
+        name, direction = SORT_FIELDS[self.sort]
+        return [{"field": name, "direction": direction}]
 
     @property
     def has_cloud_filter(self) -> bool:

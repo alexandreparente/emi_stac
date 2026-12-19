@@ -10,6 +10,8 @@ from typing import Any
 from qgis.core import QgsApplication, QgsSettings
 from qgis.PyQt.QtGui import QColor
 
+from emi_stac.models.search_params import SortOrder
+
 PREFIX = "EmiSTAC/"
 OLD_PREFIX = "emiSTAC/"  # before the plugin name was written EmiSTAC
 
@@ -131,6 +133,17 @@ def last_search() -> dict:
         "max_cloud": value("search/maxCloud", DEFAULT_MAX_CLOUD, int),
         "aoi_mode": value("search/aoiMode", "canvas", str),
     }
+
+
+def sort_order() -> SortOrder:
+    try:
+        return SortOrder(value("search/sortOrder", SortOrder.NEWEST.value, str))
+    except ValueError:
+        return SortOrder.NEWEST
+
+
+def set_sort_order(order: SortOrder) -> None:
+    set_value("search/sortOrder", order.value)
 
 
 def save_last_search(collections: list[str], max_cloud: int, aoi_mode: str) -> None:

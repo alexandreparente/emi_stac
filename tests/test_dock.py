@@ -520,3 +520,43 @@ def test_downloaded_asset_is_added_to_map(dock, tmp_path, monkeypatch):
     assert [layer.name() for layer in layers] == ["remote nir"]
     assert layers[0].source() == str(destination)
     QgsProject.instance().clear()
+
+
+def test_sort_menu_in_toolbar(dock, monkeypatch):
+    from emi_stac.models.catalog import ItemPage
+    from emi_stac.models.search_params import SortOrder
+    from emi_stac.utils import settings
+
+    settings.set_sort_order(SortOrder.NEWEST)
+    labels = [a.text() for a in dock.sort_button.menu().actions()]
+    assert labels == ["Newest first", "Oldest first", "Least cloudy first"]
+    assert dock.sort_actions[SortOrder.NEWEST].isChecked()
+    assert "Newest first" in dock.sort_button.toolTip()
+
+    searches = []
+    monkeypatch.setattr(dock, "search", lambda: searches.append(1))
+    dock.sort_actions[SortOrder.OLDEST].trigger()
+    assert settings.sort_order() == SortOrder.OLDEST
+    assert searches == []  # nothing to search again yet
+
+    items = [
+        Item.from_dict(
+            {
+                "id": f"s{day}",
+                "collection": "c",
+                "properties": {"datetime": f"2026-01-0{day}T10:00:00Z"},
+            }
+        )
+        for day in (5, 2, 8)
+    ]
+    # A catalog without the sort extension: the loaded images are sorted here.
+    dock._local_sort = SortOrder.OLDEST  # noqa: SLF001
+    dock._on_page_loaded(ItemPage(items[:2]), False)  # noqa: SLF001
+    dock._on_page_loaded(ItemPage(items[2:]), True)  # noqa: SLF001
+    assert [it.id for it in dock.model.items] == ["s2", "s5", "s8"]
+
+    dock.sort_actions[SortOrder.LEAST_CLOUDY].trigger()
+    assert searches == [1]
+    dock.sort_actions[SortOrder.LEAST_CLOUDY].setEnabled(False)  # no eo:cloud_cover
+    assert dock.sort_order() == SortOrder.NEWEST
+    settings.set_sort_order(SortOrder.NEWEST)

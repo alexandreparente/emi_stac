@@ -29,6 +29,7 @@ class Capabilities:
     filter_cql2_text: bool = False
     filter_cql2_json: bool = False
     query: bool = False
+    sort: bool = False
     conformance: list[str] = field(default_factory=list)
 
     @property

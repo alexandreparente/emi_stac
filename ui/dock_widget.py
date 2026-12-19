@@ -15,11 +15,13 @@ from qgis.PyQt.QtWidgets import (
     QFileDialog,
     QFrame,
     QLabel,
+    QMenu,
     QMessageBox,
     QPushButton,
     QStackedWidget,
     QStyle,
     QToolBar,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -42,11 +44,13 @@ from emi_stac.core.layers import (
     needs_local_copy,
 )
 from emi_stac.core.recipes import Recipe
+from emi_stac.core.search_service import sort_items
 from emi_stac.core.session import StacSession
 from emi_stac.core.thumbnail_loader import ThumbnailLoader
 from emi_stac.models.asset import Asset
 from emi_stac.models.catalog import CloudFilterMode, ItemPage
 from emi_stac.models.item import Item
+from emi_stac.models.search_params import SortOrder
 from emi_stac.tasks.base_task import TaskRegistry
 from emi_stac.tasks.download_task import start_download_task
 from emi_stac.tasks.layer_task import LayerTask
@@ -59,8 +63,9 @@ from emi_stac.ui.search_panel import SearchPanel
 from emi_stac.ui.widgets.notice_panel import NoticePanel
 from emi_stac.utils import settings
 from emi_stac.utils.authentication import ConnectionAuth, register_gdal_credentials
+from emi_stac.utils.compat import QAction, QActionGroup
 from emi_stac.utils.i18n import TranslatableMixin
-from emi_stac.utils.icons import icon, plugin_icon
+from emi_stac.utils.icons import icon, plugin_icon, vendor_icon
 
 PAGE_SEARCH = 0
 PAGE_DETAILS = 1
@@ -167,10 +172,63 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         )
         self.footprints_action.setCheckable(True)
         self.toolbar.addSeparator()
+        self.toolbar.addWidget(self._build_sort_button(self.toolbar))
+        self.toolbar.addSeparator()
         self.settings_action = self.toolbar.addAction(
             QgsApplication.getThemeIcon("/mActionOptions.svg"), self.tr("Settings…")
         )
         return self.toolbar
+
+    def _sort_labels(self) -> dict[SortOrder, str]:
+        return {
+            SortOrder.NEWEST: self.tr("Newest first"),
+            SortOrder.OLDEST: self.tr("Oldest first"),
+            SortOrder.LEAST_CLOUDY: self.tr("Least cloudy first"),
+        }
+
+    def _build_sort_button(self, parent: QWidget) -> QToolButton:
+        self.sort_button = QToolButton(parent)
+        self.sort_button.setIcon(vendor_icon("arrow-down-wide-short"))
+        self.sort_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(self.sort_button)
+        group = QActionGroup(menu)
+        self.sort_actions: dict[SortOrder, QAction] = {}
+        for order, label in self._sort_labels().items():
+            action = menu.addAction(label)
+            action.setCheckable(True)
+            group.addAction(action)
+            action.triggered.connect(lambda _c, order=order: self._set_sort(order))
+            self.sort_actions[order] = action
+        self.sort_actions[settings.sort_order()].setChecked(True)
+        self.sort_button.setMenu(menu)
+        self._local_sort: SortOrder | None = None
+        self._update_sort_tooltip()
+        return self.sort_button
+
+    def sort_order(self) -> SortOrder:
+        """Chosen order; least cloudy falls back to newest without cloud cover."""
+        order = settings.sort_order()
+        if order == SortOrder.LEAST_CLOUDY and not self.sort_actions[order].isEnabled():
+            return SortOrder.NEWEST
+        return order
+
+    def _set_sort(self, order: SortOrder) -> None:
+        if order == settings.sort_order():
+            return
+        settings.set_sort_order(order)
+        self._update_sort_tooltip()
+        if self.model.rowCount():
+            self.search()
+
+    def _update_sort_tooltip(self) -> None:
+        text = self.tr("Sort results: {order}").format(
+            order=self._sort_labels()[self.sort_order()]
+        )
+        if self._local_sort is not None:
+            text += "\n" + self.tr(
+                "The catalog does not sort; only the loaded images are sorted."
+            )
+        self.sort_button.setToolTip(text)
 
     def _connect(self) -> None:
         panel = self.search_panel
@@ -298,6 +356,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         collection = self.session.collections.get(collection_id)
         has_eo = collection.has_eo if collection else None
         self.search_panel.set_cloud_enabled(has_eo is not False)
+        self.sort_actions[SortOrder.LEAST_CLOUDY].setEnabled(has_eo is not False)
+        self._update_sort_tooltip()
 
     # search
 
@@ -311,12 +371,15 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             self.search_panel.cloud_slider.value(),
             self.search_panel.aoi_mode(),
         )
+        params.sort = self.sort_order()
         plan = self.session.search(params)
         if plan is None:
             self.message(
                 self.tr("This catalog cannot be searched."), Qgis.MessageLevel.Warning
             )
             return
+        self._local_sort = plan.local_sort
+        self._update_sort_tooltip()
         self.search_panel.set_searching(True)
         self.count_label.setText(self.tr("Searching…"))
         if params.has_cloud_filter and plan.cloud_mode == CloudFilterMode.CLIENT:
@@ -336,8 +399,16 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     def _on_page_loaded(self, page: ItemPage, append: bool) -> None:  # noqa: FBT001
         self.search_panel.set_searching(False)
         self.more_button.setEnabled(True)
-        if append:
+        if append and self._local_sort is not None:
+            # The catalog does not sort: the loaded images are sorted here.
+            items = self.model.items + page.items
+            self.model.set_items(sort_items(items, self._local_sort))
+        elif append:
             self.model.append_items(page.items)
+        elif self._local_sort is not None:
+            self.thumbnails.clear_queue()
+            self.model.set_items(sort_items(page.items, self._local_sort))
+            self.view.scrollToTop()
         else:
             self.thumbnails.clear_queue()
             self.model.set_items(page.items)

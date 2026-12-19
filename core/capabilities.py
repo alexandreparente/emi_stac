@@ -19,6 +19,7 @@ _ITEM_SEARCH = re.compile(r"api\.stacspec\.org/v1\.[^/]*/item-search$")
 _CORE = re.compile(r"api\.stacspec\.org/v1\.[^/]*/core$")
 _FILTER = re.compile(r"api\.stacspec\.org/v1\.[^/]*/item-search#filter$")
 _QUERY = re.compile(r"api\.stacspec\.org/v1\.[^/]*/item-search#query$")
+_SORT = re.compile(r"api\.stacspec\.org/v1\.[^/]*/item-search#sort$")
 _CQL2_TEXT = re.compile(r"opengis\.net/spec/cql2/1\.0/conf/cql2-text$")
 _CQL2_JSON = re.compile(r"opengis\.net/spec/cql2/1\.0/conf/cql2-json$")
 _FILTER_GENERIC = re.compile(r"/filter$|#filter$")
@@ -68,6 +69,7 @@ def parse_capabilities(
         filter_cql2_text=cql2_text,
         filter_cql2_json=cql2_json,
         query=_matches(_QUERY, classes),
+        sort=_matches(_SORT, classes),
         conformance=classes,
     )
 
