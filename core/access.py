@@ -4,6 +4,8 @@
 
 """Tells a refused access apart from other failures to open a raster."""
 
+from urllib.parse import urlsplit
+
 from qgis.PyQt.QtCore import QCoreApplication
 
 try:
@@ -32,6 +34,17 @@ HTTP_SIGNS = (
     "forbidden",
     "access denied",
 )
+
+
+HTTP_DENIED = (401, 403)
+
+
+def download_denied_kind(url: str, status: int) -> str:
+    """S3, HTTP or "" for a download that ended with HTTP `status`."""
+    if status not in HTTP_DENIED:
+        return ""
+    host = urlsplit(url).hostname or ""
+    return S3 if host.endswith(".amazonaws.com") and ".s3" in host else HTTP
 
 
 class AccessDeniedError(RuntimeError):

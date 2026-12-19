@@ -9,7 +9,17 @@ import pytest
 from qgis.testing.mocked import get_iface
 
 from emi_stac.core import access
-from emi_stac.core.access import AccessDeniedError, denied_kind, open_dataset
+from emi_stac.core.access import (
+    AccessDeniedError,
+    denied_kind,
+    download_denied_kind,
+    open_dataset,
+)
+from emi_stac.core.download_service import (
+    DownloadRequest,
+    DownloadResult,
+    DownloadStatus,
+)
 from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
 from emi_stac.ui.dock_widget import EmiStacDock
@@ -142,3 +152,46 @@ def test_composition_without_credentials_says_so(dock, monkeypatch, tmp_path):
     dock._on_vrt_done(task)  # noqa: SLF001
     _click(dock, "Open options")
     assert calls == [{"currentPage": "mOptionsPageSystem"}]
+
+
+@pytest.mark.parametrize(
+    ("url", "status", "kind"),
+    [
+        ("https://usgs-landsat.s3.amazonaws.com/a.TIF", 403, access.S3),
+        ("https://naip-analytic.s3.us-west-2.amazonaws.com/a.tif", 403, access.S3),
+        ("https://download.dataspace.copernicus.eu/odata/v1/a", 401, access.HTTP),
+        ("https://data.inpe.br/a.tif", 404, ""),
+        ("https://usgs-landsat.s3.amazonaws.com/a.TIF", 500, ""),
+    ],
+)
+def test_download_denied_kind(url, status, kind):
+    assert download_denied_kind(url, status) == kind
+
+
+@pytest.mark.parametrize(
+    ("url", "status", "expected"),
+    [
+        ("https://usgs-landsat.s3.amazonaws.com/a.TIF", 403, "Open options"),
+        ("https://data.example.org/a.tif", 401, "Edit connection"),
+        ("https://data.example.org/a.tif", 404, None),
+    ],
+)
+def test_refused_download_says_so(dock, tmp_path, url, status, expected):
+    from qgis.PyQt.QtWidgets import QPushButton
+
+    for card in list(dock.notice.cards):
+        card.dismiss()
+    request = DownloadRequest(url, tmp_path / "a.tif", label="scene red")
+    dock.downloads.finished.emit(
+        DownloadResult(request, DownloadStatus.FAILED, f"HTTP {status}", status)
+    )
+    card = dock.notice.cards[-1]
+    assert "scene red" in card.text.text()
+    buttons = [b.text() for b in card.findChildren(QPushButton) if b.text()]
+    if expected is None:
+        assert card.title.text() != "Credentials required"
+        assert "HTTP 404" in card.text.text()
+    else:
+        assert card.title.text() == "Credentials required"
+        assert "download" in card.text.text()
+        assert expected in buttons

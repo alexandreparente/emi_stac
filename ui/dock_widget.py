@@ -500,7 +500,10 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     def _on_download_finished(self, result) -> None:
         pending = self._pending_load.pop(result.request.key, None)
         if not result.ok:
-            if result.error:
+            kind = access.download_denied_kind(result.request.url, result.http_status)
+            if kind:
+                self._warn_denied(result.request.label, kind, download=True)
+            elif result.error:
                 self.message(
                     self.tr("Download failed: {name}: {error}").format(
                         name=result.request.label, error=result.error
@@ -647,9 +650,18 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             ],
         )
 
-    def _warn_denied(self, name: str, kind: str) -> None:
+    def _warn_denied(self, name: str, kind: str, *, download: bool = False) -> None:
         """Explains a refused access and opens where the credentials go."""
-        if kind == access.S3:
+        if kind == access.S3 and download:
+            # Downloads are plain HTTPS requests, which AWS keys do not sign.
+            text = self.tr(
+                "Could not download {name}: it is in an S3 bucket that needs "
+                "AWS credentials, such as a requester pays bucket. EmiSTAC "
+                "downloads only public files. With the credentials set in the "
+                "QGIS options, under System > Environment, add the image to "
+                "the map instead."
+            ).format(name=name)
+        elif kind == access.S3:
             text = self.tr(
                 "{name} is in an S3 bucket that needs AWS credentials, such as "
                 "a requester pays bucket or one that needs a Copernicus "
@@ -658,6 +670,18 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 "which can be set in the QGIS options, under System > "
                 "Environment, followed by a restart of QGIS."
             ).format(name=name)
+        elif download:
+            text = self.tr(
+                "Could not download {name}: the provider refused access "
+                "(HTTP 401 or 403). Check the authentication of the STAC "
+                "connection."
+            ).format(name=name)
+        else:
+            text = self.tr(
+                "The provider refused access to {name} (HTTP 401 or 403). "
+                "Check the authentication of the STAC connection."
+            ).format(name=name)
+        if kind == access.S3:
             choice = (
                 self.tr("Open options"),
                 lambda: self.iface.showOptionsDialog(
@@ -665,10 +689,6 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 ),
             )
         else:
-            text = self.tr(
-                "The provider refused access to {name} (HTTP 401 or 403). "
-                "Check the authentication of the STAC connection."
-            ).format(name=name)
             choice = (
                 self.tr("Edit connection"),
                 lambda: self.iface.openDataSourceManagerPage("stac"),

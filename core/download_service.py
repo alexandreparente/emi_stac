@@ -72,6 +72,7 @@ class DownloadResult:
     request: DownloadRequest
     status: DownloadStatus
     error: str = ""
+    http_status: int = 0  # of a refused request, e.g. 403
 
     @property
     def ok(self) -> bool:
@@ -134,6 +135,7 @@ class DownloadJob(QObject):
         self._abort_reason: DownloadStatus | None = None
         self._abort_error = ""
         self._received = 0
+        self._http_status = 0
         self._done = False
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -266,6 +268,7 @@ class DownloadJob(QObject):
             return
         if reply.error() != QNetworkReply.NetworkError.NoError or status >= HTTP_ERROR:
             message = http_error_message(status) if status else reply.errorString()
+            self._http_status = status
             self._finish(DownloadStatus.FAILED, message)
             return
         self._complete()
@@ -331,7 +334,9 @@ class DownloadJob(QObject):
                 log_warning(f"Could not remove {self.part_path}")
         if error:
             log_warning(f"{self.request.label or self.request.url}: {error}")
-        self.finished.emit(DownloadResult(self.request, status, error))
+        self.finished.emit(
+            DownloadResult(self.request, status, error, self._http_status)
+        )
 
 
 class DownloadManager(QObject):

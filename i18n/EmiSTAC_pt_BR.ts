@@ -4,12 +4,12 @@
 <context>
     <name>EmiSTAC</name>
     <message>
-        <location filename="../core/access.py" line="42" />
+        <location filename="../core/access.py" line="55" />
         <source>Access denied, credentials required: {path}</source>
         <translation>Acesso negado, credenciais necessárias: {path}</translation>
     </message>
     <message>
-        <location filename="../core/access.py" line="72" />
+        <location filename="../core/access.py" line="85" />
         <source>Could not open {path}</source>
         <translation>Não foi possível abrir {path}</translation>
     </message>
@@ -54,32 +54,32 @@
         <translation>Esta versão do GDAL não calcula o índice.</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="160" />
+        <location filename="../core/download_service.py" line="162" />
         <source>Not enough disk space.</source>
         <translation>Espaço em disco insuficiente.</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="217" />
+        <location filename="../core/download_service.py" line="219" />
         <source>Could not write the file (disk full?): {error}</source>
         <translation>Não foi possível gravar o arquivo (disco cheio?): {error}</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="237" />
+        <location filename="../core/download_service.py" line="239" />
         <source>Download timed out (no data received).</source>
         <translation>Tempo esgotado no download (nenhum dado recebido).</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="282" />
+        <location filename="../core/download_service.py" line="285" />
         <source>Too many redirects.</source>
         <translation>Redirecionamentos demais.</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="301" />
+        <location filename="../core/download_service.py" line="304" />
         <source>Size mismatch: expected {expected} bytes, got {received}.</source>
         <translation>Tamanho divergente: esperado {expected} bytes, recebido {received}.</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="310" />
+        <location filename="../core/download_service.py" line="313" />
         <source>Checksum mismatch.</source>
         <translation>Checksum divergente.</translation>
     </message>
@@ -386,107 +386,117 @@
         <translation>{n} download(s) iniciado(s).</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="505" />
+        <location filename="../ui/dock_widget.py" line="508" />
         <source>Download failed: {name}: {error}</source>
         <translation>Falha no download: {name}: {error}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="519" />
+        <location filename="../ui/dock_widget.py" line="522" />
         <source>Downloaded {name}</source>
         <translation>{name} baixado</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="523" />
+        <location filename="../ui/dock_widget.py" line="526" />
         <source>Open folder</source>
         <translation>Abrir pasta</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="541" />
+        <location filename="../ui/dock_widget.py" line="544" />
         <source>Cannot be added to the map (download only): {keys}</source>
         <translation>Não pode ser adicionado ao mapa (apenas download): {keys}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="556" />
+        <location filename="../ui/dock_widget.py" line="559" />
         <source>Download first?</source>
         <translation>Baixar antes?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="557" />
+        <location filename="../ui/dock_widget.py" line="560" />
         <source>{key} is not optimized for remote access. Download it before adding it to the map?</source>
         <translation>{key} não é otimizado para acesso remoto. Baixar antes de adicionar ao mapa?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="603" />
+        <location filename="../ui/dock_widget.py" line="606" />
         <source>Could not open {key}.</source>
         <translation>Não foi possível abrir {key}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="614" />
+        <location filename="../ui/dock_widget.py" line="617" />
         <source>{key} has {width} × {height} pixels and no overviews. Over the network, each view reads the image at full resolution and can take several minutes.</source>
         <translation>{key} tem {width} × {height} pixels e não tem overviews. Pela rede, cada visualização lê a imagem em resolução total e pode levar vários minutos.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="624" />
+        <location filename="../ui/dock_widget.py" line="627" />
         <source>Download it before adding it to the map ({size})?</source>
         <translation>Baixar antes de adicionar ao mapa ({size})?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="630" />
+        <location filename="../ui/dock_widget.py" line="633" />
         <source>Download it before adding it to the map?</source>
         <translation>Baixar antes de adicionar ao mapa?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="640" />
+        <location filename="../ui/dock_widget.py" line="643" />
         <source>Image without overviews</source>
         <translation>Imagem sem overviews</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="642" />
+        <location filename="../ui/dock_widget.py" line="645" />
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="644" />
+        <location filename="../ui/dock_widget.py" line="647" />
         <source>Open anyway</source>
         <translation>Abrir assim mesmo</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="653" />
+        <location filename="../ui/dock_widget.py" line="657" />
+        <source>Could not download {name}: it is in an S3 bucket that needs AWS credentials, such as a requester pays bucket. EmiSTAC downloads only public files. With the credentials set in the QGIS options, under System &gt; Environment, add the image to the map instead.</source>
+        <translation>Não foi possível baixar {name}: a imagem está num bucket S3 que exige credenciais AWS, como um bucket pago pelo usuário. O EmiSTAC baixa apenas arquivos públicos. Com as credenciais definidas nas opções do QGIS, em Sistema &gt; Ambiente, adicione a imagem ao mapa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="665" />
         <source>{name} is in an S3 bucket that needs AWS credentials, such as a requester pays bucket or one that needs a Copernicus account. GDAL reads them from AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and the provider's other AWS options, which can be set in the QGIS options, under System &gt; Environment, followed by a restart of QGIS.</source>
         <translation>{name} está num bucket S3 que exige credenciais AWS, como um bucket pago pelo usuário ou que exige uma conta Copernicus. O GDAL as lê de AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY e das demais opções AWS do provedor, que podem ser definidas nas opções do QGIS, em Sistema &gt; Ambiente; depois, reinicie o QGIS.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="662" />
-        <source>Open options</source>
-        <translation>Abrir opções</translation>
+        <location filename="../ui/dock_widget.py" line="674" />
+        <source>Could not download {name}: the provider refused access (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
+        <translation>Não foi possível baixar {name}: o provedor recusou o acesso (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="668" />
+        <location filename="../ui/dock_widget.py" line="680" />
         <source>The provider refused access to {name} (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
         <translation>O provedor recusou o acesso a {name} (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="673" />
+        <location filename="../ui/dock_widget.py" line="686" />
+        <source>Open options</source>
+        <translation>Abrir opções</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="693" />
         <source>Edit connection</source>
         <translation>Editar conexão</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="679" />
+        <location filename="../ui/dock_widget.py" line="699" />
         <source>Credentials required</source>
         <translation>Credenciais necessárias</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="697" />
+        <location filename="../ui/dock_widget.py" line="717" />
         <source>{name}: bands not found in this image.</source>
         <translation>{name}: bandas não encontradas nesta imagem.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="723" />
+        <location filename="../ui/dock_widget.py" line="743" />
         <source>Preparing {name}…</source>
         <translation>Preparando {name}…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="738" />
+        <location filename="../ui/dock_widget.py" line="758" />
         <source>Could not open {name}.</source>
         <translation>Não foi possível abrir {name}.</translation>
     </message>

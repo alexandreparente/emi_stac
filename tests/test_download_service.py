@@ -129,6 +129,7 @@ def test_basic_auth(server, tmp_path):
     denied = run_job(DownloadJob(DownloadRequest(f"{server}/private", tmp_path / "d")))
     assert denied.status == DownloadStatus.FAILED
     assert "401" in denied.error
+    assert denied.http_status == 401
 
 
 def test_redirect_drops_credentials_on_host_change(server, tmp_path):
