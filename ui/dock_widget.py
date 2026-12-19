@@ -51,6 +51,7 @@ from emi_stac.core.queryables import (
 from emi_stac.core.recipes import Recipe
 from emi_stac.core.search_service import sort_items
 from emi_stac.core.session import StacSession
+from emi_stac.core.storage import apply_storage, needs_credentials
 from emi_stac.core.thumbnail_loader import ThumbnailLoader
 from emi_stac.models.asset import Asset
 from emi_stac.models.catalog import CloudFilterMode, ItemPage
@@ -622,6 +623,13 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         to_cache: bool = False,
     ) -> list[str]:
         assets = [a for a in self._expand(item, entries) if a.is_downloadable]
+        refused = [a for a in assets if self._refused(item, [a], warn=False)]
+        if refused:
+            names = ", ".join(a.key for a in refused)
+            self._warn_denied(names, access.S3, download=True)
+            assets = [a for a in assets if a not in refused]
+            if not assets:
+                return []
         if not assets:
             self.message(self.tr("Nothing to download."), Qgis.MessageLevel.Info)
             return []
@@ -749,6 +757,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         *,
         check_overviews: bool = True,
     ) -> None:
+        if local_path is None and self._refused(item, [asset], asset.key):
+            return
         task = LayerTask(
             f"{item.id} {asset.key}",
             asset,
@@ -818,6 +828,21 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             ],
         )
 
+    def _refused(
+        self, item: Item, assets: list[Asset], name: str = "", *, warn: bool = True
+    ) -> bool:
+        """Applies the storage options of s3:// assets.
+
+        True, with the credentials notice, when a requester pays bucket would
+        refuse them because no AWS credentials are set.
+        """
+        refused = False
+        for asset in assets:
+            refused = needs_credentials(apply_storage(item, asset)) or refused
+        if refused and warn:
+            self._warn_denied(name, access.S3)
+        return refused
+
     def _warn_denied(self, name: str, kind: str, *, download: bool = False) -> None:
         """Explains a refused access and opens where the credentials go."""
         if kind == access.S3:
@@ -885,6 +910,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                     Qgis.MessageLevel.Warning,
                 )
                 return
+        if self._refused(item, assets, product.label):
+            return
         for asset in assets:
             if asset.href.startswith(("http://", "https://")):
                 register_gdal_credentials(asset.href, self._auth())

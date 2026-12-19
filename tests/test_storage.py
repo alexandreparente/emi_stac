@@ -1,0 +1,167 @@
+# EmiSTAC - search, preview, download and load STAC assets in QGIS
+# Copyright (C) 2026 Alexandre Parente Lima
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+import pytest
+from osgeo import gdal
+from qgis.testing.mocked import get_iface
+
+from emi_stac.core import storage
+from emi_stac.core.storage import (
+    AWS_S3,
+    CUSTOM_S3,
+    apply_storage,
+    asset_storage,
+    needs_credentials,
+    storage_options,
+)
+from emi_stac.models.item import Item
+from emi_stac.ui.dock_widget import EmiStacDock
+
+LANDSAT = {
+    "id": "LC09",
+    "collection": "landsat-c2-l2",
+    "properties": {"datetime": "2026-12-17T10:00:00Z"},
+    "assets": {
+        "red": {
+            "href": "s3://usgs-landsat/collection02/B4.TIF",
+            "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+            "storage:platform": "AWS",
+            "storage:region": "us-west-2",
+            "storage:requester_pays": True,
+        },
+        "thumbnail": {"href": "https://landsatlook.usgs.gov/a.jpg"},
+    },
+}
+COPERNICUS = {
+    "id": "S2B",
+    "collection": "sentinel-2-l2a",
+    "properties": {
+        "datetime": "2026-12-19T10:00:00Z",
+        "storage:schemes": {
+            "cdse-s3": {
+                "type": "custom-s3",
+                "title": "Copernicus Data Space Ecosystem S3",
+                "platform": "https://eodata.dataspace.copernicus.eu",
+                "requester_pays": False,
+            }
+        },
+    },
+    "assets": {
+        "B04_10m": {
+            "href": "s3://eodata/Sentinel-2/B04_10m.jp2",
+            "storage:refs": ["cdse-s3"],
+        }
+    },
+}
+
+
+def test_v1_fields_on_the_asset():
+    item = Item.from_dict(LANDSAT)
+    found = asset_storage(item, item.assets["red"])
+    assert found.kind == AWS_S3
+    assert found.region == "us-west-2"
+    assert found.requester_pays
+    assert asset_storage(item, item.assets["thumbnail"]) is None  # not s3://
+    options = storage_options(found, signed=True)
+    assert options == {"AWS_REGION": "us-west-2", "AWS_REQUEST_PAYER": "requester"}
+
+
+def test_v1_fields_on_the_item():
+    data = {
+        **LANDSAT,
+        "properties": {**LANDSAT["properties"], "storage:region": "eu-central-1"},
+        "assets": {"b": {"href": "s3://bucket/b.tif"}},
+    }
+    item = Item.from_dict(data)
+    assert asset_storage(item, item.assets["b"]).region == "eu-central-1"
+    unknown = Item.from_dict({**data, "properties": {}})
+    assert asset_storage(unknown, unknown.assets["b"]) is None
+
+
+def test_v2_schemes_and_custom_endpoint():
+    item = Item.from_dict(COPERNICUS)
+    found = asset_storage(item, item.assets["B04_10m"])
+    assert found.kind == CUSTOM_S3
+    assert found.title == "Copernicus Data Space Ecosystem S3"
+    assert found.endpoint == "eodata.dataspace.copernicus.eu"
+    assert storage_options(found, signed=True) == {
+        "AWS_S3_ENDPOINT": "eodata.dataspace.copernicus.eu",
+        "AWS_HTTPS": "YES",
+        "AWS_VIRTUAL_HOSTING": "FALSE",
+    }
+    # Without credentials, a bucket that is not requester pays is read unsigned.
+    assert storage_options(found, signed=False)["AWS_NO_SIGN_REQUEST"] == "YES"
+
+
+def test_aws_bucket_keeps_aws_when_another_endpoint_is_set():
+    item = Item.from_dict(LANDSAT)
+    found = asset_storage(item, item.assets["red"])
+    gdal.SetConfigOption("AWS_S3_ENDPOINT", "eodata.dataspace.copernicus.eu")
+    try:
+        options = storage_options(found, signed=True)
+    finally:
+        gdal.SetConfigOption("AWS_S3_ENDPOINT", None)
+    assert options["AWS_S3_ENDPOINT"] == "s3.us-west-2.amazonaws.com"
+
+
+def test_apply_storage_scopes_the_options_to_the_bucket(monkeypatch):
+    monkeypatch.setattr(storage, "aws_credentials_set", lambda: False)
+    item = Item.from_dict(COPERNICUS)
+    apply_storage(item, item.assets["B04_10m"])
+    path = "/vsis3/eodata/Sentinel-2/B04_10m.jp2"
+    assert gdal.GetPathSpecificOption(path, "AWS_S3_ENDPOINT", None) == (
+        "eodata.dataspace.copernicus.eu"
+    )
+    other = "/vsis3/usgs-landsat/B4.TIF"
+    assert gdal.GetPathSpecificOption(other, "AWS_S3_ENDPOINT", None) is None
+    gdal.ClearPathSpecificOptions("/vsis3/eodata/")
+
+
+def test_needs_credentials(monkeypatch):
+    item = Item.from_dict(LANDSAT)
+    found = asset_storage(item, item.assets["red"])
+    monkeypatch.setattr(storage, "aws_credentials_set", lambda: False)
+    assert needs_credentials(found)
+    assert not needs_credentials(None)
+    monkeypatch.setattr(storage, "aws_credentials_set", lambda: True)
+    assert not needs_credentials(found)
+
+
+def test_aws_credentials_set(monkeypatch, tmp_path):
+    for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_PROFILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("AWS_DEFAULT_PROFILE", raising=False)
+    monkeypatch.setenv("CPL_AWS_CREDENTIALS_FILE", str(tmp_path / "none"))
+    assert not storage.aws_credentials_set()
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "a")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "b")
+    assert storage.aws_credentials_set()
+
+
+@pytest.fixture
+def dock():
+    widget = EmiStacDock(get_iface())
+    yield widget
+    widget.shutdown()
+    widget.deleteLater()
+
+
+def test_requester_pays_warns_before_opening(dock, monkeypatch):
+    monkeypatch.setattr(storage, "aws_credentials_set", lambda: False)
+    started = []
+    monkeypatch.setattr(dock.registry, "start", lambda task: started.append(task))
+    item = Item.from_dict(LANDSAT)
+    dock._add_asset(item, item.assets["red"])  # noqa: SLF001
+    assert started == []
+    card = dock.notice.cards[-1]
+    assert card.title.text() == "Credentials required"
+    assert "red" in card.text.text()
+
+    assert dock.download_selection(item, [item.assets["red"]], to_cache=True) == []
+    assert "download" in dock.notice.cards[-1].text.text()
+
+    monkeypatch.setattr(storage, "aws_credentials_set", lambda: True)
+    dock._add_asset(item, item.assets["red"])  # noqa: SLF001
+    assert len(started) == 1
+    gdal.ClearPathSpecificOptions("/vsis3/usgs-landsat/")
