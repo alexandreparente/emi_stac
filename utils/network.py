@@ -14,7 +14,11 @@ from qgis.core import QgsBlockingNetworkRequest, QgsFeedback
 from qgis.PyQt.QtCore import QByteArray, QCoreApplication, QUrl
 from qgis.PyQt.QtNetwork import QNetworkRequest
 
-from emi_stac.utils.authentication import ConnectionAuth, apply_request_auth
+from emi_stac.utils.authentication import (
+    ConnectionAuth,
+    apply_request_auth,
+    is_s3_auth,
+)
 from emi_stac.utils.logging import log
 
 JSON_TYPES = ("application/json", "application/geo+json")
@@ -112,7 +116,7 @@ def request_json(
 
     for attempt in range(MAX_RETRIES + 1):
         blocking = QgsBlockingNetworkRequest()
-        if auth.auth_cfg:
+        if auth.auth_cfg and not is_s3_auth(auth.auth_cfg):
             blocking.setAuthCfg(auth.auth_cfg)
         log(f"{method} {url}")
         if payload is not None:

@@ -8,7 +8,7 @@ import base64
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
-from qgis.core import QgsApplication, QgsHttpHeaders
+from qgis.core import QgsApplication, QgsAuthMethodConfig, QgsHttpHeaders
 from qgis.PyQt.QtCore import QUrl
 from qgis.PyQt.QtNetwork import QNetworkRequest
 
@@ -36,6 +36,37 @@ class ConnectionAuth:
         return not (self.username or self.headers)
 
 
+# QGIS method that holds an AWS access key, secret key and region.
+AWS_S3_METHOD = "AWSS3"
+
+
+def is_s3_auth(auth_cfg: str) -> bool:
+    """An "AWS S3" configuration: its keys go to GDAL, not to HTTP requests."""
+    if not auth_cfg:
+        return False
+    return QgsApplication.authManager().configAuthMethodKey(auth_cfg) == AWS_S3_METHOD
+
+
+@dataclass(frozen=True)
+class S3Keys:
+    access_key: str
+    secret_key: str = field(repr=False)
+    region: str = ""
+
+
+def s3_keys(auth: ConnectionAuth) -> S3Keys | None:
+    """Keys of the connection when its authentication is an "AWS S3" one."""
+    if not is_s3_auth(auth.auth_cfg):
+        return None
+    config = QgsAuthMethodConfig()
+    QgsApplication.authManager().loadAuthenticationConfig(auth.auth_cfg, config, True)
+    access_key = config.config("username")
+    secret_key = config.config("password")
+    if not access_key or not secret_key:
+        return None
+    return S3Keys(access_key, secret_key, config.config("region"))
+
+
 def same_host(url_a: str, url_b: str) -> bool:
     a, b = urlsplit(url_a), urlsplit(url_b)
     return (a.scheme, a.hostname, a.port) == (b.scheme, b.hostname, b.port)
@@ -59,7 +90,7 @@ def apply_request_auth(
         request.setRawHeader(
             b"Authorization", basic_auth_value(auth.username, auth.password)
         )
-    if include_auth_cfg and auth.auth_cfg:
+    if include_auth_cfg and auth.auth_cfg and not is_s3_auth(auth.auth_cfg):
         # PyQGIS returns the updated copy instead of changing the argument.
         ok, updated = QgsApplication.authManager().updateNetworkRequest(
             request, auth.auth_cfg

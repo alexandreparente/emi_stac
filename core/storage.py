@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
+from emi_stac.utils.authentication import S3Keys
 
 try:
     from osgeo import gdal
@@ -102,9 +103,11 @@ def aws_credentials_set() -> bool:
     return Path(path).is_file()
 
 
-def needs_credentials(storage: Storage | None) -> bool:
+def needs_credentials(storage: Storage | None, keys: S3Keys | None = None) -> bool:
     """A requester pays bucket with no AWS credentials set: it will be refused."""
-    return storage is not None and storage.requester_pays and not aws_credentials_set()
+    if storage is None or not storage.requester_pays or keys is not None:
+        return False
+    return not aws_credentials_set()
 
 
 def _custom_endpoint_set() -> bool:
@@ -117,11 +120,22 @@ def bucket_prefix(href: str) -> str:
     return f"/vsis3/{bucket}/"
 
 
-def storage_options(storage: Storage, *, signed: bool) -> dict[str, str]:
-    """GDAL options for the bucket only, so other buckets keep theirs."""
+def storage_options(
+    storage: Storage, *, signed: bool, keys: S3Keys | None = None
+) -> dict[str, str]:
+    """GDAL options for the bucket only, so other buckets keep theirs.
+
+    keys come from the "AWS S3" authentication of the connection; they
+    replace the global AWS variables for this bucket.
+    """
     options: dict[str, str] = {}
-    if storage.region:
-        options["AWS_REGION"] = storage.region
+    if keys is not None:
+        options["AWS_ACCESS_KEY_ID"] = keys.access_key
+        options["AWS_SECRET_ACCESS_KEY"] = keys.secret_key
+        signed = True
+    region = storage.region or (keys.region if keys else "")
+    if region:
+        options["AWS_REGION"] = region
     if storage.requester_pays:
         options["AWS_REQUEST_PAYER"] = "requester"
     if storage.kind == CUSTOM_S3 and storage.endpoint:
@@ -132,20 +146,27 @@ def storage_options(storage: Storage, *, signed: bool) -> dict[str, str]:
         )
     elif storage.kind == AWS_S3 and _custom_endpoint_set():
         # An endpoint set for another provider must not apply here.
-        region = f"s3.{storage.region}." if storage.region else "s3."
-        options["AWS_S3_ENDPOINT"] = f"{region}amazonaws.com"
+        host = f"s3.{region}.amazonaws.com" if region else "s3.amazonaws.com"
+        options["AWS_S3_ENDPOINT"] = host
     if not signed and not storage.requester_pays:
         options["AWS_NO_SIGN_REQUEST"] = "YES"
     return options
 
 
-def apply_storage(item: Item, asset: Asset) -> Storage | None:
-    """Scopes the storage options to the asset bucket; returns the storage."""
+def apply_storage(
+    item: Item, asset: Asset, keys: S3Keys | None = None
+) -> Storage | None:
+    """Scopes the storage options to the asset bucket; returns the storage.
+
+    With keys, an s3:// asset the item says nothing about still gets them.
+    """
     storage = asset_storage(item, asset)
+    if storage is None and keys is not None and asset.href.startswith("s3://"):
+        storage = Storage()
     if storage is None or gdal is None:
         return storage
     prefix = bucket_prefix(asset.href)
-    options = storage_options(storage, signed=aws_credentials_set())
+    options = storage_options(storage, signed=aws_credentials_set(), keys=keys)
     for key, value in options.items():
         gdal.SetPathSpecificOption(prefix, key, value)
     return storage

@@ -165,3 +165,73 @@ def test_requester_pays_warns_before_opening(dock, monkeypatch):
     dock._add_asset(item, item.assets["red"])  # noqa: SLF001
     assert len(started) == 1
     gdal.ClearPathSpecificOptions("/vsis3/usgs-landsat/")
+
+
+@pytest.fixture
+def s3_auth_cfg():
+    from qgis.core import QgsApplication, QgsAuthMethodConfig
+
+    manager = QgsApplication.authManager()
+    manager.setMasterPassword("emistac", True)
+    config = QgsAuthMethodConfig("AWSS3")
+    config.setName("cdse")
+    config.setConfig("username", "AKIACDSE")
+    config.setConfig("password", "secret")
+    config.setConfig("region", "default")
+    manager.storeAuthenticationConfig(config)
+    yield config.id()
+    manager.removeAuthenticationConfig(config.id())
+
+
+def test_connection_s3_keys_go_to_the_bucket(s3_auth_cfg, monkeypatch):
+    from qgis.PyQt.QtCore import QUrl
+    from qgis.PyQt.QtNetwork import QNetworkRequest
+
+    from emi_stac.utils.authentication import (
+        ConnectionAuth,
+        apply_request_auth,
+        is_s3_auth,
+        s3_keys,
+    )
+
+    auth = ConnectionAuth(auth_cfg=s3_auth_cfg)
+    assert is_s3_auth(s3_auth_cfg)
+    keys = s3_keys(auth)
+    assert keys.access_key == "AKIACDSE"
+    assert keys.secret_key == "secret"
+    # STAC requests are not signed with the S3 keys.
+    request = apply_request_auth(QNetworkRequest(QUrl("https://x.org/v1")), auth)
+    assert not request.hasRawHeader(b"Authorization")
+
+    monkeypatch.setattr(storage, "aws_credentials_set", lambda: False)
+    item = Item.from_dict(COPERNICUS)
+    apply_storage(item, item.assets["B04_10m"], keys)
+    path = "/vsis3/eodata/Sentinel-2/B04_10m.jp2"
+    assert gdal.GetPathSpecificOption(path, "AWS_ACCESS_KEY_ID", None) == "AKIACDSE"
+    assert gdal.GetPathSpecificOption(path, "AWS_NO_SIGN_REQUEST", None) is None
+    other = "/vsis3/usgs-landsat/B4.TIF"
+    assert gdal.GetPathSpecificOption(other, "AWS_ACCESS_KEY_ID", None) is None
+    gdal.ClearPathSpecificOptions("/vsis3/eodata/")
+
+    landsat = Item.from_dict(LANDSAT)
+    paid = asset_storage(landsat, landsat.assets["red"])
+    assert needs_credentials(paid)
+    assert not needs_credentials(paid, keys)
+
+
+def test_requester_pays_opens_with_connection_keys(dock, monkeypatch, s3_auth_cfg):
+    from emi_stac.core.connections import ConnectionInfo
+    from emi_stac.utils.authentication import ConnectionAuth
+
+    monkeypatch.setattr(storage, "aws_credentials_set", lambda: False)
+    connection = ConnectionInfo("es", "https://es", ConnectionAuth(s3_auth_cfg))
+    monkeypatch.setattr(dock.session, "connection", connection)
+    started = []
+    monkeypatch.setattr(dock.registry, "start", lambda task: started.append(task))
+    item = Item.from_dict(LANDSAT)
+    dock._add_asset(item, item.assets["red"])  # noqa: SLF001
+    assert len(started) == 1
+    path = "/vsis3/usgs-landsat/collection02/B4.TIF"
+    assert gdal.GetPathSpecificOption(path, "AWS_REQUEST_PAYER", None) == "requester"
+    assert gdal.GetPathSpecificOption(path, "AWS_ACCESS_KEY_ID", None) == "AKIACDSE"
+    gdal.ClearPathSpecificOptions("/vsis3/usgs-landsat/")

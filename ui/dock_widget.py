@@ -69,7 +69,11 @@ from emi_stac.ui.results_view import ResultsView
 from emi_stac.ui.search_panel import SearchPanel
 from emi_stac.ui.widgets.notice_panel import NoticePanel
 from emi_stac.utils import settings
-from emi_stac.utils.authentication import ConnectionAuth, register_gdal_credentials
+from emi_stac.utils.authentication import (
+    ConnectionAuth,
+    register_gdal_credentials,
+    s3_keys,
+)
 from emi_stac.utils.compat import QAction, QActionGroup
 from emi_stac.utils.i18n import TranslatableMixin
 from emi_stac.utils.icons import icon, plugin_icon, vendor_icon
@@ -836,9 +840,11 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         True, with the credentials notice, when a requester pays bucket would
         refuse them because no AWS credentials are set.
         """
+        keys = s3_keys(self._auth())
         refused = False
         for asset in assets:
-            refused = needs_credentials(apply_storage(item, asset)) or refused
+            found = apply_storage(item, asset, keys)
+            refused = needs_credentials(found, keys) or refused
         if refused and warn:
             self._warn_denied(name, access.S3)
         return refused
