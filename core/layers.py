@@ -106,13 +106,20 @@ def create_layer(
     name: str,
     auth: ConnectionAuth,
     local_path: str | None = None,
+    limits: list[tuple[float, float]] | None = None,
 ) -> QgsMapLayer | None:
+    """Layer of the asset; with `limits` (from band_limits) a raster skips
+    the QGIS stretch sampling and is stretched with them instead."""
     source = layer_source(asset, local_path)
     if source is None:
         return None
     if local_path is None and asset.href.startswith(("http://", "https://")):
         register_gdal_credentials(asset.href, auth)
-    if source.kind == LayerKind.RASTER:
+    if source.kind == LayerKind.RASTER and limits:
+        layer = open_styled_raster(source.uri, name)
+        if layer.isValid():
+            stretch_bands(layer, limits)
+    elif source.kind == LayerKind.RASTER:
         layer = QgsRasterLayer(source.uri, name, source.provider)
     elif source.kind == LayerKind.VECTOR:
         layer = QgsVectorLayer(source.uri, name, source.provider)
@@ -192,16 +199,6 @@ def hide_black_borders(layer: QgsMapLayer) -> bool:
     return True
 
 
-def warm_up(path: str) -> None:
-    """Reads the headers with GDAL so the layer then opens quickly.
-
-    Only GDAL runs in tasks: a QGIS layer or CRS built in a worker thread
-    breaks the QGIS coordinate transforms once that thread ends, and layers
-    stop drawing.
-    """
-    gdal.Open(path)
-
-
 def _without_fill(values: np.ndarray) -> np.ndarray:
     """Drops the 0 that fills scene borders when it would pull the cut down.
 
@@ -219,16 +216,29 @@ def _without_fill(values: np.ndarray) -> np.ndarray:
 
 
 def rgb_limits(path: str) -> list[tuple[float, float]]:
-    """2-98 % cumulative cut of each band, read from a small overview."""
+    """2-98 % cut of the three bands of a composition."""
+    limits = band_limits(path)
+    return limits if len(limits) == RGB_BANDS else []
+
+
+def band_limits(path: str) -> list[tuple[float, float]]:
+    """2-98 % cumulative cut of the bands QGIS shows, read from an overview.
+
+    Three bands for multiband rasters, one for single bands. Empty when the
+    raster is 8-bit (shown without a stretch) or has no valid sample.
+    """
     dataset = gdal.Open(path)
-    if dataset is None or dataset.RasterCount < RGB_BANDS:
+    if dataset is None or dataset.RasterCount == 0:
         return []
+    if dataset.GetRasterBand(1).DataType == gdal.GDT_Byte:
+        return []
+    count = RGB_BANDS if dataset.RasterCount >= RGB_BANDS else 1
     side = int(STRETCH_SAMPLE**0.5)
     scale = max(dataset.RasterXSize, dataset.RasterYSize) / side
     width = max(1, round(dataset.RasterXSize / max(scale, 1)))
     height = max(1, round(dataset.RasterYSize / max(scale, 1)))
     limits = []
-    for index in range(1, RGB_BANDS + 1):
+    for index in range(1, count + 1):
         band = dataset.GetRasterBand(index)
         values = band.ReadAsArray(buf_xsize=width, buf_ysize=height).astype(float)
         nodata = band.GetNoDataValue()
@@ -240,6 +250,22 @@ def rgb_limits(path: str) -> list[tuple[float, float]]:
         low, high = np.percentile(_without_fill(valid), CUMULATIVE_CUT)
         limits.append((float(low), float(high)))
     return limits
+
+
+def stretch_bands(layer: QgsRasterLayer, limits: list[tuple[float, float]]) -> None:
+    """Applies band_limits to the gray or RGB renderer QGIS picked."""
+    renderer = layer.renderer()
+    if len(limits) == RGB_BANDS:
+        stretch_rgb(layer, limits)
+    elif limits and renderer is not None and renderer.type() == "singlebandgray":
+        low, high = limits[0]
+        enhancement = QgsContrastEnhancement(layer.dataProvider().dataType(1))
+        enhancement.setContrastEnhancementAlgorithm(
+            QgsContrastEnhancement.ContrastEnhancementAlgorithm.StretchToMinimumMaximum
+        )
+        enhancement.setMinimumValue(low)
+        enhancement.setMaximumValue(high)
+        renderer.setContrastEnhancement(enhancement)
 
 
 def stretch_rgb(layer: QgsRasterLayer, limits: list[tuple[float, float]]) -> None:

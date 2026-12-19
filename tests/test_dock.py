@@ -313,6 +313,25 @@ def test_rgb_limits_ignore_zero_borders(tmp_path):
     assert low > 1000
 
 
+def test_single_asset_gets_gdal_stretch(tmp_path):
+
+    from emi_stac.core.layers import band_limits, create_layer
+    from emi_stac.models.asset import Asset
+    from emi_stac.utils.authentication import ConnectionAuth
+
+    path = str(tmp_path / "pan.tif")
+    ds = gdal.GetDriverByName("GTiff").Create(path, 100, 100, 1, gdal.GDT_UInt16)
+    ds.GetRasterBand(1).WriteArray(np.arange(10000, dtype=np.uint16).reshape(100, 100))
+    ds = None
+    asset = Asset(key="band1", href=path, media_type="image/tiff")
+    limits = band_limits(path)
+    layer = create_layer(asset, "pan", ConnectionAuth(), path, limits)
+    enhancement = layer.renderer().contrastEnhancement()
+    assert enhancement.minimumValue() == pytest.approx(limits[0][0])
+    assert enhancement.maximumValue() == pytest.approx(limits[0][1])
+    assert 150 < enhancement.minimumValue() < 250
+
+
 def test_downloaded_asset_is_added_to_map(dock, tmp_path, monkeypatch):
 
     QgsProject.instance().clear()

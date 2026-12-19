@@ -6,10 +6,10 @@ from qgis.core import QgsMapLayer  # noqa: TC002
 from qgis.PyQt.QtCore import QCoreApplication
 
 from emi_stac.core.layers import (
+    band_limits,
     create_layer,
     hide_black_borders,
     layer_source,
-    warm_up,
 )
 from emi_stac.models.asset import Asset
 from emi_stac.tasks.base_task import BaseTask
@@ -37,6 +37,7 @@ class LayerTask(BaseTask):
         self.auth = auth
         self.local_path = local_path
         self.layer: QgsMapLayer | None = None
+        self.limits: list[tuple[float, float]] = []
 
     def execute(self) -> None:
         # GDAL only here; the layer is created in finished(), main thread.
@@ -46,10 +47,13 @@ class LayerTask(BaseTask):
                 ("http://", "https://")
             ):
                 register_gdal_credentials(self.asset.href, self.auth)
-            warm_up(source.uri)
+            # Reads the headers too, so the layer then opens quickly.
+            self.limits = band_limits(source.uri)
 
     def on_finished(self, result: bool) -> None:  # noqa: FBT001
         if result:
-            self.layer = create_layer(self.asset, self.name, self.auth, self.local_path)
+            self.layer = create_layer(
+                self.asset, self.name, self.auth, self.local_path, self.limits
+            )
             if self.layer is not None and settings.transparent_borders():
                 hide_black_borders(self.layer)
