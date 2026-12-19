@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
@@ -52,6 +53,8 @@ class SearchParams:
     filters: list[Condition] = field(default_factory=list)
     # Item ids: a search by id ignores the area, period and filters.
     ids: list[str] = field(default_factory=list)
+    # Part of the id, searched with CQL2 like.
+    id_text: str = ""
 
     def datetime_range(self) -> str | None:
         """RFC 3339 instant or interval, open ends as '..'."""
@@ -80,11 +83,25 @@ class SearchParams:
     def has_cloud_filter(self) -> bool:
         return self.max_cloud is not None and self.max_cloud < MAX_CLOUD
 
+    def id_pattern(self) -> str:
+        """CQL2 like pattern; '_' also matches itself."""
+        return f"%{self.id_text.replace('%', '_')}%" if self.id_text else ""
+
     def conditions(self) -> list[Condition]:
         """Cloud cover limit and the other filters, for the catalog."""
+        if self.id_text:
+            return [Condition("id", "like", self.id_pattern())]
         cloud = (
             [Condition("eo:cloud_cover", "<=", self.max_cloud)]
             if self.has_cloud_filter
             else []
         )
         return cloud + list(self.filters)
+
+
+def like_matches(value: str, pattern: str) -> bool:
+    """CQL2 like: '%' is any text and '_' any character."""
+    regex = "".join(
+        ".*" if ch == "%" else "." if ch == "_" else re.escape(ch) for ch in pattern
+    )
+    return re.fullmatch(regex, value, re.DOTALL) is not None

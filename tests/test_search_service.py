@@ -195,3 +195,35 @@ def test_search_by_ids(load_fixture):
     assert [it.id for it in apply_client_filter(page, static.client_filter).items] == [
         "c"
     ]
+
+
+def test_search_by_part_of_the_id(load_fixture):
+    from emi_stac.models.search_params import like_matches
+
+    caps = _caps(load_fixture, "bdc_landing.json")
+    caps.filter_cql2_text, caps.search_get = True, True
+    assert caps.id_like
+    params = SearchParams(collections=["c"], id_text="T23_KLP", max_cloud=10)
+    plan = build_search(params, caps)
+    query = parse_qs(urlsplit(plan.request.url).query)
+    assert query["filter"] == ["id like '%T23_KLP%'"]
+    assert plan.client_filter.id_pattern == "%T23_KLP%"
+
+    caps.filter_cql2_text = False
+    caps.filter_cql2_json, caps.search_post = True, True
+    body = build_search(params, caps).request.body
+    assert body["filter"] == {
+        "op": "like",
+        "args": [{"property": "id"}, "%T23_KLP%"],
+    }
+
+    caps.filter_cql2_json, caps.query = False, True
+    assert not caps.id_like
+    plan = build_search(params, caps)
+    assert plan.cloud_mode == CloudFilterMode.CLIENT
+
+    page = ItemPage([_item("S2_T23_KLP_1", 1), _item("S2_T20MNV", 2)])
+    kept = apply_client_filter(page, plan.client_filter).items
+    assert [it.id for it in kept] == ["S2_T23_KLP_1"]
+    assert like_matches("aXb", "a_b")
+    assert not like_matches("a.b.c", "%x%")

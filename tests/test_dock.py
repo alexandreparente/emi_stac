@@ -686,13 +686,17 @@ def test_search_by_id_mode(dock, monkeypatch):
     panel = dock.search_panel
     assert dock.search_mode() == SEARCH_LOCATION
     labels = [a.text() for a in dock.mode_button.menu().actions()]
-    assert labels == ["Search by location", "Search by id"]
+    assert labels == [
+        "Search by location",
+        "Search by exact id",
+        "Search by part of the id",
+    ]
     location_icon = dock.mode_button.icon().cacheKey()
 
     dock.mode_actions[SEARCH_ID].trigger()
     assert dock.search_mode() == SEARCH_ID
     assert dock.mode_button.icon().cacheKey() != location_icon
-    assert dock.mode_button.toolTip() == "Search by id"
+    assert dock.mode_button.toolTip() == "Search by exact id"
     assert panel.aoi_combo.isHidden()
     assert not panel.id_edit.isHidden()
     assert panel.layer_combo.isHidden()
@@ -720,3 +724,39 @@ def test_search_by_id_mode(dock, monkeypatch):
     assert panel.id_edit.isHidden()
     assert not panel.aoi_combo.isHidden()
     assert panel.start_edit.isEnabled()
+
+
+def test_search_by_part_of_the_id(dock, monkeypatch):
+    from emi_stac.models.catalog import ItemPage
+    from emi_stac.ui.search_panel import SEARCH_LOCATION, SEARCH_TEXT
+
+    panel = dock.search_panel
+    dock.mode_actions[SEARCH_TEXT].trigger()
+    assert dock.mode_button.toolTip() == "Search by part of the id"
+    assert panel.id_edit.placeholderText() == "Part of the image id"
+    monkeypatch.setattr(panel, "current_collection", lambda: "s2")
+    assert panel.params()[1] == "Type part of the image id."
+    panel.id_edit.setText(" T23KLP ")
+    params, _error = panel.params()
+    assert params.id_text == "T23KLP"
+    assert params.ids == []
+
+    messages = []
+    monkeypatch.setattr(dock, "message", lambda text, _level: messages.append(text))
+    searches = []
+    monkeypatch.setattr(dock.session, "search", lambda p: searches.append(p))
+    dock._id_like = False  # noqa: SLF001
+    dock.search()
+    assert searches == []
+    assert "does not search by part of the id" in messages[-1]
+
+    # The catalog ignored the like filter: the results are dropped.
+    dock._id_like = True  # noqa: SLF001
+    dock._check_id_like = True  # noqa: SLF001
+    page = ItemPage([Item.from_dict({"id": "x", "properties": {}})])
+    page.client_filtered = 3
+    dock._on_page_loaded(page, False)  # noqa: SLF001
+    assert dock.model.rowCount() == 0
+    assert not dock._id_like  # noqa: SLF001
+    assert len(messages) == 2
+    dock.mode_actions[SEARCH_LOCATION].trigger()

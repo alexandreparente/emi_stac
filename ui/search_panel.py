@@ -34,6 +34,7 @@ AOI_SELECTION = "selection"
 
 SEARCH_LOCATION = "location"
 SEARCH_ID = "id"
+SEARCH_TEXT = "text"
 
 
 def parse_ids(text: str) -> list[str]:
@@ -125,10 +126,6 @@ class SearchPanel(TranslatableMixin, QWidget):
         self.id_edit = QLineEdit(self)
         self.id_edit.setSizePolicy(expanding)
         self.id_edit.setClearButtonEnabled(True)
-        self.id_edit.setPlaceholderText(self.tr("Image id"))
-        self.id_edit.setToolTip(
-            self.tr("Id of the image; separate several ids with commas")
-        )
         self.id_edit.setVisible(False)
         self.search_button = QPushButton(icon("search"), self.tr("Search"), self)
         self.search_button.setDefault(True)
@@ -203,8 +200,19 @@ class SearchPanel(TranslatableMixin, QWidget):
         return self._mode
 
     def set_search_mode(self, mode: str) -> None:
-        self._mode = SEARCH_ID if mode == SEARCH_ID else SEARCH_LOCATION
-        by_id = self._mode == SEARCH_ID
+        known = (SEARCH_LOCATION, SEARCH_ID, SEARCH_TEXT)
+        self._mode = mode if mode in known else SEARCH_LOCATION
+        by_id = self._mode != SEARCH_LOCATION
+        if self._mode == SEARCH_TEXT:
+            self.id_edit.setPlaceholderText(self.tr("Part of the image id"))
+            self.id_edit.setToolTip(
+                self.tr("Finds the images whose id contains this text, e.g. T23KLP")
+            )
+        else:
+            self.id_edit.setPlaceholderText(self.tr("Image id"))
+            self.id_edit.setToolTip(
+                self.tr("Id of the image; separate several ids with commas")
+            )
         self.aoi_combo.setVisible(not by_id)
         self.id_edit.setVisible(by_id)
         # The period and the clouds do not apply to a search by id.
@@ -284,6 +292,14 @@ class SearchPanel(TranslatableMixin, QWidget):
         collection = self.current_collection()
         if not collection:
             return None, self.tr("Choose a collection.")
+        if self._mode == SEARCH_TEXT:
+            text = self.id_edit.text().strip()
+            if not text:
+                return None, self.tr("Type part of the image id.")
+            params = SearchParams(
+                collections=[collection], id_text=text, limit=settings.page_size()
+            )
+            return params, ""
         if self._mode == SEARCH_ID:
             ids = self.ids()
             if not ids:

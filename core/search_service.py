@@ -15,7 +15,12 @@ from emi_stac.core.queryables import cql2_json, cql2_text, matches, query_extens
 from emi_stac.models.catalog import Capabilities, CloudFilterMode, ItemPage
 from emi_stac.models.item import Item
 from emi_stac.models.link import Link, find_link, parse_links
-from emi_stac.models.search_params import Condition, SearchParams, SortOrder
+from emi_stac.models.search_params import (
+    Condition,
+    SearchParams,
+    SortOrder,
+    like_matches,
+)
 from emi_stac.utils.authentication import ConnectionAuth
 from emi_stac.utils.geometry import bbox_to_geometry, geojson_to_geometry
 from emi_stac.utils.network import CanceledError, request_json
@@ -39,10 +44,12 @@ class ClientFilter:
     end: datetime | None = None
     conditions: list[Condition] = field(default_factory=list)
     ids: list[str] = field(default_factory=list)
+    # Checked here too, in case the catalog ignores the filter.
+    id_pattern: str = ""
 
     @property
     def active(self) -> bool:
-        return bool(self.conditions or self.ids) or any(
+        return bool(self.conditions or self.ids or self.id_pattern) or any(
             v is not None
             for v in (self.max_cloud, self.intersects, self.start, self.end)
         )
@@ -84,6 +91,7 @@ def build_static_browse(params: SearchParams, collection_url: str) -> SearchPlan
         end=params.end,
         conditions=list(params.filters),
         ids=list(params.ids),
+        id_pattern=params.id_pattern(),
     )
     request = SearchRequest(
         STATIC, collection_url, {"offset": 0, "limit": params.limit}
@@ -96,14 +104,16 @@ def build_search(params: SearchParams, caps: Capabilities) -> SearchPlan:
     cloud_mode = (
         caps.cloud_filter_mode() if params.conditions() else CloudFilterMode.NONE
     )
+    if params.id_text and cloud_mode == CloudFilterMode.QUERY:
+        cloud_mode = CloudFilterMode.CLIENT  # the query extension has no like
     use_intersects = params.intersects is not None and caps.search_post
     needs_post = (
         use_intersects
         or cloud_mode in (CloudFilterMode.CQL2_JSON, CloudFilterMode.QUERY)
         or not caps.search_get
     )
-    client = ClientFilter()
-    if cloud_mode == CloudFilterMode.CLIENT:
+    client = ClientFilter(id_pattern=params.id_pattern())
+    if cloud_mode == CloudFilterMode.CLIENT and not params.id_text:
         client.max_cloud = params.max_cloud if params.has_cloud_filter else None
         client.conditions = list(params.filters)
     if params.intersects is not None and not use_intersects:
@@ -223,6 +233,8 @@ def parse_item_page(
 
 def item_matches(item: Item, client: ClientFilter, area: QgsGeometry | None) -> bool:
     if client.ids and item.id not in client.ids:
+        return False
+    if client.id_pattern and not like_matches(item.id, client.id_pattern):
         return False
     # Items without eo:cloud_cover are kept and shown as unknown.
     if client.max_cloud is not None:

@@ -36,6 +36,14 @@ class Capabilities:
     def can_search(self) -> bool:
         return bool(self.search_url) and (self.search_get or self.search_post)
 
+    @property
+    def id_like(self) -> bool:
+        """Search by part of the id: CQL2 like, or locally in static catalogs."""
+        return not self.can_search or self.cloud_filter_mode() in (
+            CloudFilterMode.CQL2_TEXT,
+            CloudFilterMode.CQL2_JSON,
+        )
+
     def cloud_filter_mode(self) -> CloudFilterMode:
         if self.filter_cql2_text and self.search_get:
             return CloudFilterMode.CQL2_TEXT

@@ -66,7 +66,12 @@ from emi_stac.ui.product_details import ProductDetails
 from emi_stac.ui.result_delegate import THUMB_SIZE
 from emi_stac.ui.results_model import ResultsModel
 from emi_stac.ui.results_view import ResultsView
-from emi_stac.ui.search_panel import SEARCH_ID, SEARCH_LOCATION, SearchPanel
+from emi_stac.ui.search_panel import (
+    SEARCH_ID,
+    SEARCH_LOCATION,
+    SEARCH_TEXT,
+    SearchPanel,
+)
 from emi_stac.ui.widgets.notice_panel import NoticePanel
 from emi_stac.utils import settings
 from emi_stac.utils.authentication import (
@@ -196,7 +201,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     def _mode_labels(self) -> dict[str, tuple[str, str]]:
         return {
             SEARCH_LOCATION: ("location-dot", self.tr("Search by location")),
-            SEARCH_ID: ("hashtag", self.tr("Search by id")),
+            SEARCH_ID: ("hashtag", self.tr("Search by exact id")),
+            SEARCH_TEXT: ("i-cursor", self.tr("Search by part of the id")),
         }
 
     def _build_mode_button(self, parent: QWidget) -> QToolButton:
@@ -213,6 +219,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             action.triggered.connect(lambda _c, mode=mode: self.set_search_mode(mode))
             self.mode_actions[mode] = action
         self.mode_button.setMenu(menu)
+        self._id_like = True  # set from the capabilities of the catalog
+        self._check_id_like = False
         return self.mode_button
 
     def search_mode(self) -> str:
@@ -312,7 +320,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     def _update_filter_button(self) -> None:
         active = self.active_filters()
         button = self.filter_button
-        by_id = self.search_mode() == SEARCH_ID
+        by_id = self.search_mode() != SEARCH_LOCATION
         button.setEnabled(bool(self._queryables) and not by_id)
         button.setChecked(bool(active) and not by_id)
         if by_id:
@@ -456,6 +464,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     def _on_catalog_loaded(self, result) -> None:
         caps = result.capabilities
         self.search_panel.search_button.setEnabled(True)
+        self._id_like = caps.id_like
         last = settings.last_search()["collections"]
         self.search_panel.set_collections(result.collections, last[0] if last else "")
         self._set_count(None)
@@ -495,7 +504,18 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
 
     # search
 
+    def _warn_id_like(self) -> None:
+        self.message(
+            self.tr(
+                "This catalog does not search by part of the id; type the exact id."
+            ),
+            Qgis.MessageLevel.Warning,
+        )
+
     def search(self) -> None:
+        if self.search_mode() == SEARCH_TEXT and not self._id_like:
+            self._warn_id_like()
+            return
         params, error = self.search_panel.params()
         if params is None:
             self.message(error, Qgis.MessageLevel.Warning)
@@ -506,7 +526,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             self.search_panel.aoi_mode(),
         )
         params.sort = self.sort_order()
-        if not params.ids:
+        if self.search_mode() == SEARCH_LOCATION:
             params.filters = self.active_filters()
         plan = self.session.search(params)
         if plan is None:
@@ -515,6 +535,10 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             )
             return
         self._local_sort = plan.local_sort
+        # A catalog may ignore the like filter: the plugin then checks the ids.
+        self._check_id_like = bool(params.id_text) and plan.cloud_mode != (
+            CloudFilterMode.CLIENT
+        )
         self._update_sort_tooltip()
         self.search_panel.set_searching(True)
         self.count_label.setText(self.tr("Searching…"))
@@ -541,6 +565,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             self.search_panel.set_searching(True)
 
     def _on_page_loaded(self, page: ItemPage, append: bool) -> None:  # noqa: FBT001
+        if self._check_id_like and page.client_filtered:
+            self._id_like_ignored()
+            return
         self.search_panel.set_searching(False)
         self.more_button.setEnabled(True)
         if append and self._local_sort is not None:
@@ -562,6 +589,13 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.more_button.setVisible(self.session.has_more)
         if self.footprints_action.isChecked():
             self.footprints.set_items(page.items, append=append)
+
+    def _id_like_ignored(self) -> None:
+        self._check_id_like = False
+        self.search_panel.set_searching(False)
+        self._clear_results()
+        self._id_like = False  # remembered until the catalog is read again
+        self._warn_id_like()
 
     def _on_search_failed(self, error: str) -> None:
         self.search_panel.set_searching(False)
