@@ -45,6 +45,9 @@ from emi_stac.utils.geometry import (
 FOOTPRINT_LAYER_NAME = "EmiSTAC footprints"
 STRETCH_SAMPLE = 250000
 CUMULATIVE_CUT = (2, 98)
+FILL_MIN_UNIQUE = 16
+FILL_MIN_VALUES = 20
+FILL_MIN_FRACTION = 0.02
 BBOX_2D = 4
 BBOX_3D = 6
 RGB_BANDS = 3
@@ -199,6 +202,22 @@ def warm_up(path: str) -> None:
     gdal.Open(path)
 
 
+def _without_fill(values: np.ndarray) -> np.ndarray:
+    """Drops the 0 that fills scene borders when it would pull the cut down.
+
+    Only for continuous data (over 16 values) where 0 is at least 2 % of the
+    sample; a few classes keep 0 as one of them.
+    """
+    nonzero = values[values != 0]
+    if (
+        np.unique(values).size > FILL_MIN_UNIQUE
+        and nonzero.size >= FILL_MIN_VALUES
+        and 1 - nonzero.size / values.size >= FILL_MIN_FRACTION
+    ):
+        return nonzero
+    return values
+
+
 def rgb_limits(path: str) -> list[tuple[float, float]]:
     """2-98 % cumulative cut of each band, read from a small overview."""
     dataset = gdal.Open(path)
@@ -218,7 +237,7 @@ def rgb_limits(path: str) -> list[tuple[float, float]]:
             valid = valid[valid != nodata]
         if valid.size == 0:
             return []
-        low, high = np.percentile(valid, CUMULATIVE_CUT)
+        low, high = np.percentile(_without_fill(valid), CUMULATIVE_CUT)
         limits.append((float(low), float(high)))
     return limits
 

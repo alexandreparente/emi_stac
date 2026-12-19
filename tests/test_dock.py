@@ -298,6 +298,21 @@ def test_rgb_limits_cut_two_percent(tmp_path):
     assert 9750 < high < 9850
 
 
+def test_rgb_limits_ignore_zero_borders(tmp_path):
+
+    from emi_stac.core.layers import rgb_limits
+
+    path = str(tmp_path / "border.tif")
+    ds = gdal.GetDriverByName("GTiff").Create(path, 100, 100, 3, gdal.GDT_UInt16)
+    values = np.arange(1000, 11000, dtype=np.uint16).reshape(100, 100)
+    values[:, :30] = 0  # 30 % of black border, no nodata
+    for band in range(1, 4):
+        ds.GetRasterBand(band).WriteArray(values)
+    ds = None
+    (low, _high), *_ = rgb_limits(path)
+    assert low > 1000
+
+
 def test_downloaded_asset_is_added_to_map(dock, tmp_path, monkeypatch):
 
     QgsProject.instance().clear()
