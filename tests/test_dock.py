@@ -332,6 +332,28 @@ def test_single_asset_gets_gdal_stretch(tmp_path):
     assert 150 < enhancement.minimumValue() < 250
 
 
+def test_byte_asset_skips_qgis_statistics(tmp_path):
+
+    from emi_stac.core.layers import band_limits, create_layer
+    from emi_stac.models.asset import Asset
+    from emi_stac.utils.authentication import ConnectionAuth
+
+    path = str(tmp_path / "visual.tif")
+    ds = gdal.GetDriverByName("GTiff").Create(path, 100, 100, 3, gdal.GDT_Byte)
+    for band in range(1, 4):
+        ds.GetRasterBand(band).Fill(band * 50)
+    ds = None
+    asset = Asset(key="visual", href=path, media_type="image/tiff")
+    limits = band_limits(path)
+    assert limits == []
+    layer = create_layer(asset, "visual", ConnectionAuth(), path, limits)
+    assert layer.isValid()
+    del layer
+    # QGIS saves the statistics it computed, reading the whole raster:
+    # slow on remote files without overviews.
+    assert not (tmp_path / "visual.tif.aux.xml").exists()
+
+
 def test_downloaded_asset_is_added_to_map(dock, tmp_path, monkeypatch):
 
     QgsProject.instance().clear()

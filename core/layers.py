@@ -24,6 +24,7 @@ from qgis.core import (
     QgsRasterShader,
     QgsRasterTransparency,
     QgsSettings,
+    QgsSettingsTree,
     QgsSingleBandPseudoColorRenderer,
     QgsStyle,
     QgsVectorLayer,
@@ -109,15 +110,16 @@ def create_layer(
     limits: list[tuple[float, float]] | None = None,
 ) -> QgsMapLayer | None:
     """Layer of the asset; with `limits` (from band_limits) a raster skips
-    the QGIS stretch sampling and is stretched with them instead."""
+    the QGIS stretch sampling and is stretched with them instead (an empty
+    list, as for 8-bit images, leaves it unstretched)."""
     source = layer_source(asset, local_path)
     if source is None:
         return None
     if local_path is None and asset.href.startswith(("http://", "https://")):
         register_gdal_credentials(asset.href, auth)
-    if source.kind == LayerKind.RASTER and limits:
+    if source.kind == LayerKind.RASTER and limits is not None:
         layer = open_styled_raster(source.uri, name)
-        if layer.isValid():
+        if layer.isValid() and limits:
             stretch_bands(layer, limits)
     elif source.kind == LayerKind.RASTER:
         layer = QgsRasterLayer(source.uri, name, source.provider)
@@ -132,17 +134,34 @@ def add_layer(layer: QgsMapLayer) -> QgsMapLayer:
     return QgsProject.instance().addMapLayer(layer)
 
 
+LIMITS_KINDS = ("singleBand", "multiBandSingleByte", "multiBandMultiByte")
+# QGIS 3 keys; QGIS >= 4.2 keeps them in a settings entry (limits_entry).
 DEFAULT_LIMITS_KEYS = tuple(
-    f"/Raster/defaultContrastEnhancementLimits/{kind}"
-    for kind in ("singleBand", "multiBandSingleByte", "multiBandMultiByte")
+    f"/Raster/defaultContrastEnhancementLimits/{kind}" for kind in LIMITS_KINDS
 )
+LIMITS_ENTRY = "default-contrast-enhancement-limits/%1"
+
+
+def limits_entry():
+    """QGIS >= 4.2 default limits entry, or None on older versions."""
+    node = QgsSettingsTree.node("raster")
+    if node is None:
+        return None
+    return next(
+        (
+            s
+            for s in node.childrenSettings()
+            if s.definitionKey().endswith(LIMITS_ENTRY)
+        ),
+        None,
+    )
 
 
 def open_styled_raster(path: str, name: str) -> QgsRasterLayer:
     """Raster layer for a caller that applies its own style.
 
-    QGIS otherwise samples the raster for its default stretch when the layer
-    is built, several remote reads that block the interface for nothing.
+    QGIS otherwise computes statistics for its default stretch when the layer
+    is built, reading the whole raster when it has no overviews.
     """
     options = QgsRasterLayer.LayerOptions()
     options.loadDefaultStyle = False
@@ -150,9 +169,17 @@ def open_styled_raster(path: str, name: str) -> QgsRasterLayer:
     saved = {
         key: (store.contains(key), store.value(key)) for key in DEFAULT_LIMITS_KEYS
     }
+    # Written through the entry: it may read another QgsSettings instance.
+    entry = limits_entry()
+    saved_entry = {
+        kind: (entry.exists(kind), entry.valueAsVariant(kind))
+        for kind in (LIMITS_KINDS if entry else ())
+    }
     try:
         for key in DEFAULT_LIMITS_KEYS:
             store.setValue(key, "None")
+        for kind in saved_entry:
+            entry.setVariantValue("None", kind)
         return QgsRasterLayer(path, name, "gdal", options)
     finally:
         for key, (present, saved_value) in saved.items():
@@ -160,6 +187,11 @@ def open_styled_raster(path: str, name: str) -> QgsRasterLayer:
                 store.setValue(key, saved_value)
             else:
                 store.remove(key)
+        for kind, (present, saved_value) in saved_entry.items():
+            if present:
+                entry.setVariantValue(saved_value, kind)
+            else:
+                entry.remove(kind)
 
 
 # 8-bit visual composites are left out: black water is a real (0, 0, 0).

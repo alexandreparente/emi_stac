@@ -37,7 +37,7 @@ class LayerTask(BaseTask):
         self.auth = auth
         self.local_path = local_path
         self.layer: QgsMapLayer | None = None
-        self.limits: list[tuple[float, float]] = []
+        self.limits: list[tuple[float, float]] | None = None
 
     def execute(self) -> None:
         # GDAL only here; the layer is created in finished(), main thread.
