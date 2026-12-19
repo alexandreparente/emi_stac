@@ -5,7 +5,11 @@
 from qgis.core import QgsMapLayer  # noqa: TC002
 from qgis.PyQt.QtCore import QCoreApplication
 
-from emi_stac.core.layers import create_layer, layer_source, warm_up
+from emi_stac.core.layers import (
+    create_layer,
+    layer_source,
+    warm_up,
+)
 from emi_stac.models.asset import Asset
 from emi_stac.tasks.base_task import BaseTask
 from emi_stac.utils.authentication import ConnectionAuth, register_gdal_credentials
@@ -42,7 +46,6 @@ class LayerTask(BaseTask):
                 register_gdal_credentials(self.asset.href, self.auth)
             warm_up(source.uri)
 
-    def finished(self, result: bool) -> None:  # noqa: FBT001
+    def on_finished(self, result: bool) -> None:  # noqa: FBT001
         if result:
             self.layer = create_layer(self.asset, self.name, self.auth, self.local_path)
-        super().finished(result)

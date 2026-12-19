@@ -50,7 +50,16 @@ class BaseTask(QgsTask):
     def was_canceled(self) -> bool:
         return self.isCanceled() or self.feedback.isCanceled()
 
-    def finished(self, result: bool) -> None:  # noqa: ARG002, FBT001
+    def on_finished(self, result: bool) -> None:  # noqa: FBT001
+        """Main-thread work before `done`, e.g. creating the layer."""
+
+    def finished(self, result: bool) -> None:  # noqa: FBT001
+        try:
+            self.on_finished(result)
+        except Exception as exc:  # noqa: BLE001
+            # An exception escaping finished() aborts QGIS.
+            self.error = self.error or str(exc) or exc.__class__.__name__
+            log_error(traceback.format_exc())
         self.done.emit(self)
 
 

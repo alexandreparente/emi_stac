@@ -205,13 +205,14 @@ def test_task_layers_are_created_in_main_thread(dock, tmp_path, monkeypatch):
 
     threads = []
 
-    def spy(*args):
-        threads.append(QThread.currentThread())
-        return QgsRasterLayer(*args)
+    class Spy(QgsRasterLayer):
+        def __init__(self, *args):
+            threads.append(QThread.currentThread())
+            super().__init__(*args)
 
-    monkeypatch.setattr(layers_module, "QgsRasterLayer", spy)
-    monkeypatch.setattr(vrt_task, "QgsRasterLayer", spy)
+    monkeypatch.setattr(layers_module, "QgsRasterLayer", Spy)
     assert layer_task.create_layer is layers_module.create_layer
+    assert vrt_task.open_styled_raster is layers_module.open_styled_raster
     QgsProject.instance().clear()
     bands = {"red": 300, "green": 200, "blue": 100, "nir": 900}
     assets = {

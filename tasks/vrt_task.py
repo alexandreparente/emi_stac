@@ -64,7 +64,7 @@ class VrtTask(BaseTask):
             self.limits = rgb_limits(path)
         return path
 
-    def finished(self, result: bool) -> None:  # noqa: FBT001
+    def on_finished(self, result: bool) -> None:  # noqa: FBT001
         if result and self.result:
             layer = open_styled_raster(self.result, self.name)
             if layer.isValid():
@@ -76,4 +76,3 @@ class VrtTask(BaseTask):
                 else:
                     stretch_rgb(layer, self.limits)
                 self.layer = layer
-        super().finished(result)
