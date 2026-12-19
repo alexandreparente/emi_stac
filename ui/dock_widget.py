@@ -594,10 +594,11 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             if selection.visual is not None:
                 self.load_asset(item, selection.visual)
                 return
-            if not selection.ok:
+            # The recipe also matches band aliases and asset keys.
+            assets = selection.bands or product_assets(item, product)
+            if not assets:
                 self.message(selection.reason, Qgis.MessageLevel.Warning)
                 return
-            assets = selection.bands
         else:
             assets = product_assets(item, product)
             if not assets:

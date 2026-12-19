@@ -10,6 +10,7 @@ from osgeo import gdal, osr
 from qgis.core import QgsApplication, QgsProject, QgsSingleBandPseudoColorRenderer
 from qgis.testing.mocked import get_iface
 
+from emi_stac.core import recipes
 from emi_stac.core.composites import available_products
 from emi_stac.core.download_service import DownloadResult, DownloadStatus
 from emi_stac.models.item import Item
@@ -129,6 +130,26 @@ def test_single_asset_opens_in_background(dock, tmp_path):
     layers = list(_wait_for_layers(1).values())
     assert [layer.name() for layer in layers] == ["single nir"]
     assert layers[0].thread() == QgsApplication.instance().thread()
+    QgsProject.instance().clear()
+
+
+def test_natural_color_matches_band_keys(dock, tmp_path):
+
+    # No visual asset, no common names and no collection rule: the asset keys.
+    QgsProject.instance().clear()
+    assets = {
+        key: {
+            "href": _write_band(tmp_path / f"{key}.tif", value),
+            "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+        }
+        for key, value in {"Red": 300, "Green": 200, "Blue": 100}.items()
+    }
+    item = Item.from_dict({"id": "keys", "collection": "other", "assets": assets})
+    dock.vrt_dir = tmp_path / "vrt"
+    dock.add_product(item, recipes.builtin(recipes.RGB, "natural_color"))
+    layers = list(_wait_for_layers(1).values())
+    assert len(layers) == 1
+    assert layers[0].bandCount() == 3
     QgsProject.instance().clear()
 
 
