@@ -292,102 +292,102 @@
 </context><context>
     <name>EmiStacDock</name>
     <message>
-        <location filename="../ui/dock_widget.py" line="144" />
+        <location filename="../ui/dock_widget.py" line="142" />
         <source>Load more images</source>
         <translation>Carregar mais imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="165" />
+        <location filename="../ui/dock_widget.py" line="163" />
         <source>New connection (opens the STAC page of the Data Source Manager)</source>
         <translation>Nova conexão (abre a página STAC do Gerenciador de Fontes de Dados)</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="168" />
+        <location filename="../ui/dock_widget.py" line="166" />
         <source>Footprints on map</source>
         <translation>Footprints no mapa</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="173" />
+        <location filename="../ui/dock_widget.py" line="171" />
         <source>Settings…</source>
         <translation>Configurações…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="253" />
+        <location filename="../ui/dock_widget.py" line="251" />
         <source>No STAC connection in QGIS. Use + to create one.</source>
         <translation>Nenhuma conexão STAC no QGIS. Use + para criar uma.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="267" />
+        <location filename="../ui/dock_widget.py" line="265" />
         <source>Reading catalog…</source>
         <translation>Lendo o catálogo…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="276" />
+        <location filename="../ui/dock_widget.py" line="274" />
         <source>STAC API: {api} · search GET: {get} · POST: {post} · CQL2: {cql2}</source>
         <translation>API STAC: {api} · busca GET: {get} · POST: {post} · CQL2: {cql2}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="287" />
+        <location filename="../ui/dock_widget.py" line="285" />
         <source>Static catalog: no server-side search. Items of the chosen collection are listed and filtered locally.</source>
         <translation>Catálogo estático: sem busca no servidor. Os itens da coleção escolhida são listados e filtrados localmente.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="319" />
+        <location filename="../ui/dock_widget.py" line="317" />
         <source>This catalog cannot be searched.</source>
         <translation>Não é possível buscar neste catálogo.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="323" />
+        <location filename="../ui/dock_widget.py" line="321" />
         <source>Searching…</source>
         <translation>Buscando…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="326" />
+        <location filename="../ui/dock_widget.py" line="324" />
         <source>The catalog does not filter by cloud cover; the filter is applied locally and pages may have fewer items.</source>
         <translation>O catálogo não filtra por cobertura de nuvens; o filtro é aplicado localmente e as páginas podem ter menos itens.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="362" />
+        <location filename="../ui/dock_widget.py" line="360" />
         <source>{shown} of {total} images</source>
         <translation>{shown} de {total} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="366" />
+        <location filename="../ui/dock_widget.py" line="364" />
         <source>{shown} images</source>
         <translation>{shown} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="434" />
+        <location filename="../ui/dock_widget.py" line="432" />
         <source>Download folder</source>
         <translation>Pasta de download</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="460" />
+        <location filename="../ui/dock_widget.py" line="458" />
         <source>Nothing to download.</source>
         <translation>Nada para baixar.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="472" />
+        <location filename="../ui/dock_widget.py" line="470" />
         <source>Overwrite files</source>
         <translation>Sobrescrever arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="473" />
+        <location filename="../ui/dock_widget.py" line="471" />
         <source>{n} file(s) already exist. Overwrite them?</source>
         <translation>{n} arquivo(s) já existe(m). Sobrescrever?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="497" />
+        <location filename="../ui/dock_widget.py" line="495" />
         <source>{n} download(s) started.</source>
         <translation>{n} download(s) iniciado(s).</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="507" />
+        <location filename="../ui/dock_widget.py" line="505" />
         <source>Download failed: {name}: {error}</source>
         <translation>Falha no download: {name}: {error}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="521" />
+        <location filename="../ui/dock_widget.py" line="519" />
         <source>Downloaded {name}</source>
         <translation>{name} baixado</translation>
     </message>
@@ -432,7 +432,7 @@
         <translation>Baixar antes de adicionar ao mapa?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="636" />
+        <location filename="../ui/dock_widget.py" line="637" />
         <source>Image without overviews</source>
         <translation>Imagem sem overviews</translation>
     </message>

@@ -7,7 +7,7 @@
 from pathlib import Path
 
 from qgis.core import Qgis, QgsApplication
-from qgis.gui import QgsDockWidget, QgsMessageBar
+from qgis.gui import QgsDockWidget
 from qgis.PyQt.QtCore import QLocale, QSize, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (
@@ -122,8 +122,6 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         layout.setSpacing(4)
         main_layout.addWidget(frame)
 
-        self.message_bar = QgsMessageBar(frame)
-        layout.addWidget(self.message_bar)
         self.stack = QStackedWidget(frame)
         layout.addWidget(self.stack, 1)
         self.notice = NoticePanel(frame)
@@ -517,15 +515,17 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         cache = settings.cache_dir()
         if cache and folder.is_relative_to(Path(cache)):
             return
-        widget = self.message_bar.createMessage(
-            self.tr("Downloaded {name}").format(name=result.request.destination.name)
+        self.notice.show_notice(
+            self.tr("Downloaded {name}").format(name=result.request.destination.name),
+            Qgis.MessageLevel.Success,
+            choices=[
+                (
+                    self.tr("Open folder"),
+                    lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder))),
+                )
+            ],
+            seconds=MESSAGE_SECONDS,
         )
-        button = QPushButton(self.tr("Open folder"), widget)
-        button.clicked.connect(
-            lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
-        )
-        widget.layout().addWidget(button)
-        self.message_bar.pushWidget(widget, Qgis.MessageLevel.Success, MESSAGE_SECONDS)
 
     # add to map
 
@@ -633,9 +633,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
 
         # Stays until a choice; closing it cancels.
         self.notice.show_notice(
-            self.tr("Image without overviews"),
             f"{text}\n\n{question}",
-            [
+            title=self.tr("Image without overviews"),
+            choices=[
                 (self.tr("Download"), download),
                 (
                     self.tr("Open anyway"),
@@ -706,7 +706,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
 
     def message(self, text: str, level: Qgis.MessageLevel) -> None:
         if text:
-            self.message_bar.pushMessage(text, level, MESSAGE_SECONDS)
+            self.notice.show_notice(text, level, seconds=MESSAGE_SECONDS)
 
     def apply_settings(self) -> None:
         self.footprints.set_color(settings.footprint_color())

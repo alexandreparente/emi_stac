@@ -270,16 +270,36 @@ def test_slow_raster_asks_before_opening(dock, monkeypatch, choice):
         dock, "download_selection", lambda *_a, **k: downloads.append(k) or []
     )
     dock._on_layer_done(task, item)  # noqa: SLF001
-    notice = dock.notice
-    assert not notice.isHidden()
-    assert "no overviews" in notice.text.text()
+    card = dock.notice.cards[-1]
+    assert not dock.notice.isHidden()
+    assert "no overviews" in card.text.text()
     if choice == "Cancel":
-        notice.close_button.click()
+        card.close_button.click()
     else:
-        next(b for b in notice.findChildren(QPushButton) if b.text() == choice).click()
-    assert notice.isHidden()
+        next(b for b in card.findChildren(QPushButton) if b.text() == choice).click()
+    assert card not in dock.notice.cards
     assert opened == ([{"check_overviews": False}] if choice == "Open anyway" else [])
     assert downloads == ([{"to_cache": True}] if choice == "Download" else [])
+
+
+def test_messages_stack_at_the_bottom(dock):
+
+    from qgis.core import Qgis
+
+    from emi_stac.ui.widgets.notice_panel import MAX_CARDS
+
+    notice = dock.notice
+    for card in list(notice.cards):
+        card.dismiss()
+    asked = notice.show_notice("Choose", choices=[("OK", lambda: None)])
+    for i in range(MAX_CARDS + 2):
+        dock.message(f"message {i}", Qgis.MessageLevel.Info)
+    assert len(notice.cards) == MAX_CARDS
+    assert asked in notice.cards  # a pending choice is kept
+    assert notice.cards[-1].text.text() == f"message {MAX_CARDS + 1}"
+    for card in list(notice.cards):
+        card.dismiss()
+    assert notice.isHidden()
 
 
 def test_task_layers_are_created_in_main_thread(dock, tmp_path, monkeypatch):
