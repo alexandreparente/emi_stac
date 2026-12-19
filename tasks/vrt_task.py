@@ -2,11 +2,16 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-from qgis.core import QgsRasterLayer
+from qgis.core import QgsRasterLayer  # noqa: TC002
 from qgis.PyQt.QtCore import QCoreApplication
 
 from emi_stac.core.composites import build_index_vrt
-from emi_stac.core.layers import rgb_limits, stretch_rgb, style_index
+from emi_stac.core.layers import (
+    open_styled_raster,
+    rgb_limits,
+    stretch_rgb,
+    style_index,
+)
 from emi_stac.core.recipes import Recipe, color_ramp
 from emi_stac.core.rgb_composer import build_vrt
 from emi_stac.tasks.base_task import BaseTask
@@ -61,7 +66,7 @@ class VrtTask(BaseTask):
 
     def finished(self, result: bool) -> None:  # noqa: FBT001
         if result and self.result:
-            layer = QgsRasterLayer(self.result, self.name, "gdal")
+            layer = open_styled_raster(self.result, self.name)
             if layer.isValid():
                 recipe = self.recipe
                 if recipe.is_index:

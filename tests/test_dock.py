@@ -236,6 +236,24 @@ def test_task_layers_are_created_in_main_thread(dock, tmp_path, monkeypatch):
     QgsProject.instance().clear()
 
 
+def test_styled_raster_keeps_user_limits(tmp_path):
+
+    from qgis.core import QgsSettings
+
+    from emi_stac.core.layers import DEFAULT_LIMITS_KEYS, open_styled_raster
+
+    store = QgsSettings()
+    key = DEFAULT_LIMITS_KEYS[0]
+    store.setValue(key, "MinMax")
+    try:
+        layer = open_styled_raster(_write_band(tmp_path / "b.tif", 5), "b")
+        assert layer.isValid()
+        assert store.value(key) == "MinMax"
+    finally:
+        store.remove(key)
+    assert not store.contains(key)
+
+
 def test_rgb_limits_cut_two_percent(tmp_path):
 
     from emi_stac.core.layers import rgb_limits

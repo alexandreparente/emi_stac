@@ -22,6 +22,7 @@ from qgis.core import (
     QgsProject,
     QgsRasterLayer,
     QgsRasterShader,
+    QgsSettings,
     QgsSingleBandPseudoColorRenderer,
     QgsStyle,
     QgsVectorLayer,
@@ -118,6 +119,36 @@ def create_layer(
 
 def add_layer(layer: QgsMapLayer) -> QgsMapLayer:
     return QgsProject.instance().addMapLayer(layer)
+
+
+DEFAULT_LIMITS_KEYS = tuple(
+    f"/Raster/defaultContrastEnhancementLimits/{kind}"
+    for kind in ("singleBand", "multiBandSingleByte", "multiBandMultiByte")
+)
+
+
+def open_styled_raster(path: str, name: str) -> QgsRasterLayer:
+    """Raster layer for a caller that applies its own style.
+
+    QGIS otherwise samples the raster for its default stretch when the layer
+    is built, several remote reads that block the interface for nothing.
+    """
+    options = QgsRasterLayer.LayerOptions()
+    options.loadDefaultStyle = False
+    store = QgsSettings()
+    saved = {
+        key: (store.contains(key), store.value(key)) for key in DEFAULT_LIMITS_KEYS
+    }
+    try:
+        for key in DEFAULT_LIMITS_KEYS:
+            store.setValue(key, "None")
+        return QgsRasterLayer(path, name, "gdal", options)
+    finally:
+        for key, (present, saved_value) in saved.items():
+            if present:
+                store.setValue(key, saved_value)
+            else:
+                store.remove(key)
 
 
 def warm_up(path: str) -> None:
