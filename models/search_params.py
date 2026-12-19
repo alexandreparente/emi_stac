@@ -50,6 +50,8 @@ class SearchParams:
     limit: int = 50
     sort: SortOrder | None = None
     filters: list[Condition] = field(default_factory=list)
+    # Item ids: a search by id ignores the area, period and filters.
+    ids: list[str] = field(default_factory=list)
 
     def datetime_range(self) -> str | None:
         """RFC 3339 instant or interval, open ends as '..'."""

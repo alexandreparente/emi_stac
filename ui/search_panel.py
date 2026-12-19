@@ -12,6 +12,7 @@ from qgis.PyQt.QtWidgets import (
     QCompleter,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QPushButton,
     QSizePolicy,
     QToolButton,
@@ -30,6 +31,15 @@ from emi_stac.utils.icons import icon
 AOI_CANVAS = "canvas"
 AOI_LAYER = "layer"
 AOI_SELECTION = "selection"
+
+SEARCH_LOCATION = "location"
+SEARCH_ID = "id"
+
+
+def parse_ids(text: str) -> list[str]:
+    """Ids separated by commas, semicolons or spaces, without repeats."""
+    found = text.replace(",", " ").replace(";", " ").split()
+    return list(dict.fromkeys(found))
 
 
 def flat_button(name: str, tooltip: str, parent: QWidget) -> QToolButton:
@@ -53,6 +63,8 @@ class SearchPanel(TranslatableMixin, QWidget):
         super().__init__(parent)
         self.canvas = iface.mapCanvas()
         self._searching = False
+        self._mode = SEARCH_LOCATION
+        self._cloud_allowed = True
         self._build()
 
     def _build(self) -> None:
@@ -85,7 +97,8 @@ class SearchPanel(TranslatableMixin, QWidget):
         self.start_edit = self._date_edit(QDate.currentDate().addMonths(-1))
         self.end_edit = self._date_edit(QDate.currentDate())
         row.addWidget(self.start_edit)
-        row.addWidget(QLabel(self.tr("to"), self))
+        self.to_label = QLabel(self.tr("to"), self)
+        row.addWidget(self.to_label)
         row.addWidget(self.end_edit)
         layout.addLayout(row)
 
@@ -108,9 +121,19 @@ class SearchPanel(TranslatableMixin, QWidget):
             (self.tr("Selected features"), AOI_SELECTION),
         ):
             self.aoi_combo.addItem(label, key)
+        # Replaces the area while searching by id.
+        self.id_edit = QLineEdit(self)
+        self.id_edit.setSizePolicy(expanding)
+        self.id_edit.setClearButtonEnabled(True)
+        self.id_edit.setPlaceholderText(self.tr("Image id"))
+        self.id_edit.setToolTip(
+            self.tr("Id of the image; separate several ids with commas")
+        )
+        self.id_edit.setVisible(False)
         self.search_button = QPushButton(icon("search"), self.tr("Search"), self)
         self.search_button.setDefault(True)
         row.addWidget(self.aoi_combo)
+        row.addWidget(self.id_edit)
         row.addWidget(self.search_button)
         layout.addLayout(row)
 
@@ -127,6 +150,7 @@ class SearchPanel(TranslatableMixin, QWidget):
         self.refresh_button.clicked.connect(self.refreshRequested)
         self.aoi_combo.currentIndexChanged.connect(self._on_aoi_changed)
         self.search_button.clicked.connect(self._on_search_clicked)
+        self.id_edit.returnPressed.connect(self._on_id_entered)
 
     def _date_edit(self, date: QDate) -> QgsDateEdit:
         edit = QgsDateEdit(self)
@@ -173,6 +197,27 @@ class SearchPanel(TranslatableMixin, QWidget):
             return ""
         return self.collection_combo.itemData(index) or ""
 
+    # search mode
+
+    def search_mode(self) -> str:
+        return self._mode
+
+    def set_search_mode(self, mode: str) -> None:
+        self._mode = SEARCH_ID if mode == SEARCH_ID else SEARCH_LOCATION
+        by_id = self._mode == SEARCH_ID
+        self.aoi_combo.setVisible(not by_id)
+        self.id_edit.setVisible(by_id)
+        # The period and the clouds do not apply to a search by id.
+        for widget in (self.start_edit, self.to_label, self.end_edit):
+            widget.setEnabled(not by_id)
+        self.cloud_slider.setEnabled(self._cloud_allowed and not by_id)
+        self._on_aoi_changed()
+        if by_id:
+            self.id_edit.setFocus()
+
+    def ids(self) -> list[str]:
+        return parse_ids(self.id_edit.text())
+
     # area of interest
 
     def aoi_mode(self) -> str:
@@ -185,7 +230,9 @@ class SearchPanel(TranslatableMixin, QWidget):
 
     def _on_aoi_changed(self, *_args) -> None:
         mode = self.aoi_mode()
-        self.layer_combo.setVisible(mode in (AOI_LAYER, AOI_SELECTION))
+        self.layer_combo.setVisible(
+            self._mode == SEARCH_LOCATION and mode in (AOI_LAYER, AOI_SELECTION)
+        )
         self.layer_combo.setFilters(
             QgsMapLayerProxyModel.Filter.VectorLayer
             if mode == AOI_SELECTION
@@ -237,6 +284,14 @@ class SearchPanel(TranslatableMixin, QWidget):
         collection = self.current_collection()
         if not collection:
             return None, self.tr("Choose a collection.")
+        if self._mode == SEARCH_ID:
+            ids = self.ids()
+            if not ids:
+                return None, self.tr("Type the id of an image.")
+            params = SearchParams(
+                collections=[collection], ids=ids, limit=settings.page_size()
+            )
+            return params, ""
         bbox, intersects, error = self.area()
         if error:
             return None, error
@@ -258,13 +313,18 @@ class SearchPanel(TranslatableMixin, QWidget):
         )
 
     def set_cloud_enabled(self, enabled: bool) -> None:  # noqa: FBT001
-        self.cloud_slider.setEnabled(enabled)
+        self._cloud_allowed = enabled
+        self.cloud_slider.setEnabled(enabled and self._mode == SEARCH_LOCATION)
 
     def set_searching(self, searching: bool) -> None:  # noqa: FBT001
         self._searching = searching
         self.search_button.setText(
             self.tr("Cancel") if searching else self.tr("Search")
         )
+
+    def _on_id_entered(self) -> None:
+        if not self._searching:
+            self.searchRequested.emit()
 
     def _on_search_clicked(self) -> None:
         if self._searching:

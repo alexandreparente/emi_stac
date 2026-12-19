@@ -66,7 +66,7 @@ from emi_stac.ui.product_details import ProductDetails
 from emi_stac.ui.result_delegate import THUMB_SIZE
 from emi_stac.ui.results_model import ResultsModel
 from emi_stac.ui.results_view import ResultsView
-from emi_stac.ui.search_panel import SearchPanel
+from emi_stac.ui.search_panel import SEARCH_ID, SEARCH_LOCATION, SearchPanel
 from emi_stac.ui.widgets.notice_panel import NoticePanel
 from emi_stac.utils import settings
 from emi_stac.utils.authentication import (
@@ -168,6 +168,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         last = settings.last_search()
         self.search_panel.cloud_slider.setValue(last["max_cloud"])
         self.search_panel.set_aoi_mode(last["aoi_mode"])
+        self.set_search_mode(SEARCH_LOCATION)
 
     def _build_toolbar(self, parent: QWidget) -> QToolBar:
         self.toolbar = QToolBar(parent)
@@ -183,6 +184,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         )
         self.footprints_action.setCheckable(True)
         self.toolbar.addSeparator()
+        self.toolbar.addWidget(self._build_mode_button(self.toolbar))
         self.toolbar.addWidget(self._build_sort_button(self.toolbar))
         self.toolbar.addWidget(self._build_filter_button(self.toolbar))
         self.toolbar.addSeparator()
@@ -190,6 +192,42 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             QgsApplication.getThemeIcon("/mActionOptions.svg"), self.tr("Settings…")
         )
         return self.toolbar
+
+    def _mode_labels(self) -> dict[str, tuple[str, str]]:
+        return {
+            SEARCH_LOCATION: ("location-dot", self.tr("Search by location")),
+            SEARCH_ID: ("hashtag", self.tr("Search by id")),
+        }
+
+    def _build_mode_button(self, parent: QWidget) -> QToolButton:
+        # Shows the icon of the chosen mode, like Select by Location in QGIS.
+        self.mode_button = QToolButton(parent)
+        self.mode_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(self.mode_button)
+        group = QActionGroup(menu)
+        self.mode_actions: dict[str, QAction] = {}
+        for mode, (name, label) in self._mode_labels().items():
+            action = menu.addAction(vendor_icon(name), label)
+            action.setCheckable(True)
+            group.addAction(action)
+            action.triggered.connect(lambda _c, mode=mode: self.set_search_mode(mode))
+            self.mode_actions[mode] = action
+        self.mode_button.setMenu(menu)
+        return self.mode_button
+
+    def search_mode(self) -> str:
+        # The toolbar is built before the search panel.
+        panel = getattr(self, "search_panel", None)
+        return panel.search_mode() if panel else SEARCH_LOCATION
+
+    def set_search_mode(self, mode: str) -> None:
+        self.search_panel.set_search_mode(mode)
+        mode = self.search_panel.search_mode()
+        name, label = self._mode_labels()[mode]
+        self.mode_actions[mode].setChecked(True)
+        self.mode_button.setIcon(vendor_icon(name))
+        self.mode_button.setToolTip(label)
+        self._update_filter_button()
 
     def _sort_labels(self) -> dict[SortOrder, str]:
         return {
@@ -274,9 +312,12 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     def _update_filter_button(self) -> None:
         active = self.active_filters()
         button = self.filter_button
-        button.setEnabled(bool(self._queryables))
-        button.setChecked(bool(active))
-        if self._queryables is None:
+        by_id = self.search_mode() == SEARCH_ID
+        button.setEnabled(bool(self._queryables) and not by_id)
+        button.setChecked(bool(active) and not by_id)
+        if by_id:
+            text = self.tr("Filters do not apply to a search by id.")
+        elif self._queryables is None:
             text = self.tr("Reading the filters of the collection…")
         elif not self._queryables:
             text = self.tr("This collection offers no filters besides cloud cover.")
@@ -465,7 +506,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             self.search_panel.aoi_mode(),
         )
         params.sort = self.sort_order()
-        params.filters = self.active_filters()
+        if not params.ids:
+            params.filters = self.active_filters()
         plan = self.session.search(params)
         if plan is None:
             self.message(

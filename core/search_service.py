@@ -38,10 +38,11 @@ class ClientFilter:
     start: datetime | None = None
     end: datetime | None = None
     conditions: list[Condition] = field(default_factory=list)
+    ids: list[str] = field(default_factory=list)
 
     @property
     def active(self) -> bool:
-        return bool(self.conditions) or any(
+        return bool(self.conditions or self.ids) or any(
             v is not None
             for v in (self.max_cloud, self.intersects, self.start, self.end)
         )
@@ -82,6 +83,7 @@ def build_static_browse(params: SearchParams, collection_url: str) -> SearchPlan
         start=params.start,
         end=params.end,
         conditions=list(params.filters),
+        ids=list(params.ids),
     )
     request = SearchRequest(
         STATIC, collection_url, {"offset": 0, "limit": params.limit}
@@ -130,6 +132,8 @@ def _get_request(
     query: dict[str, str] = {"limit": str(params.limit)}
     if params.collections:
         query["collections"] = ",".join(params.collections)
+    if params.ids:
+        query["ids"] = ",".join(params.ids)
     bbox = _bbox(params)
     if bbox is not None:
         query["bbox"] = ",".join(f"{v:g}" for v in bbox)
@@ -156,6 +160,8 @@ def _post_request(
     body: dict = {"limit": params.limit}
     if params.collections:
         body["collections"] = params.collections
+    if params.ids:
+        body["ids"] = params.ids
     if use_intersects:
         body["intersects"] = params.intersects
     else:
@@ -216,6 +222,8 @@ def parse_item_page(
 
 
 def item_matches(item: Item, client: ClientFilter, area: QgsGeometry | None) -> bool:
+    if client.ids and item.id not in client.ids:
+        return False
     # Items without eo:cloud_cover are kept and shown as unknown.
     if client.max_cloud is not None:
         cloud = item.cloud_cover

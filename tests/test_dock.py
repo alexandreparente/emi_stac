@@ -678,3 +678,45 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     EmiStacDock.search(dock)
     assert captured[0].filters == [Condition("sat:orbit_state", "=", "ascending")]
     settings.set_filters(f"{url}|s2", [])
+
+
+def test_search_by_id_mode(dock, monkeypatch):
+    from emi_stac.ui.search_panel import SEARCH_ID, SEARCH_LOCATION, parse_ids
+
+    panel = dock.search_panel
+    assert dock.search_mode() == SEARCH_LOCATION
+    labels = [a.text() for a in dock.mode_button.menu().actions()]
+    assert labels == ["Search by location", "Search by id"]
+    location_icon = dock.mode_button.icon().cacheKey()
+
+    dock.mode_actions[SEARCH_ID].trigger()
+    assert dock.search_mode() == SEARCH_ID
+    assert dock.mode_button.icon().cacheKey() != location_icon
+    assert dock.mode_button.toolTip() == "Search by id"
+    assert panel.aoi_combo.isHidden()
+    assert not panel.id_edit.isHidden()
+    assert panel.layer_combo.isHidden()
+    assert not panel.start_edit.isEnabled()
+    assert not panel.cloud_slider.isEnabled()
+    assert not dock.filter_button.isEnabled()
+
+    monkeypatch.setattr(panel, "current_collection", lambda: "s2")
+    params, error = panel.params()
+    assert params is None
+    assert error == "Type the id of an image."
+    panel.id_edit.setText(" S2A_1, S2B_2;S2A_1 ")
+    params, _error = panel.params()
+    assert params.ids == ["S2A_1", "S2B_2"]
+    assert params.bbox is None
+    assert params.max_cloud is None
+    assert parse_ids("a b,c") == ["a", "b", "c"]
+
+    searches = []
+    panel.searchRequested.connect(lambda: searches.append(1))
+    panel.id_edit.returnPressed.emit()
+    assert searches == [1]
+
+    dock.mode_actions[SEARCH_LOCATION].trigger()
+    assert panel.id_edit.isHidden()
+    assert not panel.aoi_combo.isHidden()
+    assert panel.start_edit.isEnabled()

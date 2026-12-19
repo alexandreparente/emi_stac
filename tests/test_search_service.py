@@ -16,7 +16,7 @@ from emi_stac.core.search_service import (
     parse_item_page,
     sort_items,
 )
-from emi_stac.models.catalog import CloudFilterMode
+from emi_stac.models.catalog import CloudFilterMode, ItemPage
 from emi_stac.models.item import Item
 from emi_stac.models.search_params import SearchParams, SortOrder
 
@@ -173,3 +173,25 @@ def test_sort_items_puts_unknown_last():
     assert ids(sort_items(items, SortOrder.NEWEST)) == ["d", "a", "c", "b"]
     assert ids(sort_items(items, SortOrder.OLDEST)) == ["c", "a", "d", "b"]
     assert ids(sort_items(items, SortOrder.LEAST_CLOUDY)) == ["c", "a", "b", "d"]
+
+
+def test_search_by_ids(load_fixture):
+    caps = _caps(load_fixture)
+    params = SearchParams(collections=["c"], ids=["a", "b"])
+    plan = build_search(params, caps)
+    assert plan.request.method == "GET"
+    query = parse_qs(urlsplit(plan.request.url).query)
+    assert query["ids"] == ["a,b"]
+    assert "bbox" not in query
+    assert "datetime" not in query
+
+    caps.search_get = False
+    plan = build_search(params, caps)
+    assert plan.request.body["ids"] == ["a", "b"]
+
+    # Static catalogs keep only the typed ids.
+    static = build_static_browse(SearchParams(ids=["c"]), "https://x/c")
+    page = ItemPage([_item("a", 1), _item("c", 2)])
+    assert [it.id for it in apply_client_filter(page, static.client_filter).items] == [
+        "c"
+    ]
