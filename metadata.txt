@@ -3,7 +3,7 @@ name=EmiSTAC
 qgisMinimumVersion=3.44
 qgisMaximumVersion=4.99
 description= Search, preview, download, and load geospatial data from STAC (SpatioTemporal Asset Catalogs) catalogs, providing seamless access to satellite imagery and other geospatial resources.
-version=0.2.1
+version=0.3.0
 author=Alexandre Parente Lima
 email=alexandre.parente@gmail.com
 about=EmiSTAC searches STAC catalogs using the STAC connections configured in QGIS; Copernicus Data Space, Earth Search, INPE Data Cube and Planetary Computer are added as connections on first load. Results are shown in a dock with thumbnails and metadata; footprints, natural color composites and assets can be loaded into the project or downloaded with progress, cancellation and integrity checks. Supports cloud cover and geometry filters, pagination and authenticated connections.
@@ -16,6 +16,14 @@ experimental=True
 deprecated=False
 tags=stac,catalog,remote sensing,satellite,imagery,cog,download,search
 changelog=
+    0.3.0
+    - Search by item id, in full or in part
+    - Sort search results from the toolbar
+    - Filter results by collection properties
+    - s3:// assets downloaded with GDAL, with AWS authentication
+    - Clearer messages about credentials, download errors and large remote images
+    - Fixed opening of single-band images and mosaics
+    - New icons
     0.2.1
     - Layers no longer disappear after changing the project CRS
     0.2.0
