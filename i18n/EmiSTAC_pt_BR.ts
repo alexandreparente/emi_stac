@@ -839,47 +839,47 @@
 </context><context>
     <name>RecipeDelegate</name>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="78" />
+        <location filename="../ui/recipe_delegate.py" line="77" />
         <source>Shown in the image details</source>
         <translation>Exibido nos detalhes da imagem</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="80" />
+        <location filename="../ui/recipe_delegate.py" line="79" />
         <source>Hidden from the image details</source>
         <translation>Oculto nos detalhes da imagem</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="84" />
+        <location filename="../ui/recipe_delegate.py" line="83" />
         <source>Remove</source>
         <translation>Remover</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="86" />
+        <location filename="../ui/recipe_delegate.py" line="85" />
         <source>Restore default</source>
         <translation>Restaurar padrão</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="87" />
+        <location filename="../ui/recipe_delegate.py" line="86" />
         <source>Built-in</source>
         <translation>Do plugin</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="89" />
+        <location filename="../ui/recipe_delegate.py" line="88" />
         <source>Move up</source>
         <translation>Mover para cima</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="90" />
+        <location filename="../ui/recipe_delegate.py" line="89" />
         <source>Move down</source>
         <translation>Mover para baixo</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="91" />
+        <location filename="../ui/recipe_delegate.py" line="90" />
         <source>Edit</source>
         <translation>Editar</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="144" />
+        <location filename="../ui/recipe_delegate.py" line="143" />
         <source>(edited)</source>
         <translation>(editado)</translation>
     </message>
