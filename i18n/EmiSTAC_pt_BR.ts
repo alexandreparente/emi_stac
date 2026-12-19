@@ -851,7 +851,7 @@
         <translation>Feições selecionadas</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="255" />
+        <location filename="../ui/search_panel.py" line="266" />
         <location filename="../ui/search_panel.py" line="111" />
         <source>Search</source>
         <translation>Buscar</translation>
@@ -862,27 +862,32 @@
         <translation>Deixe vazio para um intervalo aberto</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="204" />
+        <location filename="../ui/search_panel.py" line="206" />
+        <source>The map is empty: add a layer, such as a basemap, and zoom to the area to search.</source>
+        <translation>O mapa está vazio: adicione uma camada, como um mapa base, e aproxime da área a pesquisar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/search_panel.py" line="215" />
         <source>Choose a layer.</source>
         <translation>Escolha uma camada.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="210" />
+        <location filename="../ui/search_panel.py" line="221" />
         <source>Select at least one feature in the layer.</source>
         <translation>Selecione ao menos uma feição na camada.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="228" />
+        <location filename="../ui/search_panel.py" line="239" />
         <source>Choose a collection.</source>
         <translation>Escolha uma coleção.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="234" />
+        <location filename="../ui/search_panel.py" line="245" />
         <source>The start date is after the end date.</source>
         <translation>A data inicial é posterior à final.</translation>
     </message>
     <message>
-        <location filename="../ui/search_panel.py" line="255" />
+        <location filename="../ui/search_panel.py" line="266" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>

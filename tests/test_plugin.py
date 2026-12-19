@@ -61,3 +61,32 @@ def test_settings_move_to_the_new_prefix():
     finally:
         store.remove("emiSTAC/search/limit")
         store.remove("EmiSTAC/search/limit")
+
+
+def test_search_on_an_empty_map_asks_for_an_area(tmp_path):
+
+    from osgeo import gdal
+    from qgis.core import QgsRasterLayer
+
+    from emi_stac.ui.search_panel import AOI_CANVAS
+
+    panel = SearchPanel(get_iface())
+    panel.aoi_combo.setCurrentIndex(panel.aoi_combo.findData(AOI_CANVAS))
+    canvas = panel.canvas
+    canvas.setLayers([])
+    bbox, _intersects, error = panel.area()
+    assert bbox is None
+    assert "empty" in error
+
+    path = str(tmp_path / "base.tif")
+    ds = gdal.GetDriverByName("GTiff").Create(path, 10, 10, 1)
+    ds.SetGeoTransform([-40, 1, 0, -5, 0, -1])
+    ds = None
+    layer = QgsRasterLayer(path, "base")
+    canvas.setLayers([layer])
+    canvas.setDestinationCrs(layer.crs())
+    canvas.setExtent(layer.extent())
+    bbox, _intersects, error = panel.area()
+    assert error == ""
+    assert bbox is not None
+    canvas.setLayers([])

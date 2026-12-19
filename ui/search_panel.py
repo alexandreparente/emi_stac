@@ -197,8 +197,19 @@ class SearchPanel(TranslatableMixin, QWidget):
         mode = self.aoi_mode()
         project = QgsProject.instance()
         if mode == AOI_CANVAS:
+            # An empty map has no real extent, and the search finds nothing.
+            extent = self.canvas.extent()
+            if not self.canvas.layers() or extent.isEmpty():
+                return (
+                    None,
+                    None,
+                    self.tr(
+                        "The map is empty: add a layer, such as a basemap, "
+                        "and zoom to the area to search."
+                    ),
+                )
             crs = self.canvas.mapSettings().destinationCrs()
-            return extent_to_bbox(self.canvas.extent(), crs, project), None, ""
+            return extent_to_bbox(extent, crs, project), None, ""
         layer = self.layer_combo.currentLayer()
         if layer is None:
             return None, None, self.tr("Choose a layer.")
