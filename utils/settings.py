@@ -18,6 +18,7 @@ MAX_PAGE_SIZE = 500
 DEFAULT_MAX_CLOUD = 100
 DEFAULT_FOOTPRINT_COLOR = QColor(150, 200, 250)
 DEFAULT_SELECTED_COLOR = QColor(255, 0, 0)
+DEFAULT_TRANSPARENT_BORDERS = True
 
 
 def migrate_old_prefix() -> None:
@@ -88,6 +89,14 @@ def selected_color() -> QColor:
 
 def set_selected_color(color: QColor) -> None:
     set_value("map/selectedColor", color.name())
+
+
+def transparent_borders() -> bool:
+    return value("map/transparentBorders", DEFAULT_TRANSPARENT_BORDERS, bool)
+
+
+def set_transparent_borders(enabled: bool) -> None:  # noqa: FBT001
+    set_value("map/transparentBorders", enabled)
 
 
 def default_providers_registered() -> bool:

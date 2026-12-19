@@ -22,6 +22,7 @@ from qgis.core import (
     QgsProject,
     QgsRasterLayer,
     QgsRasterShader,
+    QgsRasterTransparency,
     QgsSettings,
     QgsSingleBandPseudoColorRenderer,
     QgsStyle,
@@ -149,6 +150,43 @@ def open_styled_raster(path: str, name: str) -> QgsRasterLayer:
                 store.setValue(key, saved_value)
             else:
                 store.remove(key)
+
+
+# 8-bit visual composites are left out: black water is a real (0, 0, 0).
+FILL_TYPES = (
+    Qgis.DataType.UInt16,
+    Qgis.DataType.Int16,
+    Qgis.DataType.UInt32,
+    Qgis.DataType.Int32,
+)
+
+
+def hide_black_borders(layer: QgsMapLayer) -> bool:
+    """Draws pixels that are 0 in the three shown bands as transparent.
+
+    Scenes served without nodata fill the area outside the image with 0,
+    which QGIS draws as opaque black. A single band at 0 is kept (water can
+    be 0 in the infrared), and so are rasters with nodata, 8-bit or float
+    bands.
+    """
+    if layer.type() != Qgis.LayerType.Raster:
+        return False
+    renderer = layer.renderer()
+    provider = layer.dataProvider()
+    if renderer is None or renderer.type() != "multibandcolor":
+        return False
+    for band in range(1, layer.bandCount() + 1):
+        if provider.sourceHasNoDataValue(band):
+            return False
+        if provider.dataType(band) not in FILL_TYPES:
+            return False
+    black = QgsRasterTransparency.TransparentThreeValuePixel(0, 0, 0, 0.0)
+    transparency = renderer.rasterTransparency()
+    if transparency is None:
+        renderer.setRasterTransparency(QgsRasterTransparency())
+        transparency = renderer.rasterTransparency()
+    transparency.setTransparentThreeValuePixelList([black])
+    return True
 
 
 def warm_up(path: str) -> None:

@@ -7,11 +7,13 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from emi_stac.core.layers import (
     create_layer,
+    hide_black_borders,
     layer_source,
     warm_up,
 )
 from emi_stac.models.asset import Asset
 from emi_stac.tasks.base_task import BaseTask
+from emi_stac.utils import settings
 from emi_stac.utils.authentication import ConnectionAuth, register_gdal_credentials
 
 
@@ -49,3 +51,5 @@ class LayerTask(BaseTask):
     def on_finished(self, result: bool) -> None:  # noqa: FBT001
         if result:
             self.layer = create_layer(self.asset, self.name, self.auth, self.local_path)
+            if self.layer is not None and settings.transparent_borders():
+                hide_black_borders(self.layer)

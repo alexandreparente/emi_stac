@@ -255,6 +255,34 @@ def test_styled_raster_keeps_user_limits(tmp_path):
     assert not store.contains(key)
 
 
+@pytest.mark.parametrize("enabled", [True, False])
+def test_black_borders_option(dock, tmp_path, enabled):
+
+    from emi_stac.utils import settings
+
+    settings.set_transparent_borders(enabled)
+    try:
+        QgsProject.instance().clear()
+        assets = {
+            name: {
+                "href": _write_band(tmp_path / f"{name}.tif", value),
+                "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+                "eo:bands": [{"common_name": name}],
+            }
+            for name, value in {"red": 3, "green": 2, "blue": 1}.items()
+        }
+        item = Item.from_dict({"id": "fill", "collection": "c", "assets": assets})
+        dock.vrt_dir = tmp_path / "vrt"
+        dock.add_product(item, recipes.builtin(recipes.RGB, "natural_color"))
+        (layer,) = _wait_for_layers(1).values()
+        transparency = layer.renderer().rasterTransparency()
+        pixels = transparency.transparentThreeValuePixelList() if transparency else []
+        assert len(pixels) == (1 if enabled else 0)
+    finally:
+        settings.set_transparent_borders(settings.DEFAULT_TRANSPARENT_BORDERS)
+        QgsProject.instance().clear()
+
+
 def test_rgb_limits_cut_two_percent(tmp_path):
 
     from emi_stac.core.layers import rgb_limits

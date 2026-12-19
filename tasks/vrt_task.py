@@ -7,6 +7,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from emi_stac.core.composites import build_index_vrt
 from emi_stac.core.layers import (
+    hide_black_borders,
     open_styled_raster,
     rgb_limits,
     stretch_rgb,
@@ -15,6 +16,7 @@ from emi_stac.core.layers import (
 from emi_stac.core.recipes import Recipe, color_ramp
 from emi_stac.core.rgb_composer import build_vrt
 from emi_stac.tasks.base_task import BaseTask
+from emi_stac.utils import settings
 
 
 class VrtTask(BaseTask):
@@ -75,4 +77,6 @@ class VrtTask(BaseTask):
                     )
                 else:
                     stretch_rgb(layer, self.limits)
+                    if settings.transparent_borders():
+                        hide_black_borders(layer)
                 self.layer = layer

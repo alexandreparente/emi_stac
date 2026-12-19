@@ -5,6 +5,7 @@
 from qgis.gui import QgsColorButton, QgsFileWidget
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtWidgets import (
+    QCheckBox,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
@@ -59,6 +60,15 @@ class SettingsDialog(TranslatableMixin, QDialog):
         )
         form.addRow(self.tr("Footprint color"), self.footprint_button)
         form.addRow(self.tr("Selected image color"), self.selected_button)
+        self.borders_check = QCheckBox(self.tr("Transparent black borders"), self)
+        self.borders_check.setToolTip(
+            self.tr(
+                "Pixels that are 0 in the three bands of compositions and "
+                "multiband images without nodata are drawn as transparent. "
+                "Applies to layers added after the change."
+            )
+        )
+        form.addRow("", self.borders_check)
 
         form = self._section(layout, self.tr("Search"))
 
@@ -101,6 +111,7 @@ class SettingsDialog(TranslatableMixin, QDialog):
         self.footprint_button.setColor(settings.footprint_color())
         self.selected_button.setColor(settings.selected_color())
         self.page_size_spin.setValue(settings.page_size())
+        self.borders_check.setChecked(settings.transparent_borders())
 
     def _section_title(self, layout: QVBoxLayout, title: str) -> None:
         label = QLabel(f"<b>{title}</b>", self)
@@ -136,6 +147,7 @@ class SettingsDialog(TranslatableMixin, QDialog):
         self.footprint_button.setToDefaultColor()
         self.selected_button.setToDefaultColor()
         self.page_size_spin.setValue(settings.DEFAULT_PAGE_SIZE)
+        self.borders_check.setChecked(settings.DEFAULT_TRANSPARENT_BORDERS)
 
     def save(self) -> None:
         settings.set_cache_dir(
@@ -144,6 +156,7 @@ class SettingsDialog(TranslatableMixin, QDialog):
         settings.set_footprint_color(self.footprint_button.color())
         settings.set_selected_color(self.selected_button.color())
         settings.set_page_size(self.page_size_spin.value())
+        settings.set_transparent_borders(self.borders_check.isChecked())
         self.compositions.save()
         self.indices.save()
 
