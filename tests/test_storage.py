@@ -154,9 +154,11 @@ def test_requester_pays_warns_before_opening(dock, monkeypatch):
     item = Item.from_dict(LANDSAT)
     dock._add_asset(item, item.assets["red"])  # noqa: SLF001
     assert started == []
+    from qgis.PyQt.QtWidgets import QPushButton
+
     card = dock.notice.cards[-1]
-    assert card.title.text() == "Credentials required"
     assert "red" in card.text.text()
+    assert "Open options" in [b.text() for b in card.findChildren(QPushButton)]
 
     assert dock.download_selection(item, [item.assets["red"]], to_cache=True) == []
     assert "download" in dock.notice.cards[-1].text.text()
