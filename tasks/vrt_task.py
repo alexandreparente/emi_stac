@@ -8,9 +8,11 @@ from qgis.PyQt.QtCore import QCoreApplication
 from emi_stac.core.access import AccessDeniedError
 from emi_stac.core.composites import build_index_vrt
 from emi_stac.core.layers import (
+    SlowRaster,
     hide_black_borders,
     open_styled_raster,
     rgb_limits,
+    slow_remote_raster,
     stretch_rgb,
     style_index,
 )
@@ -35,6 +37,7 @@ class VrtTask(BaseTask):
         recipe: Recipe,
         *,
         scale_offsets: list[tuple[float | None, float | None]] | None = None,
+        check_overviews: bool = False,
     ) -> None:
         super().__init__(
             QCoreApplication.translate("EmiSTAC", "EmiSTAC: preparing {name}").format(
@@ -48,15 +51,33 @@ class VrtTask(BaseTask):
         self.scale_offsets = scale_offsets
         self.layer: QgsRasterLayer | None = None
         self.limits: list[tuple[float, float]] = []
+        self.check_overviews = check_overviews
+        # Index in `paths` and reasons of each remote band that is slow to
+        # show; the VRT is then left to the user's choice.
+        self.slow: list[tuple[int, SlowRaster]] = []
         # access.S3 or access.HTTP when the provider asks for credentials.
         self.denied = ""
 
     def execute(self) -> str:
+        if self.check_overviews:
+            self.slow = self._slow_bands()
+            if self.slow:
+                return ""
         try:
             return self._build()
         except AccessDeniedError as exc:
             self.denied = exc.kind
             raise
+
+    def _slow_bands(self) -> list[tuple[int, SlowRaster]]:
+        slow = []
+        for index, path in enumerate(self.paths):
+            if path.startswith(("/vsicurl/", "/vsis3/")):
+                self.feedback.setProgress(100 * index / len(self.paths))
+                found = slow_remote_raster(path)
+                if found is not None:
+                    slow.append((index, found))
+        return slow
 
     def _build(self) -> str:
         recipe = self.recipe

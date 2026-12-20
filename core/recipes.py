@@ -324,6 +324,11 @@ def reset(kind: str) -> None:
     settings.set_value(_settings_key(kind), "")
 
 
+def current(kind: str, key: str) -> Recipe | None:
+    """The user's version of a recipe (edited or not), else the built-in."""
+    return next((r for r in load(kind) if r.key == key), None) or builtin(kind, key)
+
+
 def visible(kind: str) -> list[Recipe]:
     return [r for r in load(kind) if r.visible]
 
