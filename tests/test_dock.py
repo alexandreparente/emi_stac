@@ -8,7 +8,12 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from osgeo import gdal, osr
-from qgis.core import QgsApplication, QgsProject, QgsSingleBandPseudoColorRenderer
+from qgis.core import (
+    QgsApplication,
+    QgsFileUtils,
+    QgsProject,
+    QgsSingleBandPseudoColorRenderer,
+)
 from qgis.testing.mocked import get_iface
 
 from emi_stac.core import recipes
@@ -290,7 +295,8 @@ def test_slow_raster_asks_before_opening(dock, monkeypatch, choice):
     dock._on_layer_done(task, item)  # noqa: SLF001
     card = dock.notice.cards[-1]
     assert card.title.text() == "Image not optimized for remote access"
-    assert "<b>Download the file (16.3 MB)</b>" in card.text.text()
+    size = QgsFileUtils.representFileSize(16_250_955)
+    assert f"<b>Download the file ({size})</b>" in card.text.text()
     _choose(dock, choice, "The image visual is not optimized for remote access.")
     expected = [{"check_overviews": False}] if choice == "Open remotely" else []
     assert opened == expected
@@ -393,7 +399,8 @@ def test_slow_composition_asks_before_building(dock, monkeypatch, tmp_path, choi
         ),
     )
     card = _choose(dock, choice, "The bands B3 and B2 of the composition Natural color")
-    assert "<b>Download the files (32.0 MB)</b>" in card.text.text()
+    size = QgsFileUtils.representFileSize(32_000_000)
+    assert f"<b>Download the files ({size})</b>" in card.text.text()
     expected = [{"check_overviews": False}] if choice == "Open remotely" else []
     assert built == expected
     assert downloads == ([["B3", "B2"]] if choice == "Download" else [])

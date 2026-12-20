@@ -11,7 +11,6 @@ from emi_stac.models.asset import Asset, LayerKind
 from emi_stac.models.item import Item
 
 _UNSAFE = re.compile(r"[^\w.\-]+")
-SIZE_STEP = 1024.0
 
 
 def can_load(asset: Asset) -> bool:
@@ -74,14 +73,3 @@ def format_label(asset: Asset) -> str:
 def is_image_asset(asset: Asset) -> bool:
     """Raster layers listed under Images; everything else is a resource."""
     return asset.layer_kind == LayerKind.RASTER
-
-
-def format_size(size: int | None) -> str:
-    if size is None:
-        return ""
-    value = float(size)
-    for unit in ("B", "KB", "MB", "GB"):
-        if value < SIZE_STEP:
-            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
-        value /= SIZE_STEP
-    return f"{value:.1f} TB"

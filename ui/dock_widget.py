@@ -8,9 +8,9 @@ import html
 from collections.abc import Callable
 from pathlib import Path
 
-from qgis.core import Qgis, QgsApplication
+from qgis.core import Qgis, QgsApplication, QgsFileUtils
 from qgis.gui import QgsDockWidget
-from qgis.PyQt.QtCore import QLocale, QSize, QTimer, QUrl, pyqtSignal
+from qgis.PyQt.QtCore import QSize, QTimer, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (
     QApplication,
@@ -921,11 +921,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 self.tr("Download the files ({size})")
                 if many
                 else self.tr("Download the file ({size})")
-            ).format(
-                size=QLocale().formattedDataSize(
-                    size, 1, QLocale.DataSizeFormat.DataSizeSIFormat
-                )
-            )
+            ).format(size=QgsFileUtils.representFileSize(size))
         else:
             download = (
                 self.tr("Download the files") if many else self.tr("Download the file")

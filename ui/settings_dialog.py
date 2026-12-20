@@ -16,6 +16,7 @@ from qgis.PyQt.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from qgis.utils import pluginMetadata
 
 from emi_stac.core import recipes
 from emi_stac.ui.provider_list import ProviderList
@@ -23,7 +24,6 @@ from emi_stac.ui.recipe_settings import RecipeList
 from emi_stac.utils import settings
 from emi_stac.utils.i18n import TranslatableMixin
 from emi_stac.utils.icons import plugin_icon
-from emi_stac.utils.metadata import plugin_metadata
 
 
 class SettingsDialog(TranslatableMixin, QDialog):
@@ -165,17 +165,24 @@ class SettingsDialog(TranslatableMixin, QDialog):
         super().accept()
 
 
+PACKAGE = __package__.split(".")[0]
+
+
+def _metadata(key: str) -> str:
+    value = pluginMetadata(PACKAGE, key)
+    return "" if value == "__error__" else value
+
+
 def show_about(parent: QWidget | None = None) -> None:
-    meta = plugin_metadata()
     links = " · ".join(
         f'<a href="{url}">{label}</a>'
         for url, label in (
             (
-                meta.get("homepage", ""),
+                _metadata("homepage"),
                 QCoreApplication.translate("EmiSTAC", "Home page"),
             ),
             (
-                meta.get("tracker", ""),
+                _metadata("tracker"),
                 QCoreApplication.translate("EmiSTAC", "Report a problem"),
             ),
         )
@@ -188,10 +195,10 @@ def show_about(parent: QWidget | None = None) -> None:
         "EmiSTAC", "Built on QGIS, GDAL and the STAC specification."
     )
     text = (
-        f"<h3>EmiSTAC {meta.get('version', '')}</h3>"
+        f"<h3>EmiSTAC {_metadata('version')}</h3>"
         f"<p>{description}</p>"
         f"<p><b>{QCoreApplication.translate('EmiSTAC', 'Author')}:</b> "
-        f"{meta.get('author', '')}<br>"
+        f"{_metadata('author')}<br>"
         f"<b>{QCoreApplication.translate('EmiSTAC', 'License')}:</b> "
         "GNU GPL v3 or later</p>"
         f"<p>{credits_text}</p>"

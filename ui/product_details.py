@@ -4,7 +4,7 @@
 
 import json
 
-from qgis.core import QgsApplication
+from qgis.core import QgsApplication, QgsFileUtils
 from qgis.gui import QgsCodeEditorJson, QgsCollapsibleGroupBox
 from qgis.PyQt.QtCore import QLocale, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontDatabase, QImage, QPixmap
@@ -29,7 +29,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from emi_stac.core.asset_service import format_label, format_size, is_image_asset
+from emi_stac.core.asset_service import format_label, is_image_asset
 from emi_stac.core.composites import available_products
 from emi_stac.core.recipes import Recipe
 from emi_stac.models.asset import Asset
@@ -56,7 +56,7 @@ def _value_text(value) -> str:
 def asset_tooltip(asset: Asset) -> str:
     lines = [asset.title or asset.key, asset.description, asset.media_type]
     if asset.size is not None:
-        lines.append(format_size(asset.size))
+        lines.append(QgsFileUtils.representFileSize(asset.size))
     if asset.gsd:
         lines.append(f"{asset.gsd:g} m")
     if asset.roles:
