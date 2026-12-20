@@ -1,0 +1,358 @@
+{
+  "id": "S2B_MSIL2A_20261219T162709_R040_T17TPN_20261219T182251",
+  "bbox": [
+    -79.688113,
+    46.843705,
+    -78.438467,
+    47.845921
+  ],
+  "type": "Feature",
+  "links": [
+    {
+      "rel": "collection",
+      "type": "application/json",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a"
+    },
+    {
+      "rel": "self",
+      "type": "application/geo+json",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20261219T162709_R040_T17TPN_20261219T182251"
+    }
+  ],
+  "assets": {
+    "B02": {
+      "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/17/T/PN/2026/12/19/S2B_MSIL2A_20261219T162709_N0513_R040_T17TPN_20261219T182251.SAFE/GRANULE/L2A_T17TPN_A051117_20261219T162708/IMG_DATA/R10m/T17TPN_20261219T162709_B02_10m.tif",
+      "roles": [
+        "data",
+        "reflectance"
+      ],
+      "title": "Blue - 10m",
+      "eo:bands": [
+        {
+          "name": "B02",
+          "common_name": "blue",
+          "center_wavelength": 0.49,
+          "full_width_half_max": 0.098
+        }
+      ],
+      "proj:bbox": [
+        600000.0,
+        5190240.0,
+        709800.0,
+        5300040.0
+      ],
+      "proj:shape": [
+        10980,
+        10980
+      ],
+      "raster:bands": [
+        {
+          "scale": 0.0001,
+          "nodata": 0,
+          "offset": -0.1,
+          "data_type": "uint16",
+          "spatial_resolution": 10
+        }
+      ],
+      "proj:transform": [
+        10.0,
+        0.0,
+        600000.0,
+        0.0,
+        -10.0,
+        5300040.0
+      ],
+      "gsd": 10,
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+    },
+    "B03": {
+      "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/17/T/PN/2026/12/19/S2B_MSIL2A_20261219T162709_N0513_R040_T17TPN_20261219T182251.SAFE/GRANULE/L2A_T17TPN_A051117_20261219T162708/IMG_DATA/R10m/T17TPN_20261219T162709_B03_10m.tif",
+      "roles": [
+        "data",
+        "reflectance"
+      ],
+      "title": "Green - 10m",
+      "eo:bands": [
+        {
+          "name": "B03",
+          "common_name": "green",
+          "center_wavelength": 0.56,
+          "full_width_half_max": 0.045
+        }
+      ],
+      "proj:bbox": [
+        600000.0,
+        5190240.0,
+        709800.0,
+        5300040.0
+      ],
+      "proj:shape": [
+        10980,
+        10980
+      ],
+      "raster:bands": [
+        {
+          "scale": 0.0001,
+          "nodata": 0,
+          "offset": -0.1,
+          "data_type": "uint16",
+          "spatial_resolution": 10
+        }
+      ],
+      "proj:transform": [
+        10.0,
+        0.0,
+        600000.0,
+        0.0,
+        -10.0,
+        5300040.0
+      ],
+      "gsd": 10,
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+    },
+    "B04": {
+      "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/17/T/PN/2026/12/19/S2B_MSIL2A_20261219T162709_N0513_R040_T17TPN_20261219T182251.SAFE/GRANULE/L2A_T17TPN_A051117_20261219T162708/IMG_DATA/R10m/T17TPN_20261219T162709_B04_10m.tif",
+      "roles": [
+        "data",
+        "reflectance"
+      ],
+      "title": "Red - 10m",
+      "eo:bands": [
+        {
+          "name": "B04",
+          "common_name": "red",
+          "center_wavelength": 0.665,
+          "full_width_half_max": 0.038
+        }
+      ],
+      "proj:bbox": [
+        600000.0,
+        5190240.0,
+        709800.0,
+        5300040.0
+      ],
+      "proj:shape": [
+        10980,
+        10980
+      ],
+      "raster:bands": [
+        {
+          "scale": 0.0001,
+          "nodata": 0,
+          "offset": -0.1,
+          "data_type": "uint16",
+          "spatial_resolution": 10
+        }
+      ],
+      "proj:transform": [
+        10.0,
+        0.0,
+        600000.0,
+        0.0,
+        -10.0,
+        5300040.0
+      ],
+      "gsd": 10,
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+    },
+    "visual": {
+      "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/17/T/PN/2026/12/19/S2B_MSIL2A_20261219T162709_N0513_R040_T17TPN_20261219T182251.SAFE/GRANULE/L2A_T17TPN_A051117_20261219T162708/IMG_DATA/R10m/T17TPN_20261219T162709_TCI_10m.tif",
+      "roles": [
+        "visual"
+      ],
+      "eo:bands": [
+        {
+          "name": "B04",
+          "common_name": "red",
+          "center_wavelength": 0.665,
+          "full_width_half_max": 0.038
+        },
+        {
+          "name": "B03",
+          "common_name": "green",
+          "center_wavelength": 0.56,
+          "full_width_half_max": 0.045
+        },
+        {
+          "name": "B02",
+          "common_name": "blue",
+          "center_wavelength": 0.49,
+          "full_width_half_max": 0.098
+        }
+      ],
+      "proj:bbox": [
+        600000.0,
+        5190240.0,
+        709800.0,
+        5300040.0
+      ],
+      "proj:shape": [
+        10980,
+        10980
+      ],
+      "raster:bands": [
+        {
+          "nodata": 0,
+          "data_type": "uint8",
+          "spatial_resolution": 10
+        },
+        {
+          "nodata": 0,
+          "data_type": "uint8",
+          "spatial_resolution": 10
+        },
+        {
+          "nodata": 0,
+          "data_type": "uint8",
+          "spatial_resolution": 10
+        }
+      ],
+      "proj:transform": [
+        10.0,
+        0.0,
+        600000.0,
+        0.0,
+        -10.0,
+        5300040.0
+      ],
+      "gsd": 10,
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "True color image"
+    },
+    "preview": {
+      "gsd": 320,
+      "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/17/T/PN/2026/12/19/S2B_MSIL2A_20261219T162709_N0513_R040_T17TPN_20261219T182251.SAFE/GRANULE/L2A_T17TPN_A051117_20261219T162708/QI_DATA/T17TPN_20261219T162709_PVI.tif",
+      "roles": [
+        "overview"
+      ],
+      "proj:bbox": [
+        600000.0,
+        5190280.0,
+        709760.0,
+        5300040.0
+      ],
+      "proj:shape": [
+        343,
+        343
+      ],
+      "proj:transform": [
+        320.0,
+        0.0,
+        600000.0,
+        0.0,
+        -320.0,
+        5300040.0
+      ],
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "Thumbnail"
+    },
+    "safe-manifest": {
+      "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/17/T/PN/2026/12/19/S2B_MSIL2A_20261219T162709_N0513_R040_T17TPN_20261219T182251.SAFE/manifest.safe",
+      "type": "application/xml",
+      "roles": [
+        "metadata"
+      ],
+      "title": "SAFE manifest"
+    }
+  },
+  "_msft:ts": "2026-12-20T01:44:43.384219Z",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          -78.438467,
+          47.823827
+        ],
+        [
+          -79.6634,
+          47.845921
+        ],
+        [
+          -79.688113,
+          46.858182
+        ],
+        [
+          -78.872763,
+          46.843705
+        ],
+        [
+          -78.842929,
+          46.912534
+        ],
+        [
+          -78.817344,
+          46.971244
+        ],
+        [
+          -78.779581,
+          47.05858
+        ],
+        [
+          -78.71601,
+          47.203654
+        ],
+        [
+          -78.65181,
+          47.348717
+        ],
+        [
+          -78.587164,
+          47.493725
+        ],
+        [
+          -78.522391,
+          47.638785
+        ],
+        [
+          -78.456647,
+          47.783708
+        ],
+        [
+          -78.438467,
+          47.823827
+        ]
+      ]
+    ]
+  },
+  "_msft:etag": "1e326716-4d0c-46ac-bd5d-6296b295cf43",
+  "collection": "sentinel-2-l2a",
+  "properties": {
+    "created": "2026-12-20T01:40:22.305929Z",
+    "datetime": "2026-12-19T16:27:09.024000Z",
+    "platform": "sentinel-2b",
+    "grid:code": "MGRS-17TPN",
+    "proj:code": "EPSG:32617",
+    "instruments": [
+      "msi"
+    ],
+    "view:azimuth": 287.59594651776376,
+    "constellation": "sentinel-2",
+    "eo:snow_cover": 25.671905,
+    "mgrs:utm_zone": 17,
+    "proj:centroid": {
+      "lat": 47.37591,
+      "lon": -79.15895
+    },
+    "eo:cloud_cover": 50.595319,
+    "sat:orbit_state": "descending",
+    "mgrs:grid_square": "PN",
+    "view:sun_azimuth": 169.659228115222,
+    "mgrs:latitude_band": "T",
+    "sat:relative_orbit": 40,
+    "view:sun_elevation": 18.585044163485904,
+    "view:incidence_angle": 8.801783776980603
+  },
+  "stac_extensions": [
+    "https://stac-extensions.github.io/raster/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/mgrs/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/grid/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/view/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/sentinel-2/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/classification/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/eo/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/sat/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+  ],
+  "stac_version": "1.0.0"
+}

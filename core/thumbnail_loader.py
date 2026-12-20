@@ -5,7 +5,9 @@
 """On-demand thumbnails with a bounded queue and an in-memory LRU cache."""
 
 from collections import OrderedDict
+from uuid import uuid4
 
+from osgeo import gdal
 from qgis.core import QgsNetworkAccessManager
 from qgis.PyQt.QtCore import QObject, QSize, Qt, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QImage
@@ -15,6 +17,47 @@ from emi_stac.utils.authentication import ConnectionAuth, apply_request_auth, sa
 
 REDIRECT_CODES = (301, 302, 303, 307, 308)
 MAX_REDIRECTS = 5
+
+
+def decode_raster(data: bytes, size: QSize | None = None) -> QImage:
+    """Decode an 8-bit raster Qt cannot read (e.g. a GeoTIFF preview) with GDAL."""
+    path = f"/vsimem/emistac_thumb_{uuid4().hex}"
+    gdal.FileFromMemBuffer(path, data)
+    gdal.PushErrorHandler("CPLQuietErrorHandler")
+    try:
+        dataset = gdal.Open(path)
+        if dataset is None or dataset.RasterCount == 0:
+            return QImage()
+        if dataset.GetRasterBand(1).DataType != gdal.GDT_Byte:
+            return QImage()
+        width, height = dataset.RasterXSize, dataset.RasterYSize
+        if size is not None and (width > size.width() or height > size.height()):
+            # Let GDAL downsample (and use internal overviews) while reading.
+            scale = min(size.width() / width, size.height() / height)
+            width, height = max(1, round(width * scale)), max(1, round(height * scale))
+        rgb = dataset.RasterCount >= 3  # noqa: PLR2004
+        bands = [1, 2, 3] if rgb else [1]
+        depth = len(bands)
+        pixels = dataset.ReadRaster(
+            buf_xsize=width,
+            buf_ysize=height,
+            buf_type=gdal.GDT_Byte,
+            band_list=bands,
+            buf_pixel_space=depth,
+            buf_line_space=depth * width,
+            buf_band_space=1,
+        )
+        dataset = None
+        if not pixels:
+            return QImage()
+        fmt = QImage.Format.Format_RGB888 if rgb else QImage.Format.Format_Grayscale8
+        # Copy: the QImage must not keep pointing at the Python buffer.
+        return QImage(pixels, width, height, depth * width, fmt).copy()
+    except RuntimeError:
+        return QImage()
+    finally:
+        gdal.PopErrorHandler()
+        gdal.Unlink(path)
 
 
 class ThumbnailLoader(QObject):
@@ -118,7 +161,10 @@ class ThumbnailLoader(QObject):
             return
         image = QImage()
         if reply.error() == QNetworkReply.NetworkError.NoError:
-            image.loadFromData(reply.readAll())
+            data = reply.readAll()
+            image.loadFromData(data)
+            if image.isNull() and not data.isEmpty():
+                image = decode_raster(bytes(data), size)
         if image.isNull():
             self._failed.add(key)
             self.failed.emit(key)

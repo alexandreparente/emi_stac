@@ -29,6 +29,9 @@ RASTER_EXT = (".tif", ".tiff", ".jp2", ".vrt")
 VECTOR_EXT = (".geojson", ".fgb", ".parquet", ".geoparquet", ".gpkg")
 POINT_CLOUD_EXT = (".laz", ".las")
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+# Largest raster preview (pixels per side, or bytes) fetched as a thumbnail.
+SMALL_RASTER_PIXELS = 1024
+SMALL_RASTER_BYTES = 2_000_000
 # Multi-file stores that cannot be fetched as a single file.
 NOT_DOWNLOADABLE = ("zarr", "tiledb")
 
@@ -186,6 +189,16 @@ class Asset:
             return True
         # Untyped preview links (e.g. OData "$value" URLs) are still images.
         return self.has_role("thumbnail", "overview") and self.layer_kind is None
+
+    @property
+    def is_small_raster(self) -> bool:
+        """A raster small enough to decode as an image (e.g. a GeoTIFF preview)."""
+        if self.layer_kind is not LayerKind.RASTER:
+            return False
+        shape = self.raw.get("proj:shape")
+        if isinstance(shape, list) and shape:
+            return all(isinstance(n, int) and n <= SMALL_RASTER_PIXELS for n in shape)
+        return self.size is not None and self.size <= SMALL_RASTER_BYTES
 
     @property
     def layer_kind(self) -> LayerKind | None:
