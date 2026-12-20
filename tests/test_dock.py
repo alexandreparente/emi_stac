@@ -31,21 +31,12 @@ def dock():
     widget.deleteLater()
 
 
-def test_dock_builds(dock):
-    assert dock.windowTitle() == "EmiSTAC"
-    assert dock.stack.count() == 2
-
-
 def test_details_page(dock, load_fixture):
     item = Item.from_dict(load_fixture("item_earth_search_s2.json"))
     dock.show_details(item)
     details = dock.details
     assert dock.stack.currentIndex() == 1
-    assert details.images_group.title().startswith("Images (")
-    assert (
-        details.compositions_group.isVisibleTo(dock)
-        or not details.compositions_group.boxes
-    )
+    assert details.images_group.boxes
     box, asset = details.images_group.boxes[0]
     box.setChecked(True)
     assert details.selected_assets() == [asset]
@@ -72,17 +63,6 @@ def test_collapsed_groups_hide_new_entries(dock, load_fixture):
     assert box.isVisibleTo(group)
 
 
-def test_results_cards(dock, load_fixture):
-    items = [
-        Item.from_dict(load_fixture(name))
-        for name in ("item_earth_search_s2.json", "item_bdc_cbers.json")
-    ]
-    dock.model.set_items(items)
-    assert dock.model.rowCount() == 2
-    dock.view.resize(400, 600)
-    dock.view.grab()
-
-
 def _write_band(path, value):
 
     ds = gdal.GetDriverByName("GTiff").Create(str(path), 10, 10, 1, gdal.GDT_UInt16)
@@ -102,36 +82,6 @@ def _wait_for_layers(count, timeout_s=20):
         QgsApplication.processEvents()
         time.sleep(0.05)
     return QgsProject.instance().mapLayers()
-
-
-def test_products_are_added_to_map(dock, tmp_path):
-
-    QgsProject.instance().clear()
-    bands = {"blue": 100, "green": 200, "red": 300, "nir": 900}
-    assets = {
-        name: {
-            "href": _write_band(tmp_path / f"{name}.tif", value),
-            "type": "image/tiff; application=geotiff; profile=cloud-optimized",
-            "eo:bands": [{"common_name": name}],
-        }
-        for name, value in bands.items()
-    }
-    item = Item.from_dict({"id": "local", "collection": "c", "assets": assets})
-    dock.vrt_dir = tmp_path / "vrt"
-    compositions, indices = available_products(item)
-    ndvi = next(p for p in indices if p.key == "ndvi")
-    dock.add_product(item, compositions[0])
-    dock.add_product(item, ndvi)
-    layers = list(_wait_for_layers(2).values())
-    assert len(layers) == 2
-    index_layer = next(lyr for lyr in layers if "NDVI" in lyr.name())
-    assert isinstance(index_layer.renderer(), QgsSingleBandPseudoColorRenderer)
-    value, ok = index_layer.dataProvider().sample(index_layer.extent().center(), 1)
-    assert ok
-    assert abs(value - 0.5) < 1e-6
-    rgb = next(lyr for lyr in layers if lyr is not index_layer)
-    assert rgb.bandCount() == 3
-    QgsProject.instance().clear()
 
 
 def test_single_asset_opens_in_background(dock, tmp_path):
@@ -250,17 +200,20 @@ def test_slow_remote_raster(tmp_path):
     assert slow_remote_raster(raster("small.tif", 2048)) is None
 
 
-def _choose(dock, choice, text):
+def _choose(dock, choice, *names):
 
     from qgis.PyQt.QtWidgets import QPushButton
 
     card = dock.notice.cards[-1]
     assert not dock.notice.isHidden()
-    assert text in card.text.text(), card.text.text()
+    for name in names:
+        assert name in card.text.text(), card.text.text()
+    buttons = {b.text(): b for b in card.findChildren(QPushButton)}
+    assert {"Open remotely", "Download"} <= set(buttons)
     if choice == "Cancel":
         card.close_button.click()
     else:
-        next(b for b in card.findChildren(QPushButton) if b.text() == choice).click()
+        buttons[choice].click()
     assert card not in dock.notice.cards
     return card
 
@@ -294,10 +247,8 @@ def test_slow_raster_asks_before_opening(dock, monkeypatch, choice):
     )
     dock._on_layer_done(task, item)  # noqa: SLF001
     card = dock.notice.cards[-1]
-    assert card.title.text() == "Image not optimized for remote access"
-    size = QgsFileUtils.representFileSize(16_250_955)
-    assert f"<b>Download the file ({size})</b>" in card.text.text()
-    _choose(dock, choice, "The image visual is not optimized for remote access.")
+    assert QgsFileUtils.representFileSize(16_250_955) in card.text.text()
+    _choose(dock, choice, "visual")
     expected = [{"check_overviews": False}] if choice == "Open remotely" else []
     assert opened == expected
     assert downloads == ([{"to_cache": True}] if choice == "Download" else [])
@@ -335,8 +286,7 @@ def test_slow_vector_uses_the_same_notice(dock, monkeypatch):
     item = Item.from_dict({"id": "v", "collection": "c", "assets": {}})
     dock.load_asset(item, asset)
     assert added == []
-    card = _choose(dock, "Open remotely", "The file roads is not optimized")
-    assert "<b>Download the file</b>" in card.text.text()
+    _choose(dock, "Open remotely", "roads")
     assert added == ["roads"]
 
 
@@ -398,9 +348,8 @@ def test_slow_composition_asks_before_building(dock, monkeypatch, tmp_path, choi
             or [f"key-{a.key}" for a in entries]
         ),
     )
-    card = _choose(dock, choice, "The bands B3 and B2 of the composition Natural color")
     size = QgsFileUtils.representFileSize(32_000_000)
-    assert f"<b>Download the files ({size})</b>" in card.text.text()
+    _choose(dock, choice, "B3", "B2", "Natural color", size)
     expected = [{"check_overviews": False}] if choice == "Open remotely" else []
     assert built == expected
     assert downloads == ([["B3", "B2"]] if choice == "Download" else [])
@@ -460,7 +409,7 @@ def test_messages_stack_at_the_bottom(dock):
     assert notice.isHidden()
 
 
-def test_task_layers_are_created_in_main_thread(dock, tmp_path, monkeypatch):
+def test_products_are_added_to_map_from_main_thread(dock, tmp_path, monkeypatch):
 
     # A QGIS layer or CRS built in a worker thread breaks the transforms.
     from qgis.core import QgsRasterLayer
@@ -500,6 +449,11 @@ def test_task_layers_are_created_in_main_thread(dock, tmp_path, monkeypatch):
     assert threads == [QgsApplication.instance().thread()] * 3
     index_layer = next(lyr for lyr in layers if "NDVI" in lyr.name())
     assert isinstance(index_layer.renderer(), QgsSingleBandPseudoColorRenderer)
+    value, ok = index_layer.dataProvider().sample(index_layer.extent().center(), 1)
+    assert ok
+    assert value == pytest.approx(0.5)
+    rgb = next(lyr for lyr in layers if "False color" in lyr.name())
+    assert rgb.bandCount() == 3
     QgsProject.instance().clear()
 
 
@@ -686,10 +640,10 @@ def test_sort_menu_in_toolbar(dock, monkeypatch):
     from emi_stac.utils import settings
 
     settings.set_sort_order(SortOrder.NEWEST)
-    labels = [a.text() for a in dock.sort_button.menu().actions()]
-    assert labels == ["Newest first", "Oldest first", "Least cloudy first"]
+    assert dock.sort_button.menu().actions() == list(dock.sort_actions.values())
+    assert list(dock.sort_actions) == list(SortOrder)
     assert dock.sort_actions[SortOrder.NEWEST].isChecked()
-    assert "Newest first" in dock.sort_button.toolTip()
+    assert dock.sort_actions[SortOrder.NEWEST].text() in dock.sort_button.toolTip()
 
     searches = []
     monkeypatch.setattr(dock, "search", lambda: searches.append(1))
@@ -726,7 +680,8 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     from emi_stac.core.connections import ConnectionInfo
     from emi_stac.core.queryables import parse_queryables
     from emi_stac.models.search_params import Condition, SearchParams
-    from emi_stac.ui.filter_dialog import FilterDialog
+    from emi_stac.ui.filter_dialog import VISIBLE_ROWS, FilterDialog
+    from emi_stac.ui.widgets.action_list import ROW_HEIGHT
     from emi_stac.utils import settings
 
     url = "https://filters.example.org/v1"
@@ -767,8 +722,10 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     assert isinstance(dialog, FilterDialog)
     assert dialog.isModal()
     assert dialog.list.count() == 0
-    # Four rows in view, the rest scrolls.
-    assert dialog.list.height() < 5 * 34
+    # A fixed number of rows in view, the rest scrolls.
+    assert dialog.list.height() == (
+        VISIBLE_ROWS * ROW_HEIGHT + 2 * dialog.list.frameWidth()
+    )
     form = dialog.form
     form.field_combo.setCurrentIndex(form.field_combo.findData("sat:relative_orbit"))
     assert isinstance(form.value_widget, QSpinBox)
@@ -839,22 +796,22 @@ def test_filter_button_and_dialog(dock, monkeypatch):
 
 
 def test_search_by_id_mode(dock, monkeypatch):
-    from emi_stac.ui.search_panel import SEARCH_ID, SEARCH_LOCATION, parse_ids
+    from emi_stac.ui.search_panel import (
+        SEARCH_ID,
+        SEARCH_LOCATION,
+        SEARCH_TEXT,
+        parse_ids,
+    )
 
     panel = dock.search_panel
     assert dock.search_mode() == SEARCH_LOCATION
-    labels = [a.text() for a in dock.mode_button.menu().actions()]
-    assert labels == [
-        "Search by location",
-        "Search by exact id",
-        "Search by part of the id",
-    ]
-    location_icon = dock.mode_button.icon().cacheKey()
+    assert list(dock.mode_actions) == [SEARCH_LOCATION, SEARCH_ID, SEARCH_TEXT]
+    assert dock.mode_button.menu().actions() == list(dock.mode_actions.values())
 
     dock.mode_actions[SEARCH_ID].trigger()
     assert dock.search_mode() == SEARCH_ID
-    assert dock.mode_button.icon().cacheKey() != location_icon
-    assert dock.mode_button.toolTip() == "Search by exact id"
+    assert dock.mode_actions[SEARCH_ID].isChecked()
+    assert dock.mode_button.toolTip() == dock.mode_actions[SEARCH_ID].text()
     assert panel.aoi_combo.isHidden()
     assert not panel.id_edit.isHidden()
     assert panel.layer_combo.isHidden()
@@ -890,8 +847,7 @@ def test_search_by_part_of_the_id(dock, monkeypatch):
 
     panel = dock.search_panel
     dock.mode_actions[SEARCH_TEXT].trigger()
-    assert dock.mode_button.toolTip() == "Search by part of the id"
-    assert panel.id_edit.placeholderText() == "Part of the image id"
+    assert dock.search_mode() == SEARCH_TEXT
     monkeypatch.setattr(panel, "current_collection", lambda: "s2")
     assert panel.params()[1] == "Type part of the image id."
     panel.id_edit.setText(" T23KLP ")

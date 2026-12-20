@@ -4,7 +4,7 @@
 
 from dataclasses import replace
 
-from qgis.PyQt.QtCore import QPoint, QRect
+from qgis.PyQt.QtCore import QRect
 from qgis.PyQt.QtWidgets import QListWidget
 
 from emi_stac.core import recipes
@@ -24,8 +24,9 @@ from emi_stac.ui.settings_dialog import SettingsDialog
 def test_settings_have_general_composition_and_index_tabs():
 
     dialog = SettingsDialog()
-    titles = [dialog.tabs.tabText(i) for i in range(dialog.tabs.count())]
-    assert titles == ["General", "Compositions", "Indices"]
+    assert dialog.tabs.count() == 3
+    assert dialog.tabs.indexOf(dialog.compositions) == 1
+    assert dialog.tabs.indexOf(dialog.indices) == 2
     keys = [r.key for r in dialog.indices.recipes()]
     assert keys[:2] == ["ndvi", "ndwi"]
     dialog.deleteLater()
@@ -35,7 +36,7 @@ def test_recipe_list_hides_and_reorders():
 
     dialog = SettingsDialog()
     indices = dialog.indices
-    assert indices.header.text().endswith(f"Indices ({indices.list.count()})</b>")
+    assert f"({indices.list.count()})" in indices.header.text()
     indices.trigger(0, VISIBLE)  # hide NDVI
     indices.trigger(1, UP)  # NDWI first
     indices.trigger(0, LAST)  # built-ins are not removed
@@ -58,9 +59,11 @@ def test_recipe_delegate_actions():
     delegate = RecipeDelegate(view)
     rect = QRect(0, 0, 400, 34)
     rects = delegate.action_rects(rect)
-    assert list(rects) == [LAST, EDIT, DOWN, UP, VISIBLE]
-    assert delegate.action_at(rect, rects[UP].center()) == UP
-    assert delegate.action_at(rect, QPoint(5, 5)) == ""
+    assert set(rects) == {LAST, EDIT, DOWN, UP, VISIBLE}
+    for name, area in rects.items():
+        assert rect.contains(area)
+        assert delegate.action_at(rect, area.center()) == name
+    assert delegate.action_at(rect, rect.topLeft()) == ""
     ndvi = recipes.builtin(recipes.INDEX, "ndvi")
     assert not delegate.enabled(UP, 0, 3, ndvi)
     assert not delegate.enabled(DOWN, 2, 3, ndvi)

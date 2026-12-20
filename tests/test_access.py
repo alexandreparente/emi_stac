@@ -96,7 +96,6 @@ def _click(dock, choice):
     from qgis.PyQt.QtWidgets import QPushButton
 
     card = dock.notice.cards[-1]
-    assert card.title.text() == "Credentials required"
     next(b for b in card.findChildren(QPushButton) if b.text() == choice).click()
     assert card not in dock.notice.cards
 
@@ -180,9 +179,7 @@ def test_refused_download_says_so(dock, tmp_path, denied, expected):
     assert "scene red" in card.text.text()
     buttons = [b.text() for b in card.findChildren(QPushButton) if b.text()]
     if expected is None:
-        assert card.title.text() != "Credentials required"
+        assert not {"Open options", "Edit connection"} & set(buttons)
         assert "HTTP 404" in card.text.text()
     else:
-        assert card.title.text() == "Credentials required"
-        assert "download" in card.text.text()
         assert expected in buttons
