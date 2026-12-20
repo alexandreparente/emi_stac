@@ -24,6 +24,25 @@ def test_thumbnail_per_provider(load_fixture, fixture, key):
     assert item.thumbnail.key == key
 
 
+def test_thumbnail_falls_back_to_small_geotiff(load_fixture):
+    item = Item.from_dict(load_fixture("item_planetary_computer_s2_pvi.json"))
+    assert item.thumbnail.key == "preview"
+    assert item.preview.key == "preview"
+
+
+def test_large_geotiff_is_never_a_thumbnail():
+    big = {
+        "href": "https://example.com/visual.tif",
+        "type": "image/tiff; application=geotiff",
+        "roles": ["overview"],
+        "proj:shape": [10980, 10980],
+    }
+    unsized = {**big, "href": "https://example.com/other.tif"}
+    del unsized["proj:shape"]
+    item = Item.from_dict({"id": "x", "assets": {"visual": big, "other": unsized}})
+    assert item.thumbnail is None
+
+
 def test_preview_prefers_overview(load_fixture):
     item = Item.from_dict(load_fixture("item_planetary_computer_landsat.json"))
     assert item.preview.key == "rendered_preview"

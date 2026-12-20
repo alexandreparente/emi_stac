@@ -150,11 +150,21 @@ class Item:
                     return asset
         return None
 
+    def _small_raster(self) -> Asset | None:
+        """Fallback: a small GeoTIFF preview (e.g. the Sentinel-2 SAFE PVI)."""
+        for role in ("thumbnail", "overview"):
+            for asset in self.assets.values():
+                if asset.href and asset.has_role(role) and asset.is_small_raster:
+                    return asset
+        return None
+
     @property
     def thumbnail(self) -> Asset | None:
         """Small image for the result list; catalogs name it differently."""
-        return self._pick(("thumbnail",), THUMBNAIL_KEYS) or self._pick(
-            ("overview", "visual"), PREVIEW_KEYS
+        return (
+            self._pick(("thumbnail",), THUMBNAIL_KEYS)
+            or self._pick(("overview", "visual"), PREVIEW_KEYS)
+            or self._small_raster()
         )
 
     @property
