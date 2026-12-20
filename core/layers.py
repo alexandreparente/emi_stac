@@ -235,9 +235,18 @@ def hide_black_borders(layer: QgsMapLayer) -> bool:
 SLOW_SIDE = 2048
 
 
-def slow_remote_raster(path: str) -> tuple[int, int, int] | None:
-    """(width, height, bytes) of a raster with no overviews and over
-    SLOW_SIDE pixels: each view reads it at full resolution. None otherwise.
+@dataclass(frozen=True)
+class SlowRaster:
+    """A remote raster that each view reads at full resolution."""
+
+    width: int
+    height: int
+    size: int  # bytes, 0 when the server does not say
+
+
+def slow_remote_raster(path: str) -> SlowRaster | None:
+    """Set for a raster over SLOW_SIDE pixels and with no overviews: over
+    the network each view reads it at full resolution. None otherwise.
     """
     dataset = gdal.Open(path)
     if dataset is None or dataset.RasterCount == 0:
@@ -246,7 +255,7 @@ def slow_remote_raster(path: str) -> tuple[int, int, int] | None:
     if dataset.GetRasterBand(1).GetOverviewCount() or max(width, height) <= SLOW_SIDE:
         return None
     stat = gdal.VSIStatL(path)
-    return width, height, stat.size if stat is not None else 0
+    return SlowRaster(width, height, stat.size if stat is not None else 0)
 
 
 def _without_fill(values: np.ndarray) -> np.ndarray:

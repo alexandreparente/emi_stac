@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import time
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -223,35 +224,52 @@ def test_slow_remote_raster(tmp_path):
 
     from emi_stac.core.layers import slow_remote_raster
 
-    def striped(name, width, *, overviews=False):
+    def raster(name, width, *, overviews=False, tiled=False):
         path = str(tmp_path / name)
+        options = ["TILED=YES"] if tiled else ["BLOCKYSIZE=1"]
         ds = gdal.GetDriverByName("GTiff").Create(
-            path, width, 100, 3, gdal.GDT_Byte, ["BLOCKYSIZE=1"]
+            path, width, 100, 3, gdal.GDT_Byte, options
         )
         if overviews:
             ds.BuildOverviews("NEAREST", [2])
         ds = None
         return path
 
-    big = striped("big.tif", 3000)
-    width, height, size = slow_remote_raster(big)
-    assert (width, height) == (3000, 100)
-    assert size > 0
-    assert slow_remote_raster(striped("small.tif", 2048)) is None
-    assert slow_remote_raster(striped("ovr.tif", 3000, overviews=True)) is None
+    # Strips of one row and no overviews, like the Amazonia-1 WFI bands.
+    big = slow_remote_raster(raster("big.tif", 3000))
+    assert (big.width, big.height) == (3000, 100)
+    assert big.size > 0
+    assert slow_remote_raster(raster("tiled.tif", 3000, tiled=True)) is not None
+    # Only the missing overviews start the notice.
+    assert slow_remote_raster(raster("ovr.tif", 3000, overviews=True)) is None
+    assert slow_remote_raster(raster("small.tif", 2048)) is None
 
 
-@pytest.mark.parametrize("choice", ["Open anyway", "Download", "Cancel"])
-def test_slow_raster_asks_before_opening(dock, monkeypatch, choice):
+def _choose(dock, choice, text):
 
     from qgis.PyQt.QtWidgets import QPushButton
 
+    card = dock.notice.cards[-1]
+    assert not dock.notice.isHidden()
+    assert text in card.text.text(), card.text.text()
+    if choice == "Cancel":
+        card.close_button.click()
+    else:
+        next(b for b in card.findChildren(QPushButton) if b.text() == choice).click()
+    assert card not in dock.notice.cards
+    return card
+
+
+@pytest.mark.parametrize("choice", ["Open remotely", "Download", "Cancel"])
+def test_slow_raster_asks_before_opening(dock, monkeypatch, choice):
+
+    from emi_stac.core.layers import SlowRaster
     from emi_stac.models.asset import Asset
     from emi_stac.tasks import layer_task
     from emi_stac.tasks.layer_task import LayerTask
     from emi_stac.utils.authentication import ConnectionAuth
 
-    slow = (43192, 25595, 4_422_304_983)
+    slow = SlowRaster(43192, 25595, 16_250_955)
     monkeypatch.setattr(layer_task, "slow_remote_raster", lambda _path: slow)
     asset = Asset(
         key="visual",
@@ -271,15 +289,148 @@ def test_slow_raster_asks_before_opening(dock, monkeypatch, choice):
     )
     dock._on_layer_done(task, item)  # noqa: SLF001
     card = dock.notice.cards[-1]
-    assert not dock.notice.isHidden()
-    assert "no overviews" in card.text.text()
-    if choice == "Cancel":
-        card.close_button.click()
-    else:
-        next(b for b in card.findChildren(QPushButton) if b.text() == choice).click()
-    assert card not in dock.notice.cards
-    assert opened == ([{"check_overviews": False}] if choice == "Open anyway" else [])
+    assert card.title.text() == "Image not optimized for remote access"
+    assert "<b>Download the file (16.3 MB)</b>" in card.text.text()
+    _choose(dock, choice, "The image visual is not optimized for remote access.")
+    expected = [{"check_overviews": False}] if choice == "Open remotely" else []
+    assert opened == expected
     assert downloads == ([{"to_cache": True}] if choice == "Download" else [])
+
+
+def test_remote_raster_is_checked_not_its_media_type(dock, monkeypatch):
+
+    # A GeoTIFF without the COG profile opens without asking first: the file
+    # itself is checked by LayerTask.
+    from emi_stac.models.asset import Asset
+
+    added = []
+    monkeypatch.setattr(dock, "_add_asset", lambda *a, **_k: added.append(a[1].key))
+    asset = Asset(
+        key="BAND3", href="https://data.example.org/b3.tif", media_type="image/tiff"
+    )
+    item = Item.from_dict({"id": "wfi", "collection": "c", "assets": {}})
+    cards = len(dock.notice.cards)
+    dock.load_asset(item, asset)
+    assert added == ["BAND3"]
+    assert len(dock.notice.cards) == cards
+
+
+def test_slow_vector_uses_the_same_notice(dock, monkeypatch):
+
+    from emi_stac.models.asset import Asset
+
+    added = []
+    monkeypatch.setattr(dock, "_add_asset", lambda *a, **_k: added.append(a[1].key))
+    asset = Asset(
+        key="roads",
+        href="https://data.example.org/roads.geojson",
+        media_type="application/geo+json",
+    )
+    item = Item.from_dict({"id": "v", "collection": "c", "assets": {}})
+    dock.load_asset(item, asset)
+    assert added == []
+    card = _choose(dock, "Open remotely", "The file roads is not optimized")
+    assert "<b>Download the file</b>" in card.text.text()
+    assert added == ["roads"]
+
+
+def _wfi_item():
+    assets = {
+        key: {
+            "href": f"https://data.example.org/{key.lower()}.tif",
+            "type": "image/tiff",
+            "roles": ["data"],
+            "eo:bands": [{"name": key, "common_name": name}],
+        }
+        for key, name in {"B3": "red", "B2": "green", "B1": "blue"}.items()
+    }
+    return Item.from_dict({"id": "wfi", "collection": "c", "assets": assets})
+
+
+def _wait_for_card(dock, text, timeout_s=20):
+    deadline = time.time() + timeout_s
+    while (
+        not any(text in c.text.text() for c in dock.notice.cards)
+        and time.time() < deadline
+    ):
+        QgsApplication.processEvents()
+        time.sleep(0.05)
+
+
+@pytest.mark.parametrize("choice", ["Open remotely", "Download", "Cancel"])
+def test_slow_composition_asks_before_building(dock, monkeypatch, tmp_path, choice):
+
+    from emi_stac.core.layers import SlowRaster
+    from emi_stac.tasks import vrt_task
+
+    slow = SlowRaster(17127, 14810, 16_000_000)
+    checked = []
+
+    def check(path):
+        checked.append(path)
+        return slow if path.endswith(("b3.tif", "b2.tif")) else None
+
+    monkeypatch.setattr(vrt_task, "slow_remote_raster", check)
+    monkeypatch.setattr(
+        "emi_stac.ui.dock_widget.settings.cache_dir", lambda: str(tmp_path)
+    )
+    item = _wfi_item()
+    dock.vrt_dir = tmp_path / "vrt"
+    dock.view_item(item)
+    assert any("Preparing Natural color" in c.text.text() for c in dock.notice.cards)
+    _wait_for_card(dock, "not optimized")
+    assert len(checked) == 3
+    # The preparing card gives way to the notice.
+    assert not any("Preparing" in c.text.text() for c in dock.notice.cards)
+    built, downloads = [], []
+    monkeypatch.setattr(dock, "_add_bands", lambda *_a, **k: built.append(k))
+    monkeypatch.setattr(
+        dock,
+        "download_selection",
+        lambda _item, entries, **_k: (
+            downloads.append([a.key for a in entries])
+            or [f"key-{a.key}" for a in entries]
+        ),
+    )
+    card = _choose(dock, choice, "The bands B3 and B2 of the composition Natural color")
+    assert "<b>Download the files (32.0 MB)</b>" in card.text.text()
+    expected = [{"check_overviews": False}] if choice == "Open remotely" else []
+    assert built == expected
+    assert downloads == ([["B3", "B2"]] if choice == "Download" else [])
+    if choice == "Download":
+        # The bands are not added alone; the composition waits for both.
+        assert "key-B3" not in dock._pending_load  # noqa: SLF001
+        request = SimpleNamespace(key="key-B3", destination=tmp_path / "b3.tif")
+        result = SimpleNamespace(request=request, ok=True, denied="", error="")
+        dock._on_download_finished(result)  # noqa: SLF001
+        assert built == []
+        request.key = "key-B2"
+        dock._on_download_finished(result)  # noqa: SLF001
+        assert built == [{}]
+
+
+def test_preparing_card_offers_cancel(dock, monkeypatch, tmp_path):
+
+    from qgis.PyQt.QtWidgets import QPushButton
+
+    from emi_stac.tasks import vrt_task
+    from emi_stac.ui import dock_widget
+
+    monkeypatch.setattr(dock_widget, "CANCEL_AFTER_MS", 0)
+    started = []
+    monkeypatch.setattr(dock.registry, "start", lambda task: started.append(task))
+    monkeypatch.setattr(vrt_task, "slow_remote_raster", lambda _path: None)
+    dock.vrt_dir = tmp_path / "vrt"
+    dock.view_item(_wfi_item())
+    card = dock.notice.cards[-1]
+    assert "Preparing Natural color" in card.text.text()
+    deadline = time.time() + 5
+    while not card.findChildren(QPushButton) and time.time() < deadline:
+        QgsApplication.processEvents()
+        time.sleep(0.02)
+    next(b for b in card.findChildren(QPushButton) if b.text() == "Cancel").click()
+    assert started[0].isCanceled()
+    assert card not in dock.notice.cards
 
 
 def test_messages_stack_at_the_bottom(dock):

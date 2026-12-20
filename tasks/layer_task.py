@@ -7,6 +7,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from emi_stac.core.access import AccessDeniedError, open_dataset
 from emi_stac.core.layers import (
+    SlowRaster,
     band_limits,
     create_layer,
     hide_black_borders,
@@ -44,9 +45,9 @@ class LayerTask(BaseTask):
         self.layer: QgsMapLayer | None = None
         self.limits: list[tuple[float, float]] | None = None
         self.check_overviews = check_overviews
-        # (width, height, bytes) when the remote raster has no overviews;
-        # the layer is then left to the user's choice.
-        self.slow: tuple[int, int, int] | None = None
+        # Set when the remote raster has no overviews; the layer is then
+        # left to the user's choice.
+        self.slow: SlowRaster | None = None
         # access.S3 or access.HTTP when the provider asks for credentials.
         self.denied = ""
 

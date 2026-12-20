@@ -19,7 +19,9 @@ from emi_stac.core.access import open_dataset
 from emi_stac.core.formula import muparser_expression, qgis_expression
 from emi_stac.core.recipes import Recipe, formula_bands
 from emi_stac.core.rgb_composer import (
+    find_by_common_name,
     find_by_rules,
+    find_visual,
     load_rules,
     select_rgb,
     single_image,
@@ -93,20 +95,27 @@ def product_assets(item: Item, recipe: Recipe) -> list[Asset]:
 
 
 def natural_color(item: Item) -> tuple[Asset | None, list[Asset], str]:
-    """What the card eye opens: one image, or the red, green and blue bands.
+    """What the card eye opens, in this order:
 
-    The reason is set when there is nothing to open.
+    1. a ready image: the visual (or TCI) asset;
+    2. the red, green and blue bands: the user's Natural color recipe, then
+       eo:common_name, then the collection rules (rgb_rules.json);
+    3. one band: the only raster, or the first data raster;
+    4. nothing: the reason is set and the eye is grey.
     """
-    selection = select_rgb(item)
-    if selection.visual is not None:
-        return selection.visual, [], ""
-    # The recipe also matches band aliases and asset keys.
-    natural = recipes.builtin(recipes.RGB, "natural_color")
-    bands = selection.bands or product_assets(item, natural)
+    visual = find_visual(item)
+    if visual is not None:
+        return visual, [], ""
+    natural = recipes.current(recipes.RGB, "natural_color")
+    bands = (
+        (product_assets(item, natural) if natural is not None else [])
+        or find_by_common_name(item)
+        or find_by_rules(item, load_rules())
+    )
     if bands:
         return None, bands, ""
     image = single_image(item)
-    return image, [], "" if image is not None else selection.reason
+    return image, [], "" if image is not None else select_rgb(item).reason
 
 
 def can_view(item: Item) -> bool:

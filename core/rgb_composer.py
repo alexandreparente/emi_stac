@@ -58,13 +58,16 @@ PREVIEW_ROLES = ("thumbnail", "overview")
 
 
 def single_image(item: Item) -> Asset | None:
-    """The only raster of the item, e.g. a panchromatic band or a mosaic."""
+    """The only raster of the item (a panchromatic band or a mosaic), else
+    the first data raster; previews are left out."""
     rasters = [
         a
         for a in item.assets.values()
         if _is_raster(a) and not a.has_role(*PREVIEW_ROLES)
     ]
-    return rasters[0] if len(rasters) == 1 else None
+    if len(rasters) == 1:
+        return rasters[0]
+    return next((a for a in rasters if a.has_role("data")), None)
 
 
 def _resolution(asset: Asset) -> float:

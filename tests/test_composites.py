@@ -188,3 +188,73 @@ def test_muparser_translation():
     assert muparser_expression("nir > 0.2 AND red = 1 or red <= 2") == (
         "nir > 0.2 && red == 1 || red <= 2"
     )
+
+
+def _eye_item(assets):
+    return Item.from_dict({"id": "x", "collection": "other", "assets": assets})
+
+
+def _eye_band(key, common_name="", roles=("data",)):
+    entry = {"href": f"https://e.org/{key}.tif", "type": "image/tiff"}
+    entry["roles"] = list(roles)
+    if common_name:
+        entry["eo:bands"] = [{"name": key, "common_name": common_name}]
+    return entry
+
+
+def test_eye_prefers_the_visual_image():
+    from emi_stac.core.composites import natural_color
+
+    item = _eye_item(
+        {"visual": _eye_band("visual", roles=("visual",)), "B4": _eye_band("B4", "red")}
+    )
+    image, bands, _reason = natural_color(item)
+    assert image.key == "visual"
+    assert bands == []
+
+
+def test_eye_uses_the_users_natural_color_before_common_names():
+    from emi_stac.core.composites import natural_color
+
+    item = _eye_item(
+        {
+            "B4": _eye_band("B4", "red"),
+            "B3": _eye_band("B3", "green"),
+            "B2": _eye_band("B2", "blue"),
+            "B8": _eye_band("B8", "nir"),
+        }
+    )
+    assert [a.key for a in natural_color(item)[1]] == ["B4", "B3", "B2"]
+    natural = recipes.builtin(recipes.RGB, "natural_color")
+    recipes.save(recipes.RGB, [replace(natural, bands=("nir", "red", "green"))])
+    assert [a.key for a in natural_color(item)[1]] == ["B8", "B4", "B3"]
+    # Bands the image lacks fall back to the common names.
+    recipes.save(recipes.RGB, [replace(natural, bands=("x1", "x2", "x3"))])
+    assert [a.key for a in natural_color(item)[1]] == ["B4", "B3", "B2"]
+
+
+def test_eye_opens_the_first_data_raster_in_grey():
+    from emi_stac.core.composites import can_view, natural_color
+
+    item = _eye_item(
+        {
+            "thumbnail": _eye_band("thumb", roles=("thumbnail",)),
+            "SAR_VV": _eye_band("SAR_VV"),
+            "SAR_VH": _eye_band("SAR_VH"),
+        }
+    )
+    image, bands, _reason = natural_color(item)
+    assert image.key == "SAR_VV"
+    assert bands == []
+    assert can_view(item)
+
+
+def test_eye_is_grey_without_rasters():
+    from emi_stac.core.composites import can_view, natural_color
+
+    item = _eye_item({"thumbnail": _eye_band("thumb", roles=("thumbnail",))})
+    image, bands, reason = natural_color(item)
+    assert image is None
+    assert bands == []
+    assert reason
+    assert not can_view(item)
