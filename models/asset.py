@@ -201,6 +201,10 @@ class Asset:
             return LayerKind.VECTOR
         return None
 
+    @property
+    def is_raster(self) -> bool:
+        return self.layer_kind == LayerKind.RASTER
+
     def http_href(self) -> str:
         """HTTP(S) location, using alternate assets or the public S3 endpoint."""
         if self.href.startswith(("http://", "https://")):

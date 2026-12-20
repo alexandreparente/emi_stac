@@ -56,7 +56,7 @@ from emi_stac.core.search_service import sort_items
 from emi_stac.core.session import StacSession
 from emi_stac.core.storage import apply_storage, needs_credentials
 from emi_stac.core.thumbnail_loader import ThumbnailLoader
-from emi_stac.models.asset import Asset, LayerKind
+from emi_stac.models.asset import Asset
 from emi_stac.models.catalog import CloudFilterMode, ItemPage
 from emi_stac.models.item import Item
 from emi_stac.models.search_params import Condition, SortOrder
@@ -830,7 +830,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             return
         # Rasters are checked by LayerTask from the file itself.
         if needs_local_copy(asset, self._auth()) or (
-            asset.layer_kind != LayerKind.RASTER and needs_download_to_load(asset)
+            not asset.is_raster and needs_download_to_load(asset)
         ):
             self._ask_download(
                 item,

@@ -13,7 +13,7 @@ from osgeo import gdal, osr
 from qgis.PyQt.QtCore import QCoreApplication
 
 from emi_stac.core.access import open_dataset
-from emi_stac.models.asset import Asset, LayerKind
+from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
 
 RULES_PATH = Path(__file__).resolve().parent.parent / "data" / "rgb_rules.json"
@@ -35,17 +35,13 @@ def load_rules(path: Path = RULES_PATH) -> dict:
         return {}
 
 
-def _is_raster(asset: Asset) -> bool:
-    return asset.layer_kind == LayerKind.RASTER
-
-
 def find_visual(item: Item) -> Asset | None:
     for asset in item.assets.values():
-        if asset.has_role("visual") and _is_raster(asset):
+        if asset.has_role("visual") and asset.is_raster:
             return asset
     for key in VISUAL_KEYS:
         asset = item.assets.get(key)
-        if asset and _is_raster(asset):
+        if asset and asset.is_raster:
             return asset
     return None
 
@@ -59,7 +55,7 @@ def single_image(item: Item) -> Asset | None:
     rasters = [
         a
         for a in item.assets.values()
-        if _is_raster(a) and not a.has_role(*PREVIEW_ROLES)
+        if a.is_raster and not a.has_role(*PREVIEW_ROLES)
     ]
     if len(rasters) == 1:
         return rasters[0]
@@ -70,18 +66,25 @@ def _resolution(asset: Asset) -> float:
     return asset.gsd if asset.gsd is not None else float("inf")
 
 
-def find_by_common_name(item: Item) -> list[Asset]:
-    """Single-band raster assets named red, green, blue (eo:bands or bands)."""
+def single_bands(item: Item, canonical=str) -> dict[str, Asset]:
+    """Single-band rasters by common name, keeping the finest resolution."""
     found: dict[str, Asset] = {}
     for asset in item.assets.values():
-        if not _is_raster(asset) or len(asset.bands) != 1:
+        if not asset.is_raster or len(asset.bands) != 1:
             continue
-        name = asset.bands[0].common_name
-        if name in COLORS:
-            current = found.get(name)
-            if current is None or _resolution(asset) < _resolution(current):
-                found[name] = asset
-    return [found[c] for c in COLORS] if len(found) == len(COLORS) else []
+        name = canonical(asset.bands[0].common_name)
+        if not name:
+            continue
+        current = found.get(name)
+        if current is None or _resolution(asset) < _resolution(current):
+            found[name] = asset
+    return found
+
+
+def find_by_common_name(item: Item) -> list[Asset]:
+    """Single-band raster assets named red, green, blue (eo:bands or bands)."""
+    found = single_bands(item)
+    return [found[c] for c in COLORS] if all(c in found for c in COLORS) else []
 
 
 def find_by_rules(item: Item, rules: dict) -> list[Asset]:
@@ -95,7 +98,7 @@ def find_by_rules(item: Item, rules: dict) -> list[Asset]:
                 (item.assets[k] for k in mapping.get(color, []) if k in item.assets),
                 None,
             )
-            if asset is None or not _is_raster(asset):
+            if asset is None or not asset.is_raster:
                 break
             chosen.append(asset)
         if len(chosen) == len(COLORS):

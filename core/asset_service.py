@@ -7,7 +7,7 @@
 import re
 from pathlib import Path
 
-from emi_stac.models.asset import Asset, LayerKind
+from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
 
 _UNSAFE = re.compile(r"[^\w.\-]+")
@@ -68,8 +68,3 @@ def format_label(asset: Asset) -> str:
     if asset.mime in FORMAT_LABELS:
         return FORMAT_LABELS[asset.mime]
     return asset.extension.lstrip(".").upper() or asset.mime
-
-
-def is_image_asset(asset: Asset) -> bool:
-    """Raster layers listed under Images; everything else is a resource."""
-    return asset.layer_kind == LayerKind.RASTER

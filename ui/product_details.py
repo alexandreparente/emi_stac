@@ -29,7 +29,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from emi_stac.core.asset_service import format_label, is_image_asset
+from emi_stac.core.asset_service import format_label
 from emi_stac.core.composites import available_products
 from emi_stac.core.recipes import Recipe
 from emi_stac.models.asset import Asset
@@ -313,8 +313,9 @@ class ProductDetails(TranslatableMixin, QWidget):
         self.title_label.setText(bold)
         self.title_label.setToolTip(item.id)
         assets = [a for a in item.assets.values() if a.href]
-        images = sorted((a for a in assets if is_image_asset(a)), key=lambda a: a.key)
-        resources = [a for a in assets if not is_image_asset(a)]
+        # Rasters are listed under Images; everything else is a resource.
+        images = sorted((a for a in assets if a.is_raster), key=lambda a: a.key)
+        resources = [a for a in assets if not a.is_raster]
         self.images_group.set_entries(
             [(a.key, format_label(a), asset_tooltip(a), a) for a in images]
         )
