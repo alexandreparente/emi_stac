@@ -321,9 +321,3 @@ def run_search(
     )
     page = parse_item_page(data or {}, request.url, item_assets)
     return apply_client_filter(page, client)
-
-
-def describe_request(request: SearchRequest) -> str:
-    if request.body is None:
-        return f"{request.method} {request.url}"
-    return f"{request.method} {request.url} {json.dumps(request.body)}"

@@ -24,9 +24,10 @@ from emi_stac.core.rgb_composer import (
     find_visual,
     load_rules,
     select_rgb,
+    single_bands,
     single_image,
 )
-from emi_stac.models.asset import Asset, LayerKind
+from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
 
 # Older catalogs use swir1/swir2 or the band name only.
@@ -48,22 +49,9 @@ def canonical_band(name: str) -> str:
     return name
 
 
-def _resolution(asset: Asset) -> float:
-    return asset.gsd if asset.gsd is not None else float("inf")
-
-
 def band_assets(item: Item) -> dict[str, Asset]:
-    """Single-band rasters by common name, keeping the finest resolution."""
-    found: dict[str, Asset] = {}
-    for asset in item.assets.values():
-        if asset.layer_kind != LayerKind.RASTER or len(asset.bands) != 1:
-            continue
-        name = canonical_band(asset.bands[0].common_name)
-        if not name:
-            continue
-        current = found.get(name)
-        if current is None or _resolution(asset) < _resolution(current):
-            found[name] = asset
+    """Single-band rasters by canonical name, then the RGB collection rules."""
+    found = single_bands(item, canonical_band)
     if not all(c in found for c in ("red", "green", "blue")):
         rgb = find_by_rules(item, load_rules())
         found.update(zip(("red", "green", "blue"), rgb, strict=False))
@@ -79,7 +67,7 @@ def _find_band(item: Item, bands: dict[str, Asset], name: str) -> Asset | None:
         (
             a
             for key, a in item.assets.items()
-            if key.lower() == name.lower() and a.layer_kind == LayerKind.RASTER
+            if key.lower() == name.lower() and a.is_raster
         ),
         None,
     )

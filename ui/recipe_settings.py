@@ -8,18 +8,15 @@ from dataclasses import replace
 
 from qgis.core import QgsApplication
 from qgis.gui import QgsColorRampButton, QgsDoubleSpinBox
-from qgis.PyQt.QtGui import QPalette
 from qgis.PyQt.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QFrame,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
     QListWidgetItem,
     QPlainTextEdit,
     QPushButton,
@@ -36,11 +33,11 @@ from emi_stac.ui.recipe_delegate import (
     EDIT,
     LAST,
     RECIPE_ROLE,
-    ROW_HEIGHT,
     UP,
     VISIBLE,
     RecipeDelegate,
 )
+from emi_stac.ui.widgets.action_list import FormButtons, TitledList, field
 from emi_stac.utils.i18n import TranslatableMixin
 
 # STAC eo:common_name values offered in the band lists.
@@ -85,7 +82,6 @@ CALCULATOR_FUNCTIONS = (
 )
 RANGE_LIMIT = 1e6
 VISIBLE_ROWS = {recipes.RGB: 7, recipes.INDEX: 6}
-HEADER_COLOR = "#000000"  # same black as the plugin icons
 
 
 def _band_combo(parent: QWidget, value: str = "") -> QComboBox:
@@ -94,15 +90,6 @@ def _band_combo(parent: QWidget, value: str = "") -> QComboBox:
     combo.addItems(COMMON_BANDS)
     combo.setCurrentText(value)
     return combo
-
-
-def _field(label: str, widget: QWidget, parent: QWidget) -> QVBoxLayout:
-    """Label above its field, as in the emilayout forms."""
-    layout = QVBoxLayout()
-    layout.setSpacing(2)
-    layout.addWidget(QLabel(label, parent))
-    layout.addWidget(widget)
-    return layout
 
 
 def _insert_text(button_text: str) -> str:
@@ -194,42 +181,24 @@ class RecipeList(TranslatableMixin, QWidget):
         else:
             self._build_index_form(layout)
 
-        self.message = QLabel(self)
-        self.message.setWordWrap(True)
-        self.cancel_button = QPushButton(self.tr("Cancel"), self)
+        self.form_buttons = FormButtons(self)
+        self.message = self.form_buttons.message
+        self.cancel_button = self.form_buttons.cancel_button
         self.cancel_button.clicked.connect(self.clear_form)
-        self.submit_button = QPushButton(self.tr("Add"), self)
+        self.submit_button = self.form_buttons.submit_button
         self.submit_button.clicked.connect(self.submit)
-        buttons = QHBoxLayout()
-        buttons.addWidget(self.message, 1)
-        buttons.addWidget(self.cancel_button)
-        buttons.addWidget(self.submit_button)
-        layout.addLayout(buttons)
+        layout.addWidget(self.form_buttons)
 
-        self.header = QLabel(self)
-        self.header.setMargin(8)
-        self.header.setAutoFillBackground(True)
-        self.header.setBackgroundRole(QPalette.ColorRole.Button)
-        self.list = QListWidget(self)
-        self.list.setMouseTracking(True)
-        self.list.setUniformItemSizes(True)
-        self.list.setFrameShape(QFrame.Shape.NoFrame)
+        # Measured so each tab is as tall as the General tab.
+        frame = TitledList(self.title, VISIBLE_ROWS[kind], self)
+        self.header = frame.header
+        self.list = frame.list
         self.delegate = RecipeDelegate(self.list)
         self.list.setItemDelegate(self.delegate)
         self.delegate.actionTriggered.connect(self.trigger)
         self.list.itemDoubleClicked.connect(
             lambda item: self.trigger(self.list.row(item), EDIT)
         )
-        frame = QFrame(self)
-        frame.setFrameShape(QFrame.Shape.StyledPanel)
-        frame_layout = QVBoxLayout(frame)
-        frame_layout.setContentsMargins(0, 0, 0, 0)
-        frame_layout.setSpacing(0)
-        frame_layout.addWidget(self.header)
-        frame_layout.addWidget(self.list)
-        # measured so each tab is as tall as the General tab; the rest scrolls
-        rows = VISIBLE_ROWS[kind]
-        self.list.setFixedHeight(rows * ROW_HEIGHT + 2 * self.list.frameWidth())
         layout.addWidget(frame)
         layout.addStretch(1)
         self.set_recipes(recipes.load(kind))
@@ -239,7 +208,7 @@ class RecipeList(TranslatableMixin, QWidget):
 
     def _build_composition_form(self, layout: QVBoxLayout) -> None:
         self.name_edit.setPlaceholderText(self.tr("e.g. False color (NIR, red, green)"))
-        layout.addLayout(_field(self.tr("Composition name"), self.name_edit, self))
+        layout.addLayout(field(self.tr("Composition name"), self.name_edit, self))
         self.band_combos = [_band_combo(self) for _ in range(3)]
         row = QHBoxLayout()
         labels = (
@@ -248,12 +217,12 @@ class RecipeList(TranslatableMixin, QWidget):
             self.tr("Blue band (B)"),
         )
         for label, combo in zip(labels, self.band_combos, strict=True):
-            row.addLayout(_field(label, combo, self))
+            row.addLayout(field(label, combo, self))
         layout.addLayout(row)
 
     def _build_index_form(self, layout: QVBoxLayout) -> None:
         self.name_edit.setPlaceholderText("NDVI")
-        layout.addLayout(_field(self.tr("Index name"), self.name_edit, self))
+        layout.addLayout(field(self.tr("Index name"), self.name_edit, self))
         self.formula_edit = QLineEdit(self)
         self.formula_edit.setPlaceholderText("(nir - red) / (nir + red)")
         self.formula_button = QToolButton(self)
@@ -267,7 +236,7 @@ class RecipeList(TranslatableMixin, QWidget):
         formula_box.setLayout(formula_row)
         formula_row.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(
-            _field(
+            field(
                 self.tr("Formula (bands, numbers, operators and parentheses)"),
                 formula_box,
                 self,
@@ -277,9 +246,9 @@ class RecipeList(TranslatableMixin, QWidget):
         self.min_spin = self._spin()
         self.max_spin = self._spin()
         row = QHBoxLayout()
-        row.addLayout(_field(self.tr("Color ramp"), self.ramp_button, self), 2)
-        row.addLayout(_field(self.tr("Minimum value"), self.min_spin, self), 1)
-        row.addLayout(_field(self.tr("Maximum value"), self.max_spin, self), 1)
+        row.addLayout(field(self.tr("Color ramp"), self.ramp_button, self), 2)
+        row.addLayout(field(self.tr("Minimum value"), self.min_spin, self), 1)
+        row.addLayout(field(self.tr("Maximum value"), self.max_spin, self), 1)
         layout.addLayout(row)
 
     def _spin(self) -> QgsDoubleSpinBox:
@@ -314,9 +283,7 @@ class RecipeList(TranslatableMixin, QWidget):
         )
         self.fill_form(template)
         self.name_edit.clear()
-        self.submit_button.setText(self.tr("Add"))
-        self.cancel_button.setVisible(False)
-        self.message.clear()
+        self.form_buttons.set_editing(editing=False)
 
     def form_recipe(self) -> Recipe:
         row = self._row_of(self.editing_key)
@@ -367,7 +334,6 @@ class RecipeList(TranslatableMixin, QWidget):
             item.setData(RECIPE_ROLE, recipe)
             self.list.addItem(item)
             row = self.list.count() - 1
-            self._update_header()
         self.list.setCurrentRow(row)
         self.clear_form()
         return True
@@ -380,12 +346,6 @@ class RecipeList(TranslatableMixin, QWidget):
             item = QListWidgetItem()
             item.setData(RECIPE_ROLE, recipe)
             self.list.addItem(item)
-        self._update_header()
-
-    def _update_header(self) -> None:
-        self.header.setText(
-            f'<b style="color:{HEADER_COLOR}">{self.title} ({self.list.count()})</b>'
-        )
 
     def _row_of(self, key: str) -> int:
         if not key:
@@ -417,16 +377,13 @@ class RecipeList(TranslatableMixin, QWidget):
         elif action == EDIT:
             self.fill_form(recipe)
             self.editing_key = recipe.key
-            self.submit_button.setText(self.tr("Update"))
-            self.cancel_button.setVisible(True)
-            self.message.clear()
+            self.form_buttons.set_editing(editing=True)
             self.name_edit.setFocus()
         elif action == LAST:
             if not recipe.builtin:
                 if recipe.key == self.editing_key:
                     self.clear_form()
                 self.list.takeItem(row)
-                self._update_header()
             elif recipes.is_modified(recipe):
                 default = recipes.builtin(self.kind, recipe.key)
                 self._set(row, replace(default, visible=recipe.visible))

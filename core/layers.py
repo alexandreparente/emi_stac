@@ -23,6 +23,7 @@ from qgis.core import (
     QgsRasterLayer,
     QgsRasterShader,
     QgsRasterTransparency,
+    QgsReferencedRectangle,
     QgsSettings,
     QgsSettingsTree,
     QgsSingleBandPseudoColorRenderer,
@@ -40,7 +41,6 @@ from emi_stac.utils.geometry import (
     WGS84,
     bbox_to_geometry,
     geojson_to_geometry,
-    to_wgs84_transform,
 )
 
 FOOTPRINT_LAYER_NAME = "EmiSTAC footprints"
@@ -491,12 +491,9 @@ class Highlighter:
         geometry = item_geometry(item)
         if geometry.isEmpty():
             return
-        transform = to_wgs84_transform(self.canvas.mapSettings().destinationCrs())
-        extent = transform.transformBoundingBox(
-            geometry.boundingBox(), Qgis.TransformDirection.Reverse
-        )
+        extent = geometry.boundingBox()
         extent.scale(1.1)
-        self.canvas.setExtent(extent)
+        self.canvas.setReferencedExtent(QgsReferencedRectangle(extent, WGS84))
         self.canvas.refresh()
 
     def remove(self) -> None:

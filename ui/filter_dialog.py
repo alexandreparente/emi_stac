@@ -6,34 +6,30 @@
 
 from typing import Any
 
-from qgis.PyQt.QtCore import QEvent, QRect, QSize, Qt, pyqtSignal
-from qgis.PyQt.QtGui import QColor, QPalette
+from qgis.PyQt.QtCore import QRect, Qt
+from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import (
-    QApplication,
     QComboBox,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
-    QFrame,
     QHBoxLayout,
-    QLabel,
     QLineEdit,
-    QListWidget,
     QListWidgetItem,
     QPushButton,
     QSpinBox,
-    QStyle,
-    QStyledItemDelegate,
-    QToolTip,
     QVBoxLayout,
     QWidget,
 )
 
 from emi_stac.core.queryables import BOOLEAN, INTEGER, NUMBER, Queryable
 from emi_stac.models.search_params import Condition
-from emi_stac.ui.recipe_delegate import ACTION_SIZE, ICON_SIZE, PADDING, ROW_HEIGHT
-from emi_stac.ui.recipe_settings import HEADER_COLOR
-from emi_stac.ui.result_delegate import tinted
+from emi_stac.ui.widgets.action_list import (
+    ActionRowDelegate,
+    FormButtons,
+    TitledList,
+    field,
+)
 from emi_stac.utils.i18n import TranslatableMixin
 from emi_stac.utils.icons import plugin_icon, vendor_icon
 
@@ -47,15 +43,6 @@ ACTIONS = (EDIT, REMOVE)
 NUMBER_LIMIT = 1e12
 INTEGER_LIMIT = 2**31 - 1
 DECIMALS = 2
-
-
-def _field(label: str, widget: QWidget, parent: QWidget) -> QVBoxLayout:
-    """Label above its field, as in the settings forms."""
-    layout = QVBoxLayout()
-    layout.setSpacing(2)
-    layout.addWidget(QLabel(label, parent))
-    layout.addWidget(widget)
-    return layout
 
 
 def describe(condition: Condition, queryables: list[Queryable]) -> str:
@@ -86,9 +73,9 @@ class FilterForm(TranslatableMixin, QWidget):
             )
         self.op_combo = QComboBox(self)
         self.value_widget: QWidget = QLineEdit(self)
-        self.value_layout = _field(self.tr("Value"), self.value_widget, self)
-        layout.addLayout(_field(self.tr("Field"), self.field_combo, self), 2)
-        layout.addLayout(_field(self.tr("Operator"), self.op_combo, self))
+        self.value_layout = field(self.tr("Value"), self.value_widget, self)
+        layout.addLayout(field(self.tr("Field"), self.field_combo, self), 2)
+        layout.addLayout(field(self.tr("Operator"), self.op_combo, self))
         layout.addLayout(self.value_layout, 2)
         self.field_combo.currentIndexChanged.connect(self._on_field_changed)
         self._on_field_changed()
@@ -189,114 +176,36 @@ class FilterForm(TranslatableMixin, QWidget):
         return True
 
 
-class FilterDelegate(TranslatableMixin, QStyledItemDelegate):
+class FilterDelegate(TranslatableMixin, ActionRowDelegate):
     """Condition text, then edit and remove icons, as in the settings lists."""
 
-    actionTriggered = pyqtSignal(int, str)
+    ACTIONS = ACTIONS
 
     def __init__(self, queryables: list[Queryable], parent=None) -> None:
         super().__init__(parent)
         self.queryables = queryables
         self.icons = {EDIT: vendor_icon("edit"), REMOVE: vendor_icon("trash")}
-        self.hover: tuple[int, str] | None = None
 
-    def sizeHint(self, option, index) -> QSize:  # noqa: ARG002
-        return QSize(200, ROW_HEIGHT)
+    def has_row(self, index) -> bool:
+        return index.data(CONDITION_ROLE) is not None
 
-    @staticmethod
-    def action_rects(rect: QRect) -> dict[str, QRect]:
-        top = rect.top() + (rect.height() - ACTION_SIZE) // 2
-        right = rect.right() - PADDING
-        return {
-            name: QRect(
-                right - (i + 1) * ACTION_SIZE + 1, top, ACTION_SIZE, ACTION_SIZE
-            )
-            for i, name in enumerate(reversed(ACTIONS))
-        }
+    def action_icon(self, index, action: str):  # noqa: ARG002
+        return self.icons[action]
 
-    def action_at(self, rect: QRect, pos) -> str:
-        return next(
-            (n for n, area in self.action_rects(rect).items() if area.contains(pos)),
-            "",
-        )
+    def action_tooltip(self, index, action: str) -> str:  # noqa: ARG002
+        return self.tr("Edit") if action == EDIT else self.tr("Remove")
 
-    def paint(self, painter, option, index) -> None:
-        condition = index.data(CONDITION_ROLE)
-        if condition is None:
-            super().paint(painter, option, index)
-            return
-        painter.save()
-        style = option.widget.style() if option.widget else QApplication.style()
-        style.drawPrimitive(
-            QStyle.PrimitiveElement.PE_PanelItemViewItem, option, painter, option.widget
-        )
-        line = QColor(option.palette.color(QPalette.ColorRole.Mid))
-        line.setAlpha(90)
-        painter.setPen(line)
-        painter.drawLine(option.rect.bottomLeft(), option.rect.bottomRight())
-        selected = bool(option.state & QStyle.StateFlag.State_Selected)
-        role = (
-            QPalette.ColorRole.HighlightedText if selected else QPalette.ColorRole.Text
-        )
-        color = option.palette.color(role)
-        rects = self.action_rects(option.rect)
-        text_rect = QRect(
-            option.rect.left() + PADDING,
-            option.rect.top(),
-            rects[EDIT].left() - option.rect.left() - 2 * PADDING,
-            option.rect.height(),
-        )
+    def paint_text(self, painter, option, index, rect: QRect, color: QColor) -> None:
         painter.setPen(color)
         painter.drawText(
-            text_rect,
+            rect,
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
             option.fontMetrics.elidedText(
-                describe(condition, self.queryables),
+                describe(index.data(CONDITION_ROLE), self.queryables),
                 Qt.TextElideMode.ElideRight,
-                text_rect.width(),
+                rect.width(),
             ),
         )
-        offset = (ACTION_SIZE - ICON_SIZE) // 2
-        for action, area in rects.items():
-            if self.hover == (index.row(), action):
-                hover = QColor(option.palette.color(QPalette.ColorRole.Highlight))
-                hover.setAlpha(40)
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(hover)
-                painter.drawRoundedRect(area, 4, 4)
-            target = area.adjusted(offset, offset, -offset, -offset)
-            if selected:
-                painter.drawPixmap(target, tinted(self.icons[action], ICON_SIZE, color))
-            else:
-                self.icons[action].paint(painter, target)
-        painter.restore()
-
-    def editorEvent(self, event, model, option, index) -> bool:
-        kind = event.type()
-        if kind == QEvent.Type.MouseMove:
-            hover = (index.row(), self.action_at(option.rect, event.pos()))
-            if hover != self.hover:
-                self.hover = hover
-                if option.widget is not None:
-                    option.widget.viewport().update()
-            return False
-        if (
-            kind == QEvent.Type.MouseButtonRelease
-            and event.button() == Qt.MouseButton.LeftButton
-        ):
-            action = self.action_at(option.rect, event.pos())
-            if action:
-                self.actionTriggered.emit(index.row(), action)
-                return True
-        return super().editorEvent(event, model, option, index)
-
-    def helpEvent(self, event, view, option, index) -> bool:
-        action = self.action_at(option.rect, event.pos())
-        if action and event.type() == QEvent.Type.ToolTip:
-            text = self.tr("Edit") if action == EDIT else self.tr("Remove")
-            QToolTip.showText(event.globalPos(), text, view)
-            return True
-        return super().helpEvent(event, view, option, index)
 
 
 class FilterDialog(TranslatableMixin, QDialog):
@@ -319,41 +228,23 @@ class FilterDialog(TranslatableMixin, QDialog):
         self.form = FilterForm(queryables, self)
         layout.addWidget(self.form)
 
-        self.message = QLabel(self)
-        self.message.setWordWrap(True)
-        self.cancel_button = QPushButton(self.tr("Cancel"), self)
+        self.form_buttons = FormButtons(self)
+        self.message = self.form_buttons.message
+        self.cancel_button = self.form_buttons.cancel_button
         self.cancel_button.clicked.connect(self.clear_form)
-        self.submit_button = QPushButton(self.tr("Add"), self)
+        self.submit_button = self.form_buttons.submit_button
         self.submit_button.clicked.connect(self.submit)
-        buttons = QHBoxLayout()
-        buttons.addWidget(self.message, 1)
-        buttons.addWidget(self.cancel_button)
-        buttons.addWidget(self.submit_button)
-        layout.addLayout(buttons)
+        layout.addWidget(self.form_buttons)
 
-        self.header = QLabel(self)
-        self.header.setMargin(8)
-        self.header.setAutoFillBackground(True)
-        self.header.setBackgroundRole(QPalette.ColorRole.Button)
-        self.list = QListWidget(self)
-        self.list.setMouseTracking(True)
-        self.list.setUniformItemSizes(True)
-        self.list.setFrameShape(QFrame.Shape.NoFrame)
+        frame = TitledList(self.tr("Filters"), VISIBLE_ROWS, self)
+        self.header = frame.header
+        self.list = frame.list
         self.delegate = FilterDelegate(queryables, self.list)
         self.list.setItemDelegate(self.delegate)
         self.delegate.actionTriggered.connect(self.trigger)
         self.list.itemDoubleClicked.connect(
             lambda item: self.trigger(self.list.row(item), EDIT)
         )
-        frame = QFrame(self)
-        frame.setFrameShape(QFrame.Shape.StyledPanel)
-        frame_layout = QVBoxLayout(frame)
-        frame_layout.setContentsMargins(0, 0, 0, 0)
-        frame_layout.setSpacing(0)
-        frame_layout.addWidget(self.header)
-        frame_layout.addWidget(self.list)
-        # Four rows in view; the rest scrolls.
-        self.list.setFixedHeight(VISIBLE_ROWS * ROW_HEIGHT + 2 * self.list.frameWidth())
         layout.addWidget(frame)
         layout.addStretch(1)
 
@@ -369,7 +260,6 @@ class FilterDialog(TranslatableMixin, QDialog):
         self.reset_button.clicked.connect(self.clear)
         layout.addWidget(self.buttons)
         self.clear_form()
-        self._update_header()
 
     @property
     def ok_button(self) -> QPushButton:
@@ -385,9 +275,7 @@ class FilterDialog(TranslatableMixin, QDialog):
         self.editing_row = -1
         self.form.field_combo.setCurrentIndex(0)
         self.form.reset_value()
-        self.submit_button.setText(self.tr("Add"))
-        self.cancel_button.setVisible(False)
-        self.message.clear()
+        self.form_buttons.set_editing(editing=False)
 
     def submit(self) -> bool:
         condition = self.form.condition()
@@ -410,13 +298,6 @@ class FilterDialog(TranslatableMixin, QDialog):
         item = QListWidgetItem()
         item.setData(CONDITION_ROLE, condition)
         self.list.addItem(item)
-        self._update_header()
-
-    def _update_header(self) -> None:
-        self.header.setText(
-            f'<b style="color:{HEADER_COLOR}">{self.tr("Filters")} '
-            f"({self.list.count()})</b>"
-        )
 
     def set_conditions(self, conditions: list[Condition]) -> None:
         names = {q.name for q in self.queryables}
@@ -437,18 +318,14 @@ class FilterDialog(TranslatableMixin, QDialog):
         if action == EDIT:
             if self.form.set_condition(condition):
                 self.editing_row = row
-                self.submit_button.setText(self.tr("Update"))
-                self.cancel_button.setVisible(True)
-                self.message.clear()
+                self.form_buttons.set_editing(editing=True)
         elif action == REMOVE:
             if row == self.editing_row:
                 self.clear_form()
             elif row < self.editing_row:
                 self.editing_row -= 1
             self.list.takeItem(row)
-            self._update_header()
 
     def clear(self) -> None:
         self.clear_form()
         self.list.clear()
-        self._update_header()

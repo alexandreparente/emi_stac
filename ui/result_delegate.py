@@ -5,12 +5,17 @@
 """Result card: thumbnail, scene, date and sensor, with a column of icons."""
 
 from qgis.PyQt.QtCore import QLocale, QPoint, QRect, QSize, Qt
-from qgis.PyQt.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPixmap
-from qgis.PyQt.QtWidgets import QApplication, QStyle, QStyledItemDelegate
+from qgis.PyQt.QtGui import QColor, QFont, QIcon, QPalette
+from qgis.PyQt.QtWidgets import QStyle, QStyledItemDelegate
 
 from emi_stac.core.composites import can_view
 from emi_stac.models.item import Item
 from emi_stac.ui.results_model import ITEM_ROLE, STATE_NONE, THUMBNAIL_STATE_ROLE
+from emi_stac.ui.widgets.action_list import (
+    paint_hover,
+    paint_icon,
+    paint_item_background,
+)
 from emi_stac.utils.icons import icon
 
 THUMB_SIZE = 120
@@ -52,20 +57,6 @@ def sensor_text(item: Item) -> str:
     return " · ".join(p for p in parts if p)
 
 
-def tinted(source: QIcon, size: int, color: QColor) -> QPixmap:
-    """The icon shape filled with one color, keeping its transparency."""
-    pixmap = source.pixmap(size, size)
-    result = QPixmap(pixmap.size())
-    result.setDevicePixelRatio(pixmap.devicePixelRatio())
-    result.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(result)
-    painter.drawPixmap(0, 0, pixmap)
-    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-    painter.fillRect(result.rect(), color)
-    painter.end()
-    return result
-
-
 def cloud_text(item: Item) -> str:
     cloud = item.cloud_cover
     return f"{cloud:.0f}%" if cloud is not None else "—"
@@ -79,7 +70,6 @@ class ResultDelegate(QStyledItemDelegate):
             ACTION_DOWNLOAD: icon("download"),
         }
         self.cloud_icon = icon("cloud")
-        self.placeholder = icon("cloud")
         self.hover: tuple[int, str] | None = None
         self._viewable: dict[str, bool] = {}
 
@@ -122,10 +112,7 @@ class ResultDelegate(QStyledItemDelegate):
             super().paint(painter, option, index)
             return
         painter.save()
-        style = option.widget.style() if option.widget else QApplication.style()
-        style.drawPrimitive(
-            QStyle.PrimitiveElement.PE_PanelItemViewItem, option, painter, option.widget
-        )
+        paint_item_background(painter, option, separator=False)
         rect = option.rect
         self._paint_thumbnail(painter, index, rect)
 
@@ -191,11 +178,7 @@ class ResultDelegate(QStyledItemDelegate):
         for name, area in actions.items():
             enabled = self.enabled(item, name)
             if enabled and self.hover == (index.row(), name):
-                hover = QColor(option.palette.color(QPalette.ColorRole.Highlight))
-                hover.setAlpha(40)
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(hover)
-                painter.drawRoundedRect(area.adjusted(-3, -3, 3, 3), 4, 4)
+                paint_hover(painter, option, area.adjusted(-3, -3, 3, 3))
             self._paint_icon(
                 painter,
                 self.icons[name],
@@ -209,13 +192,10 @@ class ResultDelegate(QStyledItemDelegate):
     def _paint_icon(
         painter, source: QIcon, area: QRect, color, *, enabled: bool = True
     ) -> None:
-        # on a selected card the icons take the highlighted text color
-        if not enabled:
-            source.paint(painter, area, mode=QIcon.Mode.Disabled)
-        elif color is None:
-            source.paint(painter, area)
+        if enabled:
+            paint_icon(painter, source, area, color)
         else:
-            painter.drawPixmap(area, tinted(source, area.width(), color))
+            source.paint(painter, area, mode=QIcon.Mode.Disabled)
 
     def _paint_thumbnail(self, painter, index, rect: QRect) -> None:
         area = QRect(rect.left() + MARGIN, rect.top() + MARGIN, THUMB_SIZE, THUMB_SIZE)
@@ -240,7 +220,7 @@ class ResultDelegate(QStyledItemDelegate):
             else QIcon.Mode.Normal
         )
         size = 32
-        self.placeholder.paint(
+        self.cloud_icon.paint(
             painter,
             QRect(
                 area.center().x() - size // 2, area.center().y() - size // 2, size, size

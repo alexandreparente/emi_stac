@@ -4,7 +4,7 @@
 
 import pytest
 
-from emi_stac.models.asset import AssetGroup, LayerKind
+from emi_stac.models.asset import LayerKind
 from emi_stac.models.collection import Collection
 from emi_stac.models.item import Item
 
@@ -50,10 +50,6 @@ def test_asset_classification(load_fixture):
     assert assets["red"].is_cloud_optimized
     assert assets["red"].size == 200000000
     assert assets["red"].gsd == 10
-    assert assets["red"].group == AssetGroup.DATA
-    assert assets["visual"].group == AssetGroup.VISUAL
-    assert assets["granule_metadata"].group == AssetGroup.METADATA
-    assert assets["thumbnail"].group == AssetGroup.PREVIEW
     assert not assets["scl_zarr"].is_downloadable
     assert assets["red"].is_downloadable
 
@@ -70,7 +66,7 @@ def test_alternate_and_s3_hrefs(load_fixture):
 
 def test_stac_11_bands(load_fixture):
     item = Item.from_dict(load_fixture("item_copernicus_s2.json"))
-    assert item.assets["B04_10m"].common_names == ["red"]
+    assert [b.common_name for b in item.assets["B04_10m"].bands] == ["red"]
 
 
 def test_item_assets_defaults(load_fixture):
@@ -83,7 +79,7 @@ def test_item_assets_defaults(load_fixture):
     }
     item = Item.from_dict(data, collection.item_assets)
     red = item.assets["red"]
-    assert red.common_names == ["red"]
+    assert [b.common_name for b in red.bands] == ["red"]
     assert red.href == "a.tif"
     assert red.gsd == 10
 

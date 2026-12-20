@@ -21,7 +21,6 @@ from emi_stac.utils.authentication import (
 )
 from emi_stac.utils.logging import log
 
-JSON_TYPES = ("application/json", "application/geo+json")
 HTTP_UNAUTHORIZED = 401
 HTTP_FORBIDDEN = 403
 HTTP_NOT_FOUND = 404

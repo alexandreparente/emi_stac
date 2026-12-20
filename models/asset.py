@@ -14,14 +14,6 @@ class LayerKind(Enum):
     POINT_CLOUD = "pointcloud"
 
 
-class AssetGroup(Enum):
-    VISUAL = "visual"
-    DATA = "data"
-    PREVIEW = "preview"
-    METADATA = "metadata"
-    AUXILIARY = "auxiliary"
-
-
 RASTER_TYPES = ("image/tiff", "image/vnd.stac.geotiff", "image/jp2", "image/x-geotiff")
 VECTOR_TYPES = (
     "application/geo+json",
@@ -210,22 +202,8 @@ class Asset:
         return None
 
     @property
-    def group(self) -> AssetGroup:
-        if self.has_role("visual"):
-            return AssetGroup.VISUAL
-        if self.has_role("thumbnail", "overview"):
-            return AssetGroup.PREVIEW
-        if self.has_role("data", "reflectance", "temperature") or self.bands:
-            return AssetGroup.DATA
-        if self.has_role("metadata"):
-            return AssetGroup.METADATA
-        if self.layer_kind is not None:
-            return AssetGroup.DATA
-        return AssetGroup.AUXILIARY
-
-    @property
-    def common_names(self) -> list[str]:
-        return [b.common_name for b in self.bands if b.common_name]
+    def is_raster(self) -> bool:
+        return self.layer_kind == LayerKind.RASTER
 
     def http_href(self) -> str:
         """HTTP(S) location, using alternate assets or the public S3 endpoint."""

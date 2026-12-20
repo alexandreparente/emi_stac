@@ -8,9 +8,9 @@ import html
 from collections.abc import Callable
 from pathlib import Path
 
-from qgis.core import Qgis, QgsApplication
+from qgis.core import Qgis, QgsApplication, QgsFileUtils
 from qgis.gui import QgsDockWidget
-from qgis.PyQt.QtCore import QLocale, QSize, QTimer, QUrl, pyqtSignal
+from qgis.PyQt.QtCore import QSize, QTimer, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (
     QApplication,
@@ -56,7 +56,7 @@ from emi_stac.core.search_service import sort_items
 from emi_stac.core.session import StacSession
 from emi_stac.core.storage import apply_storage, needs_credentials
 from emi_stac.core.thumbnail_loader import ThumbnailLoader
-from emi_stac.models.asset import Asset, LayerKind
+from emi_stac.models.asset import Asset
 from emi_stac.models.catalog import CloudFilterMode, ItemPage
 from emi_stac.models.item import Item
 from emi_stac.models.search_params import Condition, SortOrder
@@ -830,7 +830,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             return
         # Rasters are checked by LayerTask from the file itself.
         if needs_local_copy(asset, self._auth()) or (
-            asset.layer_kind != LayerKind.RASTER and needs_download_to_load(asset)
+            not asset.is_raster and needs_download_to_load(asset)
         ):
             self._ask_download(
                 item,
@@ -921,11 +921,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 self.tr("Download the files ({size})")
                 if many
                 else self.tr("Download the file ({size})")
-            ).format(
-                size=QLocale().formattedDataSize(
-                    size, 1, QLocale.DataSizeFormat.DataSizeSIFormat
-                )
-            )
+            ).format(size=QgsFileUtils.representFileSize(size))
         else:
             download = (
                 self.tr("Download the files") if many else self.tr("Download the file")
@@ -1051,7 +1047,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         if not assets:
             self.message(
                 self.tr("{name}: bands not found in this image.").format(
-                    name=product.label
+                    name=product.name
                 ),
                 Qgis.MessageLevel.Warning,
             )
@@ -1070,7 +1066,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         already downloaded or cached from disk."""
         locals_ = [self._local_copy(item, a) for a in assets]
         remote = [a for a, local in zip(assets, locals_, strict=True) if local is None]
-        if self._refused(item, remote, product.label):
+        if self._refused(item, remote, product.name):
             return
         for asset in remote:
             if asset.href.startswith(("http://", "https://")):
@@ -1079,7 +1075,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             str(local) if local is not None else gdal_path(a.href)
             for a, local in zip(assets, locals_, strict=True)
         ]
-        name = f"{item.id} {product.label}"
+        name = f"{item.id} {product.name}"
         output = self.vrt_dir / f"{safe_name(item.uid)}_{product.key}.vrt"
         scale_offsets = [
             (a.bands[0].scale, a.bands[0].offset) if a.bands else (None, None)
@@ -1095,7 +1091,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         )
         # Stays until the layer is on the map or fails; Cancel if it is slow.
         card = self.notice.show_notice(
-            self.tr("Preparing {name}…").format(name=product.label),
+            self.tr("Preparing {name}…").format(name=product.name),
             Qgis.MessageLevel.Info,
         )
         timer = QTimer(card)  # dies with the card
@@ -1159,7 +1155,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 lambda: self._add_bands(item, product, assets, check_overviews=False),
                 size=sum(sizes) if all(sizes) else 0,
                 then=lambda: self._add_bands(item, product, assets),
-                name=product.label,
+                name=product.name,
             )
             return
         if task.denied:

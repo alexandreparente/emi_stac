@@ -88,10 +88,6 @@ class Recipe:
         return self.kind == INDEX
 
     @property
-    def label(self) -> str:
-        return self.name
-
-    @property
     def band_names(self) -> tuple[str, ...]:
         return formula_bands(self.formula) if self.is_index else self.bands
 

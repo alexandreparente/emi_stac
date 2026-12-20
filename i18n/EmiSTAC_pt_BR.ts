@@ -9,35 +9,10 @@
         <translation>Acesso negado, credenciais necessárias: {path}</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="414" />
+        <location filename="../core/download_service.py" line="422" />
         <location filename="../core/access.py" line="72" />
         <source>Could not open {path}</source>
         <translation>Não foi possível abrir {path}</translation>
-    </message>
-    <message>
-        <location filename="../core/asset_service.py" line="28" />
-        <source>Images / bands</source>
-        <translation>Imagens / bandas</translation>
-    </message>
-    <message>
-        <location filename="../core/asset_service.py" line="29" />
-        <source>Visual</source>
-        <translation>Visual</translation>
-    </message>
-    <message>
-        <location filename="../core/asset_service.py" line="30" />
-        <source>Metadata</source>
-        <translation>Metadados</translation>
-    </message>
-    <message>
-        <location filename="../core/asset_service.py" line="31" />
-        <source>Previews</source>
-        <translation>Prévias</translation>
-    </message>
-    <message>
-        <location filename="../core/asset_service.py" line="32" />
-        <source>Auxiliary</source>
-        <translation>Auxiliares</translation>
     </message>
     <message>
         <location filename="../core/capabilities.py" line="82" />
@@ -45,47 +20,44 @@
         <translation>Página inicial STAC inválida.</translation>
     </message>
     <message>
-        <location filename="../core/composites.py" line="277" />
+        <location filename="../core/composites.py" line="265" />
         <source>Could not compute the index.</source>
         <translation>Não foi possível calcular o índice.</translation>
     </message>
     <message>
-        <location filename="../core/composites.py" line="322" />
+        <location filename="../core/composites.py" line="310" />
         <source>This GDAL version cannot compute the index.</source>
         <translation>Esta versão do GDAL não calcula o índice.</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="434" />
-        <location filename="../core/download_service.py" line="172" />
+        <location filename="../core/download_service.py" line="140" />
         <source>Not enough disk space.</source>
         <translation>Espaço em disco insuficiente.</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="229" />
-        <source>Could not write the file (disk full?): {error}</source>
-        <translation>Não foi possível gravar o arquivo (disco cheio?): {error}</translation>
-    </message>
-    <message>
-        <location filename="../core/download_service.py" line="249" />
-        <source>Download timed out (no data received).</source>
-        <translation>Tempo esgotado no download (nenhum dado recebido).</translation>
-    </message>
-    <message>
-        <location filename="../core/download_service.py" line="295" />
-        <source>Too many redirects.</source>
-        <translation>Redirecionamentos demais.</translation>
-    </message>
-    <message>
-        <location filename="../core/download_service.py" line="457" />
-        <location filename="../core/download_service.py" line="314" />
+        <location filename="../core/download_service.py" line="146" />
         <source>Size mismatch: expected {expected} bytes, got {received}.</source>
         <translation>Tamanho divergente: esperado {expected} bytes, recebido {received}.</translation>
     </message>
     <message>
-        <location filename="../core/download_service.py" line="466" />
-        <location filename="../core/download_service.py" line="323" />
+        <location filename="../core/download_service.py" line="150" />
         <source>Checksum mismatch.</source>
         <translation>Checksum divergente.</translation>
+    </message>
+    <message>
+        <location filename="../core/download_service.py" line="246" />
+        <source>Could not write the file (disk full?): {error}</source>
+        <translation>Não foi possível gravar o arquivo (disco cheio?): {error}</translation>
+    </message>
+    <message>
+        <location filename="../core/download_service.py" line="266" />
+        <source>Download timed out (no data received).</source>
+        <translation>Tempo esgotado no download (nenhum dado recebido).</translation>
+    </message>
+    <message>
+        <location filename="../core/download_service.py" line="312" />
+        <source>Too many redirects.</source>
+        <translation>Redirecionamentos demais.</translation>
     </message>
     <message>
         <location filename="../core/formula.py" line="38" />
@@ -113,87 +85,87 @@
         <translation>A fórmula não é válida.</translation>
     </message>
     <message>
-        <location filename="../core/recipes.py" line="175" />
+        <location filename="../core/recipes.py" line="171" />
         <source>Natural color</source>
         <translation>Cor natural</translation>
     </message>
     <message>
-        <location filename="../core/recipes.py" line="180" />
+        <location filename="../core/recipes.py" line="176" />
         <source>False color (infrared)</source>
         <translation>Falsa cor (infravermelho)</translation>
     </message>
     <message>
-        <location filename="../core/recipes.py" line="185" />
+        <location filename="../core/recipes.py" line="181" />
         <source>Short-wave infrared</source>
         <translation>Infravermelho de ondas curtas</translation>
     </message>
     <message>
-        <location filename="../core/recipes.py" line="190" />
+        <location filename="../core/recipes.py" line="186" />
         <source>Agriculture</source>
         <translation>Agricultura</translation>
     </message>
     <message>
-        <location filename="../core/recipes.py" line="195" />
+        <location filename="../core/recipes.py" line="191" />
         <source>Short-wave infrared (SWIR2, SWIR1, red)</source>
         <translation>Infravermelho de ondas curtas (SWIR2, SWIR1, vermelho)</translation>
     </message>
     <message>
-        <location filename="../core/recipes.py" line="205" />
+        <location filename="../core/recipes.py" line="201" />
         <source>Normalized Difference Vegetation Index</source>
         <translation>Índice de Vegetação por Diferença Normalizada</translation>
     </message>
     <message>
-        <location filename="../core/recipes.py" line="216" />
+        <location filename="../core/recipes.py" line="212" />
         <source>Normalized Difference Water Index</source>
         <translation>Índice de Água por Diferença Normalizada</translation>
     </message>
     <message>
-        <location filename="../core/recipes.py" line="225" />
+        <location filename="../core/recipes.py" line="221" />
         <source>Normalized Difference Moisture Index</source>
         <translation>Índice de Umidade por Diferença Normalizada</translation>
     </message>
     <message>
-        <location filename="../core/recipes.py" line="236" />
+        <location filename="../core/recipes.py" line="232" />
         <source>Normalized Burn Ratio</source>
         <translation>Razão Normalizada de Queima</translation>
     </message>
     <message>
-        <location filename="../core/recipes.py" line="245" />
+        <location filename="../core/recipes.py" line="241" />
         <source>Normalized Burn Ratio 2</source>
         <translation>Razão Normalizada de Queima 2</translation>
     </message>
     <message>
-        <location filename="../core/recipes.py" line="254" />
+        <location filename="../core/recipes.py" line="250" />
         <source>Mid-Infrared Burn Index</source>
         <translation>Índice de Queima no Infravermelho Médio</translation>
     </message>
     <message>
-        <location filename="../core/recipes.py" line="263" />
+        <location filename="../core/recipes.py" line="259" />
         <source>Normalized Difference Built-up Index</source>
         <translation>Índice de Área Construída por Diferença Normalizada</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="120" />
+        <location filename="../core/rgb_composer.py" line="119" />
         <source>No visual asset and no red, green and blue bands were found (eo:common_name or the collection rules).</source>
         <translation>Nenhum asset visual nem bandas vermelha, verde e azul foram encontrados (eo:common_name ou regras da coleção).</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="139" />
+        <location filename="../core/rgb_composer.py" line="138" />
         <source>The red, green and blue bands use different CRSs.</source>
         <translation>As bandas vermelha, verde e azul usam SRCs diferentes.</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="154" />
+        <location filename="../core/rgb_composer.py" line="153" />
         <source>GDAL could not build the VRT.</source>
         <translation>O GDAL não conseguiu montar o VRT.</translation>
     </message>
     <message>
-        <location filename="../core/session.py" line="117" />
+        <location filename="../core/session.py" line="113" />
         <source>Could not read the catalog.</source>
         <translation>Não foi possível ler o catálogo.</translation>
     </message>
     <message>
-        <location filename="../core/session.py" line="239" />
+        <location filename="../core/session.py" line="235" />
         <source>Search failed.</source>
         <translation>A busca falhou.</translation>
     </message>
@@ -243,62 +215,62 @@
         <translation>EmiSTAC: preparando {name}</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="175" />
+        <location filename="../ui/settings_dialog.py" line="182" />
         <source>Home page</source>
         <translation>Página inicial</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="179" />
+        <location filename="../ui/settings_dialog.py" line="186" />
         <source>Report a problem</source>
         <translation>Relatar um problema</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="184" />
+        <location filename="../ui/settings_dialog.py" line="191" />
         <source>Search, preview, download and load images from STAC catalogs.</source>
         <translation>Busque, visualize, baixe e carregue imagens de catálogos STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="187" />
+        <location filename="../ui/settings_dialog.py" line="194" />
         <source>Built on QGIS, GDAL and the STAC specification.</source>
         <translation>Construído com QGIS, GDAL e a especificação STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="193" />
+        <location filename="../ui/settings_dialog.py" line="200" />
         <source>Author</source>
         <translation>Autor</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="195" />
+        <location filename="../ui/settings_dialog.py" line="202" />
         <source>License</source>
         <translation>Licença</translation>
     </message>
     <message>
-        <location filename="../ui/settings_dialog.py" line="201" />
+        <location filename="../ui/settings_dialog.py" line="208" />
         <source>About EmiSTAC</source>
         <translation>Sobre o EmiSTAC</translation>
     </message>
     <message>
-        <location filename="../utils/network.py" line="57" />
+        <location filename="../utils/network.py" line="56" />
         <source>Access denied (HTTP {status}). Check the connection credentials.</source>
         <translation>Acesso negado (HTTP {status}). Verifique as credenciais da conexão.</translation>
     </message>
     <message>
-        <location filename="../utils/network.py" line="62" />
+        <location filename="../utils/network.py" line="61" />
         <source>Resource not found (HTTP {status}).</source>
         <translation>Recurso não encontrado (HTTP {status}).</translation>
     </message>
     <message>
-        <location filename="../utils/network.py" line="66" />
+        <location filename="../utils/network.py" line="65" />
         <source>The server returned HTTP {status}.</source>
         <translation>O servidor retornou HTTP {status}.</translation>
     </message>
     <message>
-        <location filename="../utils/network.py" line="70" />
+        <location filename="../utils/network.py" line="69" />
         <source>Network error.</source>
         <translation>Erro de rede.</translation>
     </message>
     <message>
-        <location filename="../utils/network.py" line="152" />
+        <location filename="../utils/network.py" line="151" />
         <source>The server response is not valid JSON.</source>
         <translation>A resposta do servidor não é um JSON válido.</translation>
     </message>
@@ -510,7 +482,7 @@
         <translation>A imagem {key} não é otimizada para acesso remoto. {download} para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1158" />
+        <location filename="../ui/dock_widget.py" line="1154" />
         <location filename="../ui/dock_widget.py" line="897" />
         <source>Image not optimized for remote access</source>
         <translation>Imagem não otimizada para acesso remoto</translation>
@@ -526,203 +498,205 @@
         <translation>Baixe o arquivo ({size})</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="931" />
+        <location filename="../ui/dock_widget.py" line="927" />
         <source>Download the files</source>
         <translation>Baixe os arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="931" />
+        <location filename="../ui/dock_widget.py" line="927" />
         <source>Download the file</source>
         <translation>Baixe o arquivo</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="935" />
+        <location filename="../ui/dock_widget.py" line="931" />
         <source>{first} and {last}</source>
         <translation>{first} e {last}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="965" />
+        <location filename="../ui/dock_widget.py" line="961" />
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="966" />
+        <location filename="../ui/dock_widget.py" line="962" />
         <source>Open remotely</source>
         <translation>Abrir remotamente</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="991" />
+        <location filename="../ui/dock_widget.py" line="987" />
         <source>Could not download {name}.</source>
         <translation>Não foi possível baixar {name}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1173" />
-        <location filename="../ui/dock_widget.py" line="993" />
+        <location filename="../ui/dock_widget.py" line="1169" />
+        <location filename="../ui/dock_widget.py" line="989" />
         <source>Could not open {name}.</source>
         <translation>Não foi possível abrir {name}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="995" />
+        <location filename="../ui/dock_widget.py" line="991" />
         <source>{where} The image is in an S3 bucket that needs AWS credentials, such as a requester pays bucket or one that needs a Copernicus account. GDAL reads them from AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and other options of the provider, such as AWS_REQUEST_PAYER=requester for requester pays buckets. Set them in the QGIS options, under System &gt; Environment, and restart QGIS.</source>
         <translation>{where} A imagem está num bucket S3 que exige credenciais AWS, como um bucket pago pelo usuário ou que exige uma conta Copernicus. O GDAL as lê de AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY e de outras opções do provedor, como AWS_REQUEST_PAYER=requester para buckets pagos pelo usuário. Defina-as nas opções do QGIS, em Sistema &gt; Ambiente, e reinicie o QGIS.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1005" />
+        <location filename="../ui/dock_widget.py" line="1001" />
         <source>Could not download {name}: the provider refused access (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
         <translation>Não foi possível baixar {name}: o provedor recusou o acesso (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1011" />
+        <location filename="../ui/dock_widget.py" line="1007" />
         <source>The provider refused access to {name} (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
         <translation>O provedor recusou o acesso a {name} (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1017" />
+        <location filename="../ui/dock_widget.py" line="1013" />
         <source>Open options</source>
         <translation>Abrir opções</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1024" />
+        <location filename="../ui/dock_widget.py" line="1020" />
         <source>Edit connection</source>
         <translation>Editar conexão</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1030" />
+        <location filename="../ui/dock_widget.py" line="1026" />
         <source>Credentials required</source>
         <translation>Credenciais necessárias</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1053" />
+        <location filename="../ui/dock_widget.py" line="1049" />
         <source>{name}: bands not found in this image.</source>
         <translation>{name}: bandas não encontradas nesta imagem.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1098" />
+        <location filename="../ui/dock_widget.py" line="1094" />
         <source>Preparing {name}…</source>
         <translation>Preparando {name}…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1103" />
+        <location filename="../ui/dock_widget.py" line="1099" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1124" />
+        <location filename="../ui/dock_widget.py" line="1120" />
         <source>The bands {keys} of the index {name} are not optimized for remote access. {download} for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
         <translation>As bandas {keys} do índice {name} não são otimizadas para acesso remoto. {download} para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1131" />
+        <location filename="../ui/dock_widget.py" line="1127" />
         <source>The bands {keys} of the composition {name} are not optimized for remote access. {download} for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
         <translation>As bandas {keys} da composição {name} não são otimizadas para acesso remoto. {download} para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1140" />
+        <location filename="../ui/dock_widget.py" line="1136" />
         <source>The band {key} of the index {name} is not optimized for remote access. {download} for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
         <translation>A banda {key} do índice {name} não é otimizada para acesso remoto. {download} para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1147" />
+        <location filename="../ui/dock_widget.py" line="1143" />
         <source>The band {key} of the composition {name} is not optimized for remote access. {download} for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
         <translation>A banda {key} da composição {name} não é otimizada para acesso remoto. {download} para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
 </context><context>
     <name>FilterDelegate</name>
     <message>
-        <location filename="../ui/filter_dialog.py" line="296" />
+        <location filename="../ui/filter_dialog.py" line="196" />
         <source>Edit</source>
         <translation>Editar</translation>
     </message>
     <message>
-        <location filename="../ui/filter_dialog.py" line="296" />
+        <location filename="../ui/filter_dialog.py" line="196" />
         <source>Remove</source>
         <translation>Remover</translation>
     </message>
 </context><context>
     <name>FilterDialog</name>
     <message>
-        <location filename="../ui/filter_dialog.py" line="417" />
-        <location filename="../ui/filter_dialog.py" line="312" />
+        <location filename="../ui/filter_dialog.py" line="239" />
+        <location filename="../ui/filter_dialog.py" line="221" />
         <source>Filters</source>
         <translation>Filtros</translation>
     </message>
     <message>
-        <location filename="../ui/filter_dialog.py" line="324" />
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <location filename="../ui/filter_dialog.py" line="388" />
-        <location filename="../ui/filter_dialog.py" line="326" />
-        <source>Add</source>
-        <translation>Adicionar</translation>
-    </message>
-    <message>
-        <location filename="../ui/filter_dialog.py" line="368" />
+        <location filename="../ui/filter_dialog.py" line="259" />
         <source>Remove all the filters</source>
         <translation>Remover todos os filtros</translation>
     </message>
     <message>
-        <location filename="../ui/filter_dialog.py" line="395" />
+        <location filename="../ui/filter_dialog.py" line="283" />
         <source>Enter the value.</source>
         <translation>Informe o valor.</translation>
-    </message>
-    <message>
-        <location filename="../ui/filter_dialog.py" line="440" />
-        <source>Update</source>
-        <translation>Atualizar</translation>
     </message>
 </context><context>
     <name>FilterForm</name>
     <message>
-        <location filename="../ui/filter_dialog.py" line="89" />
+        <location filename="../ui/filter_dialog.py" line="76" />
         <source>Value</source>
         <translation>Valor</translation>
     </message>
     <message>
-        <location filename="../ui/filter_dialog.py" line="90" />
+        <location filename="../ui/filter_dialog.py" line="77" />
         <source>Field</source>
         <translation>Campo</translation>
     </message>
     <message>
-        <location filename="../ui/filter_dialog.py" line="91" />
+        <location filename="../ui/filter_dialog.py" line="78" />
         <source>Operator</source>
         <translation>Operador</translation>
     </message>
     <message>
-        <location filename="../ui/filter_dialog.py" line="136" />
+        <location filename="../ui/filter_dialog.py" line="123" />
         <source>e.g. 23MKS</source>
         <translation>ex.: 23MKS</translation>
     </message>
 </context><context>
-    <name>FormulaDialog</name>
+    <name>FormButtons</name>
     <message>
-        <location filename="../ui/recipe_settings.py" line="121" />
-        <source>Formula editor</source>
-        <translation>Editor de fórmula</translation>
+        <location filename="../ui/widgets/action_list.py" line="254" />
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="124" />
+        <location filename="../ui/widgets/action_list.py" line="264" />
+        <location filename="../ui/widgets/action_list.py" line="255" />
         <source>Add</source>
         <translation>Adicionar</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="129" />
+        <location filename="../ui/widgets/action_list.py" line="264" />
+        <source>Update</source>
+        <translation>Atualizar</translation>
+    </message>
+</context><context>
+    <name>FormulaDialog</name>
+    <message>
+        <location filename="../ui/recipe_settings.py" line="108" />
+        <source>Formula editor</source>
+        <translation>Editor de fórmula</translation>
+    </message>
+    <message>
+        <location filename="../ui/recipe_settings.py" line="111" />
+        <source>Add</source>
+        <translation>Adicionar</translation>
+    </message>
+    <message>
+        <location filename="../ui/recipe_settings.py" line="116" />
         <source>Band</source>
         <translation>Banda</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="133" />
+        <location filename="../ui/recipe_settings.py" line="120" />
         <source>Operators</source>
         <translation>Operadores</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="157" />
+        <location filename="../ui/recipe_settings.py" line="144" />
         <source>Formula</source>
         <translation>Fórmula</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="174" />
+        <location filename="../ui/recipe_settings.py" line="161" />
         <source>Valid formula</source>
         <translation>Fórmula válida</translation>
     </message>
@@ -844,184 +818,168 @@
         <translation>Adicionar ao mapa</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="371" />
+        <location filename="../ui/product_details.py" line="372" />
         <source>STAC extensions</source>
         <translation>Extensões STAC</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="378" />
+        <location filename="../ui/product_details.py" line="379" />
         <source>No preview available</source>
         <translation>Prévia indisponível</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="411" />
+        <location filename="../ui/product_details.py" line="412" />
         <source>{n} selected</source>
         <translation>{n} selecionadas</translation>
     </message>
 </context><context>
     <name>ProviderDelegate</name>
     <message>
-        <location filename="../ui/provider_list.py" line="132" />
+        <location filename="../ui/provider_list.py" line="42" />
         <source>This connection already exists</source>
         <translation>Esta conexão já existe</translation>
     </message>
     <message>
-        <location filename="../ui/provider_list.py" line="134" />
+        <location filename="../ui/provider_list.py" line="43" />
         <source>Restore this connection</source>
         <translation>Restaurar esta conexão</translation>
     </message>
 </context><context>
     <name>ProviderList</name>
     <message>
-        <location filename="../ui/provider_list.py" line="179" />
+        <location filename="../ui/provider_list.py" line="68" />
         <source>Default connections</source>
         <translation>Conexões padrão</translation>
     </message>
 </context><context>
     <name>RecipeDelegate</name>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="77" />
+        <location filename="../ui/recipe_delegate.py" line="57" />
         <source>Shown in the image details</source>
         <translation>Exibido nos detalhes da imagem</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="79" />
+        <location filename="../ui/recipe_delegate.py" line="59" />
         <source>Hidden from the image details</source>
         <translation>Oculto nos detalhes da imagem</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="83" />
+        <location filename="../ui/recipe_delegate.py" line="63" />
         <source>Remove</source>
         <translation>Remover</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="85" />
+        <location filename="../ui/recipe_delegate.py" line="65" />
         <source>Restore default</source>
         <translation>Restaurar padrão</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="86" />
+        <location filename="../ui/recipe_delegate.py" line="66" />
         <source>Built-in</source>
         <translation>Do plugin</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="88" />
+        <location filename="../ui/recipe_delegate.py" line="68" />
         <source>Move up</source>
         <translation>Mover para cima</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="89" />
+        <location filename="../ui/recipe_delegate.py" line="69" />
         <source>Move down</source>
         <translation>Mover para baixo</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="90" />
+        <location filename="../ui/recipe_delegate.py" line="70" />
         <source>Edit</source>
         <translation>Editar</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_delegate.py" line="143" />
+        <location filename="../ui/recipe_delegate.py" line="112" />
         <source>(edited)</source>
         <translation>(editado)</translation>
     </message>
 </context><context>
     <name>RecipeList</name>
     <message>
-        <location filename="../ui/recipe_settings.py" line="188" />
+        <location filename="../ui/recipe_settings.py" line="175" />
         <source>Compositions</source>
         <translation>Composições</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="188" />
+        <location filename="../ui/recipe_settings.py" line="175" />
         <source>Indices</source>
         <translation>Índices</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="199" />
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <location filename="../ui/recipe_settings.py" line="317" />
-        <location filename="../ui/recipe_settings.py" line="201" />
-        <source>Add</source>
-        <translation>Adicionar</translation>
-    </message>
-    <message>
-        <location filename="../ui/recipe_settings.py" line="241" />
+        <location filename="../ui/recipe_settings.py" line="210" />
         <source>e.g. False color (NIR, red, green)</source>
         <translation>Ex.: Falsa cor (NIR, vermelho, verde)</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="242" />
+        <location filename="../ui/recipe_settings.py" line="211" />
         <source>Composition name</source>
         <translation>Nome da composição</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="246" />
+        <location filename="../ui/recipe_settings.py" line="215" />
         <source>Red band (R)</source>
         <translation>Banda no vermelho (R)</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="247" />
+        <location filename="../ui/recipe_settings.py" line="216" />
         <source>Green band (G)</source>
         <translation>Banda no verde (G)</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="248" />
+        <location filename="../ui/recipe_settings.py" line="217" />
         <source>Blue band (B)</source>
         <translation>Banda no azul (B)</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="256" />
+        <location filename="../ui/recipe_settings.py" line="225" />
         <source>Index name</source>
         <translation>Nome do índice</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="261" />
+        <location filename="../ui/recipe_settings.py" line="230" />
         <source>Open the formula editor</source>
         <translation>Abrir o editor de fórmula</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="271" />
+        <location filename="../ui/recipe_settings.py" line="240" />
         <source>Formula (bands, numbers, operators and parentheses)</source>
         <translation>Fórmula (bandas, números, operadores e parênteses)</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="280" />
-        <location filename="../ui/recipe_settings.py" line="276" />
+        <location filename="../ui/recipe_settings.py" line="249" />
+        <location filename="../ui/recipe_settings.py" line="245" />
         <source>Color ramp</source>
         <translation>Rampa de cores</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="281" />
+        <location filename="../ui/recipe_settings.py" line="250" />
         <source>Minimum value</source>
         <translation>Valor mínimo</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="282" />
+        <location filename="../ui/recipe_settings.py" line="251" />
         <source>Maximum value</source>
         <translation>Valor máximo</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="344" />
+        <location filename="../ui/recipe_settings.py" line="311" />
         <source>Enter the name.</source>
         <translation>Informe o nome.</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="347" />
+        <location filename="../ui/recipe_settings.py" line="314" />
         <source>Enter the three bands (letters, digits and _).</source>
         <translation>Informe as três bandas (letras, dígitos e _).</translation>
     </message>
     <message>
-        <location filename="../ui/recipe_settings.py" line="353" />
+        <location filename="../ui/recipe_settings.py" line="320" />
         <source>The minimum must be less than the maximum.</source>
         <translation>O mínimo deve ser menor que o máximo.</translation>
-    </message>
-    <message>
-        <location filename="../ui/recipe_settings.py" line="420" />
-        <source>Update</source>
-        <translation>Atualizar</translation>
     </message>
 </context><context>
     <name>ResultsView</name>

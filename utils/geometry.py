@@ -99,7 +99,4 @@ def geometries_to_geojson(
 def geojson_to_geometry(data: dict | None) -> QgsGeometry:
     if not data:
         return QgsGeometry()
-    features = QgsJsonUtils.stringToFeatureList(
-        json.dumps({"type": "Feature", "geometry": data, "properties": {}})
-    )
-    return features[0].geometry() if features else QgsGeometry()
+    return QgsJsonUtils.geometryFromGeoJson(json.dumps(data))
