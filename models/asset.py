@@ -159,6 +159,7 @@ class Asset:
     @property
     def is_downloadable(self) -> bool:
         """Same rule as QgsStacAsset.isDownloadable() (QGIS >= 4.0)."""
+        # TODO: use QgsStacAsset.isDownloadable() once QGIS 3.44 is dropped.
         if not self.href:
             return False
         text = f"{self.media_type} {self.href}".lower()
