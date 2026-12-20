@@ -7,7 +7,6 @@ from pathlib import Path
 from qgis.core import QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication, QLocale, QTranslator
 
-CONTEXT = "EmiSTAC"
 I18N_DIR = Path(__file__).resolve().parent.parent / "i18n"
 
 

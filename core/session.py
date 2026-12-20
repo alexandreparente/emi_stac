@@ -64,10 +64,6 @@ class StacSession(QObject):
     def has_more(self) -> bool:
         return self._next_link is not None
 
-    @property
-    def is_searching(self) -> bool:
-        return self._search_task is not None
-
     def connection_auth(self):
         return self.connection.auth if self.connection else None
 

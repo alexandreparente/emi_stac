@@ -27,10 +27,6 @@ class RgbSelection:
     bands: list[Asset] = field(default_factory=list)
     reason: str = ""
 
-    @property
-    def ok(self) -> bool:
-        return self.visual is not None or len(self.bands) == len(COLORS)
-
 
 def load_rules(path: Path = RULES_PATH) -> dict:
     try:

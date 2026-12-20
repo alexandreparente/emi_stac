@@ -1051,7 +1051,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         if not assets:
             self.message(
                 self.tr("{name}: bands not found in this image.").format(
-                    name=product.label
+                    name=product.name
                 ),
                 Qgis.MessageLevel.Warning,
             )
@@ -1070,7 +1070,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         already downloaded or cached from disk."""
         locals_ = [self._local_copy(item, a) for a in assets]
         remote = [a for a, local in zip(assets, locals_, strict=True) if local is None]
-        if self._refused(item, remote, product.label):
+        if self._refused(item, remote, product.name):
             return
         for asset in remote:
             if asset.href.startswith(("http://", "https://")):
@@ -1079,7 +1079,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             str(local) if local is not None else gdal_path(a.href)
             for a, local in zip(assets, locals_, strict=True)
         ]
-        name = f"{item.id} {product.label}"
+        name = f"{item.id} {product.name}"
         output = self.vrt_dir / f"{safe_name(item.uid)}_{product.key}.vrt"
         scale_offsets = [
             (a.bands[0].scale, a.bands[0].offset) if a.bands else (None, None)
@@ -1095,7 +1095,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         )
         # Stays until the layer is on the map or fails; Cancel if it is slow.
         card = self.notice.show_notice(
-            self.tr("Preparing {name}…").format(name=product.label),
+            self.tr("Preparing {name}…").format(name=product.name),
             Qgis.MessageLevel.Info,
         )
         timer = QTimer(card)  # dies with the card
@@ -1159,7 +1159,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 lambda: self._add_bands(item, product, assets, check_overviews=False),
                 size=sum(sizes) if all(sizes) else 0,
                 then=lambda: self._add_bands(item, product, assets),
-                name=product.label,
+                name=product.name,
             )
             return
         if task.denied:

@@ -31,10 +31,6 @@ class ConnectionAuth:
     def is_empty(self) -> bool:
         return not (self.auth_cfg or self.username or self.headers)
 
-    @property
-    def only_auth_cfg(self) -> bool:
-        return not (self.username or self.headers)
-
 
 # QGIS method that holds an AWS access key, secret key and region.
 AWS_S3_METHOD = "AWSS3"
@@ -147,8 +143,3 @@ def register_gdal_credentials(url: str, auth: ConnectionAuth) -> bool:
     for key, val in {**GDAL_NETWORK_OPTIONS, **credentials}.items():
         gdal.SetPathSpecificOption(prefix, key, val)
     return bool(credentials)
-
-
-def clear_gdal_credentials() -> None:
-    if gdal is not None:
-        gdal.ClearPathSpecificOptions()

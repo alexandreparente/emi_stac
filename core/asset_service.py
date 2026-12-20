@@ -2,42 +2,16 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Asset classification, grouping and download destinations."""
+"""Asset classification, labels and download destinations."""
 
 import re
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QCoreApplication
-
-from emi_stac.models.asset import Asset, AssetGroup, LayerKind
+from emi_stac.models.asset import Asset, LayerKind
 from emi_stac.models.item import Item
 
-GROUP_ORDER = (
-    AssetGroup.DATA,
-    AssetGroup.VISUAL,
-    AssetGroup.METADATA,
-    AssetGroup.PREVIEW,
-    AssetGroup.AUXILIARY,
-)
 _UNSAFE = re.compile(r"[^\w.\-]+")
 SIZE_STEP = 1024.0
-
-
-def group_label(group: AssetGroup) -> str:
-    return {
-        AssetGroup.DATA: QCoreApplication.translate("EmiSTAC", "Images / bands"),
-        AssetGroup.VISUAL: QCoreApplication.translate("EmiSTAC", "Visual"),
-        AssetGroup.METADATA: QCoreApplication.translate("EmiSTAC", "Metadata"),
-        AssetGroup.PREVIEW: QCoreApplication.translate("EmiSTAC", "Previews"),
-        AssetGroup.AUXILIARY: QCoreApplication.translate("EmiSTAC", "Auxiliary"),
-    }[group]
-
-
-def grouped_assets(item: Item) -> list[tuple[AssetGroup, list[Asset]]]:
-    groups: dict[AssetGroup, list[Asset]] = {g: [] for g in GROUP_ORDER}
-    for asset in item.assets.values():
-        groups[asset.group].append(asset)
-    return [(g, groups[g]) for g in GROUP_ORDER if groups[g]]
 
 
 def can_load(asset: Asset) -> bool:

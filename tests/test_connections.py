@@ -15,7 +15,6 @@ from emi_stac.core.default_providers import (
 from emi_stac.utils.authentication import (
     ConnectionAuth,
     apply_request_auth,
-    clear_gdal_credentials,
     gdal_options,
     register_gdal_credentials,
 )
@@ -112,7 +111,7 @@ def test_gdal_retries_scoped_to_host():
         )
         assert option == "5"
     finally:
-        clear_gdal_credentials()
+        gdal.ClearPathSpecificOptions()
 
 
 def test_settings_restore_one_provider():

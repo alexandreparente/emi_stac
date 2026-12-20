@@ -388,10 +388,10 @@ class ProductDetails(TranslatableMixin, QWidget):
     def _set_products(self, item: Item) -> None:
         compositions, indices = available_products(item)
         self.compositions_group.set_entries(
-            [(p.label, "VRT", p.tooltip(), p) for p in compositions]
+            [(p.name, "VRT", p.tooltip(), p) for p in compositions]
         )
         self.indices_group.set_entries(
-            [(p.label, "VRT", p.tooltip(), p) for p in indices]
+            [(p.name, "VRT", p.tooltip(), p) for p in indices]
         )
 
     def refresh_products(self) -> None:
@@ -411,10 +411,6 @@ class ProductDetails(TranslatableMixin, QWidget):
         self.selected_label.setText(self.tr("{n} selected").format(n=count))
         self.download_button.setEnabled(count > 0)
         self.add_button.setEnabled(count > 0)
-
-    def clear_selection(self) -> None:
-        for group in self.check_groups:
-            group.clear_checks()
 
     def _emit_download(self) -> None:
         if self.item is not None:

@@ -79,7 +79,6 @@ class ResultDelegate(QStyledItemDelegate):
             ACTION_DOWNLOAD: icon("download"),
         }
         self.cloud_icon = icon("cloud")
-        self.placeholder = icon("cloud")
         self.hover: tuple[int, str] | None = None
         self._viewable: dict[str, bool] = {}
 
@@ -240,7 +239,7 @@ class ResultDelegate(QStyledItemDelegate):
             else QIcon.Mode.Normal
         )
         size = 32
-        self.placeholder.paint(
+        self.cloud_icon.paint(
             painter,
             QRect(
                 area.center().x() - size // 2, area.center().y() - size // 2, size, size

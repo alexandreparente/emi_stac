@@ -4,25 +4,18 @@
 
 """Single place for Qt5/Qt6 and QGIS version differences."""
 
-from qgis.core import Qgis
 from qgis.PyQt.QtCore import QPoint
 
 try:
-    from qgis.PyQt.QtGui import QAction, QActionGroup, QShortcut
+    from qgis.PyQt.QtGui import QAction, QActionGroup
 except ImportError:
-    from qgis.PyQt.QtWidgets import QAction, QActionGroup, QShortcut
+    from qgis.PyQt.QtWidgets import QAction, QActionGroup
 
 __all__ = [
     "QAction",
     "QActionGroup",
-    "QShortcut",
     "event_position",
-    "qgis_version_at_least",
 ]
-
-
-def qgis_version_at_least(version: int) -> bool:
-    return version <= Qgis.QGIS_VERSION_INT
 
 
 def event_position(event) -> QPoint:

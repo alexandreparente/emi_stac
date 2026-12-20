@@ -501,12 +501,6 @@ class DownloadManager(QObject):
         self._pump()
         return True
 
-    def cancel(self, key: str) -> None:
-        self._queue = [r for r in self._queue if r.key != key]
-        job = self._running.get(key)
-        if job is not None:
-            job.cancel()
-
     def cancel_all(self) -> None:
         self._queue.clear()
         for job in list(self._running.values()):

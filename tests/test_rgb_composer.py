@@ -35,7 +35,8 @@ def test_rules_fallback(load_fixture):
 
 def test_reason_when_missing():
     selection = select_rgb(Item.from_dict({"id": "x", "assets": {}}), {})
-    assert not selection.ok
+    assert selection.visual is None
+    assert not selection.bands
     assert selection.reason
 
 
