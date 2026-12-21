@@ -132,7 +132,7 @@ def test_layer_without_credentials_says_so(
     calls = []
     monkeypatch.setattr(dock.iface, opens, lambda *a, **k: calls.append((a, k)))
     item = Item.from_dict({"id": "scene", "collection": "c", "assets": {}})
-    dock._on_layer_done(task, item)  # noqa: SLF001
+    dock._on_layer_done(task, item)
     assert "red" in dock.notice.cards[-1].text.text()
     _click(dock, choice)
     assert len(calls) == 1
@@ -157,7 +157,7 @@ def test_composition_without_credentials_says_so(dock, monkeypatch, tmp_path):
     monkeypatch.setattr(
         dock.iface, "showOptionsDialog", lambda *_a, **k: calls.append(k)
     )
-    dock._on_vrt_done(task)  # noqa: SLF001
+    dock._on_vrt_done(task)
     _click(dock, "Open options")
     assert calls == [{"currentPage": "mOptionsPageSystem"}]
 

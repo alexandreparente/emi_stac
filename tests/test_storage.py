@@ -152,7 +152,7 @@ def test_requester_pays_warns_before_opening(dock, monkeypatch):
     started = []
     monkeypatch.setattr(dock.registry, "start", lambda task: started.append(task))
     item = Item.from_dict(LANDSAT)
-    dock._add_asset(item, item.assets["red"])  # noqa: SLF001
+    dock._add_asset(item, item.assets["red"])
     assert started == []
     from qgis.PyQt.QtWidgets import QPushButton
 
@@ -164,7 +164,7 @@ def test_requester_pays_warns_before_opening(dock, monkeypatch):
     assert "download" in dock.notice.cards[-1].text.text()
 
     monkeypatch.setattr(storage, "aws_credentials_set", lambda: True)
-    dock._add_asset(item, item.assets["red"])  # noqa: SLF001
+    dock._add_asset(item, item.assets["red"])
     assert len(started) == 1
     gdal.ClearPathSpecificOptions("/vsis3/usgs-landsat/")
 
@@ -231,7 +231,7 @@ def test_requester_pays_opens_with_connection_keys(dock, monkeypatch, s3_auth_cf
     started = []
     monkeypatch.setattr(dock.registry, "start", lambda task: started.append(task))
     item = Item.from_dict(LANDSAT)
-    dock._add_asset(item, item.assets["red"])  # noqa: SLF001
+    dock._add_asset(item, item.assets["red"])
     assert len(started) == 1
     path = "/vsis3/usgs-landsat/collection02/B4.TIF"
     assert gdal.GetPathSpecificOption(path, "AWS_REQUEST_PAYER", None) == "requester"

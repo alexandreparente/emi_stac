@@ -245,7 +245,7 @@ def test_slow_raster_asks_before_opening(dock, monkeypatch, choice):
     monkeypatch.setattr(
         dock, "download_selection", lambda *_a, **k: downloads.append(k) or []
     )
-    dock._on_layer_done(task, item)  # noqa: SLF001
+    dock._on_layer_done(task, item)
     card = dock.notice.cards[-1]
     assert QgsFileUtils.representFileSize(16_250_955) in card.text.text()
     _choose(dock, choice, "visual")
@@ -355,13 +355,13 @@ def test_slow_composition_asks_before_building(dock, monkeypatch, tmp_path, choi
     assert downloads == ([["B3", "B2"]] if choice == "Download" else [])
     if choice == "Download":
         # The bands are not added alone; the composition waits for both.
-        assert "key-B3" not in dock._pending_load  # noqa: SLF001
+        assert "key-B3" not in dock._pending_load
         request = SimpleNamespace(key="key-B3", destination=tmp_path / "b3.tif")
         result = SimpleNamespace(request=request, ok=True, denied="", error="")
-        dock._on_download_finished(result)  # noqa: SLF001
+        dock._on_download_finished(result)
         assert built == []
         request.key = "key-B2"
-        dock._on_download_finished(result)  # noqa: SLF001
+        dock._on_download_finished(result)
         assert built == [{}]
 
 
@@ -662,9 +662,9 @@ def test_sort_menu_in_toolbar(dock, monkeypatch):
         for day in (5, 2, 8)
     ]
     # A catalog without the sort extension: the loaded images are sorted here.
-    dock._local_sort = SortOrder.OLDEST  # noqa: SLF001
-    dock._on_page_loaded(ItemPage(items[:2]), False)  # noqa: SLF001
-    dock._on_page_loaded(ItemPage(items[2:]), True)  # noqa: SLF001
+    dock._local_sort = SortOrder.OLDEST
+    dock._on_page_loaded(ItemPage(items[:2]), False)
+    dock._on_page_loaded(ItemPage(items[2:]), True)
     assert [it.id for it in dock.model.items] == ["s2", "s5", "s8"]
 
     dock.sort_actions[SortOrder.LEAST_CLOUDY].trigger()
@@ -689,7 +689,7 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     monkeypatch.setattr(dock.search_panel, "current_collection", lambda: "s2")
     settings.set_filters(f"{url}|s2", [])
     monkeypatch.setattr(dock.session, "load_queryables", lambda _cid: None)
-    dock._on_collection_changed("s2")  # noqa: SLF001
+    dock._on_collection_changed("s2")
     assert not dock.filter_button.isEnabled()
     assert "Reading" in dock.filter_button.toolTip()
 
@@ -717,8 +717,8 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     assert dock.filter_button.isEnabled()
     assert not dock.filter_button.isChecked()
 
-    dock._show_filters()  # noqa: SLF001
-    dialog = dock._filter_dialog  # noqa: SLF001
+    dock._show_filters()
+    dialog = dock._filter_dialog
     assert isinstance(dialog, FilterDialog)
     assert dialog.isModal()
     assert dialog.list.count() == 0
@@ -762,15 +762,15 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     assert searches == []  # no results yet
 
     # The dialog opens with the saved filters; a removed row is dropped.
-    dock._show_filters()  # noqa: SLF001
-    dialog = dock._filter_dialog  # noqa: SLF001
+    dock._show_filters()
+    dialog = dock._filter_dialog
     assert dialog.conditions() == expected
     dialog.trigger(0, "remove")
     assert dialog.conditions() == expected[1:]
     dialog.reject()
     assert dock.active_filters() == expected  # Cancel keeps them
-    dock._show_filters()  # noqa: SLF001
-    dialog = dock._filter_dialog  # noqa: SLF001
+    dock._show_filters()
+    dialog = dock._filter_dialog
     dialog.reset_button.click()
     assert dialog.conditions() == []
     dialog.ok_button.click()
@@ -859,18 +859,18 @@ def test_search_by_part_of_the_id(dock, monkeypatch):
     monkeypatch.setattr(dock, "message", lambda text, _level: messages.append(text))
     searches = []
     monkeypatch.setattr(dock.session, "search", lambda p: searches.append(p))
-    dock._id_like = False  # noqa: SLF001
+    dock._id_like = False
     dock.search()
     assert searches == []
     assert "does not search by part of the id" in messages[-1]
 
     # The catalog ignored the like filter: the results are dropped.
-    dock._id_like = True  # noqa: SLF001
-    dock._check_id_like = True  # noqa: SLF001
+    dock._id_like = True
+    dock._check_id_like = True
     page = ItemPage([Item.from_dict({"id": "x", "properties": {}})])
     page.client_filtered = 3
-    dock._on_page_loaded(page, False)  # noqa: SLF001
+    dock._on_page_loaded(page, False)
     assert dock.model.rowCount() == 0
-    assert not dock._id_like  # noqa: SLF001
+    assert not dock._id_like
     assert len(messages) == 2
     dock.mode_actions[SEARCH_LOCATION].trigger()
