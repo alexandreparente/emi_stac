@@ -11,6 +11,7 @@ from emi_stac.models.link import Link, find_link, parse_links
 # Earth Search and INPE BDC: thumbnail; Planetary Computer: rendered_preview;
 # Copernicus Data Space: thumbnail or quicklook.
 THUMBNAIL_KEYS = ("thumbnail", "thumb", "quicklook", "ql", "browse", "preview")
+MGRS_KEYS = ("mgrs:utm_zone", "mgrs:latitude_band", "mgrs:grid_square")
 PREVIEW_KEYS = ("rendered_preview", "preview", "overview", "quicklook", "browse")
 
 
@@ -100,6 +101,26 @@ class Item:
     def gsd(self) -> float | None:
         value = self.properties.get("gsd")
         return float(value) if isinstance(value, (int, float)) else None
+
+    @property
+    def tile(self) -> str:
+        """Grid cell (MGRS tile, WRS path/row, BDC tile) when the item has one."""
+        props = self.properties
+        for key in ("s2:mgrs_tile", "mgrs:tile", "tile_id", "bdc:tile"):
+            if props.get(key):
+                return str(props[key]).removeprefix("MGRS-")
+        if all(props.get(k) is not None for k in MGRS_KEYS):
+            return "".join(str(props[k]) for k in MGRS_KEYS)
+        grid = str(props.get("grid:code") or "")
+        if grid:
+            return grid.split("-", 1)[-1]
+        path, row = props.get("landsat:wrs_path"), props.get("landsat:wrs_row")
+        if path is not None and row is not None:
+            return f"{path}/{row}"
+        tiles = props.get("bdc:tiles")
+        if isinstance(tiles, list) and tiles:
+            return str(tiles[0])
+        return ""
 
     @property
     def title(self) -> str:

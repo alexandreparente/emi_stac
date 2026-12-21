@@ -34,6 +34,7 @@ def _item_with_bands():
         {
             "id": "x",
             "collection": "sentinel-2-l2a",
+            "properties": {"s2:mgrs_tile": "23KLP"},
             "assets": {
                 key: {
                     "href": f"https://e/{key}.tif",
@@ -74,6 +75,17 @@ def test_rules_feed_natural_color(load_fixture):
     compositions, indices = available_products(item)
     assert [p.key for p in compositions] == ["natural_color"]
     assert indices == []
+
+
+def test_tile_labels():
+    assert _item_with_bands().tile == "23KLP"
+    item = Item.from_dict(
+        {"id": "l", "properties": {"landsat:wrs_path": "219", "landsat:wrs_row": "076"}}
+    )
+    assert item.tile == "219/076"
+    mgrs = {"mgrs:utm_zone": 23, "mgrs:latitude_band": "K", "mgrs:grid_square": "LP"}
+    assert Item.from_dict({"id": "m", "properties": mgrs}).tile == "23KLP"
+    assert Item.from_dict({"id": "n"}).tile == ""
 
 
 def test_platform_label():
