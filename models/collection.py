@@ -57,6 +57,15 @@ class Collection:
             return True
         if any("/eo/" in ext for ext in self.stac_extensions):
             return True
+        # Some catalogs (e.g. Planetary Computer) omit the eo extension but
+        # still describe eo fields in summaries or item_assets.
+        if any(key.startswith("eo:") for key in self.summaries):
+            return True
+        if any(
+            isinstance(asset, dict) and any(k.startswith("eo:") for k in asset)
+            for asset in self.item_assets.values()
+        ):
+            return True
         if not self.stac_extensions and not self.summaries:
             return None
         return False

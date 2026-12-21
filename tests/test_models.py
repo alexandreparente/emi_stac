@@ -113,6 +113,44 @@ def test_collection(load_fixture):
     assert s2.interval[1] is None
 
 
+STORAGE_EXT = "https://stac-extensions.github.io/storage/v2.0.0/schema.json"
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        # Planetary Computer sentinel-2-l2a
+        (
+            {
+                "id": "s2",
+                "stac_extensions": [STORAGE_EXT],
+                "summaries": {"eo:bands": [{"name": "B04"}], "gsd": [10]},
+            },
+            True,
+        ),
+        # Planetary Computer cop-dem-glo-30
+        (
+            {
+                "id": "dem",
+                "stac_extensions": [STORAGE_EXT],
+                "summaries": {"gsd": [30], "platform": ["TanDEM-X"]},
+            },
+            False,
+        ),
+        (
+            {
+                "id": "assets",
+                "stac_extensions": [STORAGE_EXT],
+                "item_assets": {"B04": {"eo:bands": [{"name": "B04"}]}},
+            },
+            True,
+        ),
+    ],
+)
+def test_has_eo_without_eo_extension(data, expected):
+    assert Collection.from_dict(data).has_eo is expected
+
+
 def test_tolerates_missing_fields():
     item = Item.from_dict({"id": "only-id"})
     assert item.thumbnail is None
