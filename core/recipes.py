@@ -182,6 +182,11 @@ def builtin_recipes(kind: str) -> list[Recipe]:
                 ("swir22", "nir", "red"),
             ),
             _rgb(
+                "vegetation_analysis",
+                QCoreApplication.translate("EmiSTAC", "Vegetation analysis"),
+                ("swir16", "nir", "red"),
+            ),
+            _rgb(
                 "agriculture",
                 QCoreApplication.translate("EmiSTAC", "Agriculture"),
                 ("swir16", "nir", "blue"),

@@ -101,6 +101,11 @@
     </message>
     <message>
         <location filename="../core/recipes.py" line="186" />
+        <source>Vegetation analysis</source>
+        <translation>Análise de vegetação</translation>
+    </message>
+    <message>
+        <location filename="../core/recipes.py" line="186" />
         <source>Agriculture</source>
         <translation>Agricultura</translation>
     </message>
