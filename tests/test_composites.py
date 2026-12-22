@@ -52,9 +52,13 @@ def test_products_from_common_names():
         "natural_color",
         "false_color",
         "swir",
+        "vegetation_analysis",
         "agriculture",
         "swir_red",
     ]
+    vegetation = next(p for p in compositions if p.key == "vegetation_analysis")
+    assets = product_assets(_item_with_bands(), vegetation)
+    assert [a.key for a in assets] == ["B11", "B08", "B04"]
     assert [p.key for p in indices] == [
         "ndvi",
         "ndwi",
