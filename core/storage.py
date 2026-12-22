@@ -153,20 +153,44 @@ def storage_options(
     return options
 
 
+# Every option storage_options may set on a bucket.
+BUCKET_OPTIONS = (
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_REGION",
+    "AWS_REQUEST_PAYER",
+    "AWS_S3_ENDPOINT",
+    "AWS_HTTPS",
+    "AWS_VIRTUAL_HOSTING",
+    "AWS_NO_SIGN_REQUEST",
+)
+# Bucket prefix -> storage and options in use, kept in memory only.
+_applied: dict[str, tuple[Storage, dict[str, str]]] = {}
+
+
 def apply_storage(
     item: Item, asset: Asset, keys: S3Keys | None = None
 ) -> Storage | None:
     """Scopes the storage options to the asset bucket; returns the storage.
 
-    With keys, an s3:// asset the item says nothing about still gets them.
+    An s3:// asset the item says nothing about uses what is known of its
+    bucket, or plain AWS when there are keys.
     """
-    storage = asset_storage(item, asset)
-    if storage is None and keys is not None and asset.href.startswith("s3://"):
-        storage = Storage()
-    if storage is None or gdal is None:
-        return storage
+    if gdal is None or not asset.href.startswith("s3://"):
+        return asset_storage(item, asset)
     prefix = bucket_prefix(asset.href)
+    known, previous = _applied.get(prefix, (None, None))
+    storage = asset_storage(item, asset) or known
+    if storage is None:
+        if keys is None:
+            return None
+        storage = Storage()
     options = storage_options(storage, signed=aws_credentials_set(), keys=keys)
-    for key, value in options.items():
-        gdal.SetPathSpecificOption(prefix, key, value)
+    for key in BUCKET_OPTIONS:
+        # None drops what older credentials left on the bucket.
+        gdal.SetPathSpecificOption(prefix, key, options.get(key))
+    if options != previous:
+        # GDAL remembers refused files and would not ask for them again.
+        gdal.VSICurlPartialClearCache(prefix)
+    _applied[prefix] = (storage, options)
     return storage

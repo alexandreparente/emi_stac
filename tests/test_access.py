@@ -92,6 +92,12 @@ def dock():
     widget.deleteLater()
 
 
+def _opened_pages(dock, monkeypatch):
+    pages = []
+    monkeypatch.setattr(dock.iface, "openDataSourceManagerPage", pages.append)
+    return pages
+
+
 def _click(dock, choice):
     from qgis.PyQt.QtWidgets import QPushButton
 
@@ -101,20 +107,13 @@ def _click(dock, choice):
 
 
 @pytest.mark.parametrize(
-    ("href", "kind", "choice", "opens"),
+    ("href", "kind", "advice"),
     [
-        ("s3://usgs-landsat/a.tif", access.S3, "Open options", "showOptionsDialog"),
-        (
-            "https://data.example.org/a.tif",
-            access.HTTP,
-            "Edit connection",
-            "openDataSourceManagerPage",
-        ),
+        ("s3://usgs-landsat/a.tif", access.S3, 'choose an "AWS S3"'),
+        ("https://data.example.org/a.tif", access.HTTP, "HTTP 401 or 403"),
     ],
 )
-def test_layer_without_credentials_says_so(
-    dock, monkeypatch, href, kind, choice, opens
-):
+def test_layer_without_credentials_says_so(dock, monkeypatch, href, kind, advice):
     from emi_stac.tasks import layer_task
     from emi_stac.tasks.layer_task import LayerTask
     from emi_stac.utils.authentication import ConnectionAuth
@@ -129,13 +128,39 @@ def test_layer_without_credentials_says_so(
     assert task.denied == kind
     assert task.layer is None
 
-    calls = []
-    monkeypatch.setattr(dock.iface, opens, lambda *a, **k: calls.append((a, k)))
+    pages = _opened_pages(dock, monkeypatch)
     item = Item.from_dict({"id": "scene", "collection": "c", "assets": {}})
     dock._on_layer_done(task, item)
-    assert "red" in dock.notice.cards[-1].text.text()
-    _click(dock, choice)
-    assert len(calls) == 1
+    text = dock.notice.cards[-1].text.text()
+    assert "red" in text
+    assert advice in text
+    _click(dock, "Edit connection")
+    assert pages == ["stac"]
+
+
+def test_refused_s3_keys_are_to_be_checked(dock, monkeypatch):
+    from emi_stac.ui import dock_widget
+
+    monkeypatch.setattr(dock_widget, "is_s3_auth", lambda _cfg: True)
+    dock._warn_denied("red", access.S3)
+    text = dock.notice.cards[-1].text.text()
+    assert "refused the keys" in text
+    assert "choose an" not in text
+
+
+def test_edit_connection_selects_the_one_of_the_results(dock, monkeypatch):
+    from emi_stac.core import connections
+    from emi_stac.core.connections import ConnectionInfo
+
+    selected = []
+    monkeypatch.setattr(connections, "set_selected_connection", selected.append)
+    pages = _opened_pages(dock, monkeypatch)
+    monkeypatch.setattr(dock.session, "connection", ConnectionInfo("cdse", "https://c"))
+    dock._warn_denied("red", access.S3)
+    assert '"cdse"' in dock.notice.cards[-1].text.text()
+    _click(dock, "Edit connection")
+    assert selected == ["cdse"]
+    assert pages == ["stac"]
 
 
 def test_composition_without_credentials_says_so(dock, monkeypatch, tmp_path):
@@ -153,18 +178,15 @@ def test_composition_without_credentials_says_so(dock, monkeypatch, tmp_path):
     assert task.denied == access.S3
     assert task.layer is None
 
-    calls = []
-    monkeypatch.setattr(
-        dock.iface, "showOptionsDialog", lambda *_a, **k: calls.append(k)
-    )
+    pages = _opened_pages(dock, monkeypatch)
     dock._on_vrt_done(task)
-    _click(dock, "Open options")
-    assert calls == [{"currentPage": "mOptionsPageSystem"}]
+    _click(dock, "Edit connection")
+    assert pages == ["stac"]
 
 
 @pytest.mark.parametrize(
     ("denied", "expected"),
-    [(access.S3, "Open options"), (access.HTTP, "Edit connection"), ("", None)],
+    [(access.S3, "Edit connection"), (access.HTTP, "Edit connection"), ("", None)],
 )
 def test_refused_download_says_so(dock, tmp_path, denied, expected):
     from qgis.PyQt.QtWidgets import QPushButton
@@ -179,7 +201,7 @@ def test_refused_download_says_so(dock, tmp_path, denied, expected):
     assert "scene red" in card.text.text()
     buttons = [b.text() for b in card.findChildren(QPushButton) if b.text()]
     if expected is None:
-        assert not {"Open options", "Edit connection"} & set(buttons)
+        assert "Edit connection" not in buttons
         assert "HTTP 404" in card.text.text()
     else:
         assert expected in buttons

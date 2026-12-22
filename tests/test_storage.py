@@ -56,6 +56,14 @@ COPERNICUS = {
 }
 
 
+@pytest.fixture(autouse=True)
+def clean_buckets():
+    yield
+    storage._applied.clear()
+    for bucket in ("eodata", "usgs-landsat"):
+        gdal.ClearPathSpecificOptions(f"/vsis3/{bucket}/")
+
+
 def test_v1_fields_on_the_asset():
     item = Item.from_dict(LANDSAT)
     found = asset_storage(item, item.assets["red"])
@@ -115,7 +123,6 @@ def test_apply_storage_scopes_the_options_to_the_bucket(monkeypatch):
     )
     other = "/vsis3/usgs-landsat/B4.TIF"
     assert gdal.GetPathSpecificOption(other, "AWS_S3_ENDPOINT", None) is None
-    gdal.ClearPathSpecificOptions("/vsis3/eodata/")
 
 
 def test_needs_credentials(monkeypatch):
@@ -158,7 +165,7 @@ def test_requester_pays_warns_before_opening(dock, monkeypatch):
 
     card = dock.notice.cards[-1]
     assert "red" in card.text.text()
-    assert "Open options" in [b.text() for b in card.findChildren(QPushButton)]
+    assert "Edit connection" in [b.text() for b in card.findChildren(QPushButton)]
 
     assert dock.download_selection(item, [item.assets["red"]], to_cache=True) == []
     assert "download" in dock.notice.cards[-1].text.text()
@@ -166,7 +173,6 @@ def test_requester_pays_warns_before_opening(dock, monkeypatch):
     monkeypatch.setattr(storage, "aws_credentials_set", lambda: True)
     dock._add_asset(item, item.assets["red"])
     assert len(started) == 1
-    gdal.ClearPathSpecificOptions("/vsis3/usgs-landsat/")
 
 
 @pytest.fixture
@@ -213,12 +219,90 @@ def test_connection_s3_keys_go_to_the_bucket(s3_auth_cfg, monkeypatch):
     assert gdal.GetPathSpecificOption(path, "AWS_NO_SIGN_REQUEST", None) is None
     other = "/vsis3/usgs-landsat/B4.TIF"
     assert gdal.GetPathSpecificOption(other, "AWS_ACCESS_KEY_ID", None) is None
-    gdal.ClearPathSpecificOptions("/vsis3/eodata/")
 
     landsat = Item.from_dict(LANDSAT)
     paid = asset_storage(landsat, landsat.assets["red"])
     assert needs_credentials(paid)
     assert not needs_credentials(paid, keys)
+
+
+def test_changed_keys_replace_the_bucket_options(monkeypatch):
+    from emi_stac.utils.authentication import S3Keys
+
+    monkeypatch.setattr(storage, "aws_credentials_set", lambda: False)
+    cleared = []
+    monkeypatch.setattr(gdal, "VSICurlPartialClearCache", cleared.append)
+    item = Item.from_dict(COPERNICUS)
+
+    def bucket_options(keys):
+        cleared.clear()
+        apply_storage(item, item.assets["B04_10m"], keys)
+        names = ("AWS_NO_SIGN_REQUEST", "AWS_ACCESS_KEY_ID")
+        path = "/vsis3/eodata/Sentinel-2/B04_10m.jp2"
+        return [gdal.GetPathSpecificOption(path, name, None) for name in names]
+
+    prefix = ["/vsis3/eodata/"]
+    assert bucket_options(None) == ["YES", None]
+    assert bucket_options(S3Keys("WRONG", "x")) == [None, "WRONG"]
+    assert cleared == prefix
+    assert bucket_options(S3Keys("RIGHT", "x")) == [None, "RIGHT"]
+    assert cleared == prefix
+    assert bucket_options(S3Keys("RIGHT", "x")) == [None, "RIGHT"]
+    assert cleared == []
+    assert bucket_options(None) == ["YES", None]
+    assert cleared == prefix
+
+
+def test_keys_are_removed_from_a_bucket_the_item_does_not_describe(monkeypatch):
+    from emi_stac.utils.authentication import S3Keys
+
+    monkeypatch.setattr(storage, "aws_credentials_set", lambda: False)
+    item = Item.from_dict(
+        {
+            "id": "x",
+            "assets": {"a": {"href": "s3://eodata/a.tif", "type": "image/tiff"}},
+        }
+    )
+    assert apply_storage(item, item.assets["a"]) is None
+    apply_storage(item, item.assets["a"], S3Keys("KEY", "x"))
+    apply_storage(item, item.assets["a"])
+    path = "/vsis3/eodata/a.tif"
+    assert gdal.GetPathSpecificOption(path, "AWS_ACCESS_KEY_ID", None) is None
+    assert gdal.GetPathSpecificOption(path, "AWS_NO_SIGN_REQUEST", None) == "YES"
+
+
+@pytest.fixture
+def stac_connection():
+    from qgis.core import QgsStacConnection
+
+    def store(auth_cfg=""):
+        data = QgsStacConnection.Data()
+        data.url = "https://stac.example.org/v1"
+        data.authCfg = auth_cfg
+        QgsStacConnection.addConnection("emistac-test", data)
+
+    store()
+    yield store
+    QgsStacConnection("emistac-test").remove("emistac-test")
+
+
+def test_new_authentication_reaches_listed_items(
+    dock, monkeypatch, stac_connection, s3_auth_cfg
+):
+    from emi_stac.core.connections import connection_info
+
+    monkeypatch.setattr(storage, "aws_credentials_set", lambda: False)
+    monkeypatch.setattr(dock.registry, "start", lambda _task: None)
+    dock.session.connection = connection_info("emistac-test")
+    item = Item.from_dict(COPERNICUS)
+    path = "/vsis3/eodata/Sentinel-2/B04_10m.jp2"
+    dock._refused(item, [item.assets["B04_10m"]])
+    assert gdal.GetPathSpecificOption(path, "AWS_NO_SIGN_REQUEST", None) == "YES"
+
+    stac_connection(s3_auth_cfg)
+    dock._refused(item, [item.assets["B04_10m"]])
+    assert gdal.GetPathSpecificOption(path, "AWS_NO_SIGN_REQUEST", None) is None
+    assert gdal.GetPathSpecificOption(path, "AWS_ACCESS_KEY_ID", None) == "AKIACDSE"
 
 
 def test_requester_pays_opens_with_connection_keys(dock, monkeypatch, s3_auth_cfg):
@@ -236,4 +320,3 @@ def test_requester_pays_opens_with_connection_keys(dock, monkeypatch, s3_auth_cf
     path = "/vsis3/usgs-landsat/collection02/B4.TIF"
     assert gdal.GetPathSpecificOption(path, "AWS_REQUEST_PAYER", None) == "requester"
     assert gdal.GetPathSpecificOption(path, "AWS_ACCESS_KEY_ID", None) == "AKIACDSE"
-    gdal.ClearPathSpecificOptions("/vsis3/usgs-landsat/")
