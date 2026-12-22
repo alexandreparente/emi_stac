@@ -32,7 +32,7 @@ using the STAC connections already configured in QGIS. Works with QGIS 3.44
 ## Usage
 
 After installation, EmiSTAC is available on its own **EmiSTAC** toolbar, and
-its *Settings* and *About* entries are under *Plugins → EmiSTAC*.
+its *Settings*, *Help* and *About* entries are under *Plugins → EmiSTAC*.
 
 On first load the plugin adds these catalogs as QGIS STAC connections, unless a
 connection with the same name or URL already exists: Copernicus Data Space,
@@ -73,6 +73,7 @@ python helper.py install 3|4     # symlink into the QGIS profile
 python helper.py pytest all      # tests on QGIS 3.44 and 4.x (Docker)
 python helper.py pre-commit all  # Ruff and file checks
 python helper.py translate pt_BR # update and compile translations
+python helper.py docs            # build the HTML help from docs/ (Sphinx)
 python helper.py package         # build/emi_stac-<version>.zip
 ```
 

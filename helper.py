@@ -55,7 +55,7 @@ BUILD_DIR = os.path.join(REPO_ROOT, "build")
 
 PACKAGE_EXCLUDES = {
     "tests",
-    "help",
+    "docs",
     "build",
     "zip_build",
     ".git",
@@ -176,6 +176,86 @@ def translate(locale=None):
         print(f"Error: '{e.filename}' not found. Install Qt tools first.")
     except subprocess.CalledProcessError as e:
         print(f"Error during translation process: {e}")
+
+
+# ── docs ─────────────────────────────────────────────────────────────────────
+
+DOCS_DIR = os.path.join(REPO_ROOT, "docs")
+HELP_DIR = os.path.join(REPO_ROOT, "help")
+HELP_SOURCE_LANGUAGE = "en"
+HELP_FONTS = (
+    "lato-normal.woff2",
+    "lato-normal-italic.woff2",
+    "lato-bold.woff2",
+    "fontawesome-webfont.woff2",
+)
+
+
+def _install_help(html_dir, language):
+    """Copy the pages the plugin needs to help/<language>, with shared fonts."""
+    target = os.path.join(HELP_DIR, language)
+    shutil.copytree(
+        html_dir,
+        target,
+        ignore=shutil.ignore_patterns(".*", "objects.inv", "fonts"),
+    )
+    fonts_dir = os.path.join(HELP_DIR, "fonts")
+    os.makedirs(fonts_dir, exist_ok=True)
+    css_dir = os.path.join("_static", "css")
+    for font in HELP_FONTS:
+        shutil.copy(os.path.join(html_dir, css_dir, "fonts", font), fonts_dir)
+    theme_css = os.path.join(target, css_dir, "theme.css")
+    with open(theme_css, encoding="utf-8") as f:
+        css = f.read()
+    with open(theme_css, "w", encoding="utf-8") as f:
+        f.write(css.replace("url(fonts/", "url(../../../fonts/"))
+
+
+def docs():
+    """
+    Update the help translations (.po) and build the HTML help in help/.
+
+    The sources are in docs/, in English; docs/locale/<language> has the
+    translations. New or changed texts are left empty or fuzzy in the .po files
+    and stay in English until they are translated.
+
+    Requires: pip install sphinx sphinx_rtd_theme sphinx-intl
+
+    Example:
+      python helper.py docs
+    """
+    if not shutil.which("sphinx-build") or not shutil.which("sphinx-intl"):
+        print("Error: run 'pip install sphinx sphinx_rtd_theme sphinx-intl' first.")
+        sys.exit(1)
+
+    locale_dir = os.path.join(DOCS_DIR, "locale")
+    translations = sorted(
+        d for d in os.listdir(locale_dir) if os.path.isdir(os.path.join(locale_dir, d))
+    )
+    work_dir = os.path.join(BUILD_DIR, "docs")
+    shutil.rmtree(work_dir, ignore_errors=True)
+    pot_dir = os.path.join(work_dir, "gettext")
+    build = ["sphinx-build", "-q", "-W", "--keep-going", "-E"]
+    subprocess.run([*build, "-b", "gettext", DOCS_DIR, pot_dir], check=True)
+    update = ["sphinx-intl", "update", "-p", pot_dir, "-d", locale_dir]
+    for language in translations:
+        update += ["-l", language]
+    subprocess.run(update, check=True)
+
+    languages = [HELP_SOURCE_LANGUAGE, *translations]
+    for language in languages:
+        html_dir = os.path.join(work_dir, language)
+        subprocess.run(
+            [*build, "-b", "html", "-D", f"language={language}", DOCS_DIR, html_dir],
+            check=True,
+        )
+
+    # Replaced only after every language was built.
+    shutil.rmtree(HELP_DIR, ignore_errors=True)
+    for language in languages:
+        _install_help(os.path.join(work_dir, language), language)
+    shutil.copy(os.path.join(DOCS_DIR, "THIRD_PARTY.txt"), HELP_DIR)
+    print(f"Help built in help/: {', '.join(languages)}")
 
 
 # ── run_tests ────────────────────────────────────────────────────────────────
@@ -957,6 +1037,7 @@ def init(*opts):
 USAGE = [
     ("install [3|4] [flatpak|native]", "Install in local QGIS (default: 3)"),
     ("translate [LOCALE]", "Update .ts and compile .qm files"),
+    ("docs", "Update the help translations and build help/"),
     ("pytest [QGIS_VERSION] [PYTEST_ARGS]", "Run tests in Docker (default: latest)"),
     ("pre-commit [all]", "Run pre-commit hooks (default: all files)"),
     ("package", f"Build build/{PLUGIN_NAME}-<version>.zip"),
@@ -979,6 +1060,8 @@ elif args[0] == "install":
     install(*args[1:3])
 elif args[0] == "translate":
     translate(*args[1:2])
+elif args[0] == "docs":
+    docs()
 elif args[0] == "pytest":
     run_tests(*args[1:])
 elif args[0] == "pre-commit":

@@ -522,6 +522,7 @@ ignore = ["N802", "N815", "N999"]
 "helper.py" = ["E501", "T201", "S603", "S607"]
 "**/scripts/*" = ["INP001", "T201"]
 "tests/integration/*" = ["T201", "BLE001"]
+"docs/conf.py" = ["INP001"]
 "**/tests/**/*" = [
     "PLC1901", "PLR2004", "PLR6301", "S", "TID252",
     "SLF001", "PT009", "PT027", "ARG001", "ARG002", "ARG005", "FBT001", "FBT002", "N802", "E402",

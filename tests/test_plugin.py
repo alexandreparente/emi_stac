@@ -2,14 +2,18 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import re
+from pathlib import Path
+
 from qgis.core import QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication
+from qgis.PyQt.QtGui import QDesktopServices
 from qgis.testing.mocked import get_iface
 
 from emi_stac import classFactory
 from emi_stac.ui.search_panel import SearchPanel
 from emi_stac.utils import settings
-from emi_stac.utils.i18n import install_translator, remove_translator
+from emi_stac.utils.i18n import HELP_DIR, install_translator, remove_translator
 
 
 def test_plugin_lifecycle():
@@ -28,6 +32,33 @@ def test_plugin_lifecycle():
     plugin.unload()
     assert plugin.dock is None
     toolbar.deleteLater.assert_called_once()
+
+
+def test_help_opens_in_the_interface_language(monkeypatch):
+    opened = []
+    monkeypatch.setattr(QDesktopServices, "openUrl", opened.append)
+    store = QgsSettings()
+    previous = store.value("locale/userLocale", "")
+    plugin = classFactory(get_iface())
+    try:
+        for locale, folder in (("pt_BR", "pt_BR"), ("en_US", "en"), ("fr", "en")):
+            store.setValue("locale/userLocale", locale)
+            plugin.show_help()
+            page = Path(opened[-1].toLocalFile())
+            assert page.parts[-3:] == ("help", folder, "index.html")
+            assert page.is_file()
+    finally:
+        store.setValue("locale/userLocale", previous)
+
+
+def test_help_links_and_images_exist():
+    pages = list(HELP_DIR.glob("*/*.html"))
+    assert pages
+    for page in pages:
+        html = page.read_text(encoding="utf-8")
+        for link in re.findall(r'(?:href|src)="([^"#?]+)', html):
+            if "://" not in link:
+                assert (page.parent / link).is_file(), f"{page}: {link}"
 
 
 def test_pt_br_translation():
