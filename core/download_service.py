@@ -482,6 +482,11 @@ class DownloadManager(QObject):
         self._running: dict[str, DownloadJob | S3DownloadJob] = {}
         self._tasks: dict[str, object] = {}
 
+    def set_max_concurrent(self, count: int) -> None:
+        """Starts queued downloads if raised; the running ones never stop."""
+        self.max_concurrent = max(1, count)
+        self._pump()
+
     def is_active(self, key: str) -> bool:
         return key in self._running or any(r.key == key for r in self._queue)
 

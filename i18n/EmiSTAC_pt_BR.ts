@@ -1200,4 +1200,19 @@
         <source>Images the catalog does not declare as COG (Cloud Optimized GeoTIFF), such as JP2 and plain GeoTIFF, can only be added to the map after download. Uncheck to open them over the internet, which can be slow and freeze QGIS.</source>
         <translation>Imagens que o catálogo não declara como COG (Cloud Optimized GeoTIFF), como JP2 e GeoTIFF comum, só podem ser adicionadas ao mapa depois de baixadas. Desmarque para abri-las pela internet, o que pode ser lento e travar o QGIS.</translation>
     </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="52" />
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="61" />
+        <source>Simultaneous downloads</source>
+        <translation>Downloads simultâneos</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="57" />
+        <source>Files downloaded at the same time; the others wait in a queue. Some providers limit or refuse many connections.</source>
+        <translation>Arquivos baixados ao mesmo tempo; os demais aguardam na fila. Alguns provedores limitam ou recusam muitas conexões.</translation>
+    </message>
 </context></TS>
