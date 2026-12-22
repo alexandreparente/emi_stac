@@ -463,8 +463,8 @@
     </message>
     <message>
         <location filename="../ui/dock_widget.py" line="841" />
-        <source>The file {key} is not optimized for remote access. {download} for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
-        <translation>O arquivo {key} não é otimizado para acesso remoto. {download} para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
+        <source>The file {key} is not optimized for remote access. Download it for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
+        <translation>O arquivo {key} não é otimizado para acesso remoto. Baixe-o para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
     <message>
         <location filename="../ui/dock_widget.py" line="846" />
@@ -477,126 +477,109 @@
         <translation>Não foi possível abrir {key}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="895" />
-        <source>The image {key} is not optimized for remote access. {download} for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
-        <translation>A imagem {key} não é otimizada para acesso remoto. {download} para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
+        <location filename="../ui/dock_widget.py" line="893" />
+        <source>The image {key} is in JP2 (JPEG 2000) format, which is slow to read over the internet. QGIS may stop responding while it loads, for example when you zoom. Download it for faster browsing.</source>
+        <translation>A imagem {key} está no formato JP2 (JPEG 2000), que é lento para ler pela internet. O QGIS pode parar de responder enquanto ela carrega, por exemplo ao dar zoom. Baixe-a para uma navegação mais rápida.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1161" />
-        <location filename="../ui/dock_widget.py" line="900" />
+        <location filename="../ui/dock_widget.py" line="899" />
+        <source>The image {key} is not optimized for remote access. Download it for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
+        <translation>A imagem {key} não é otimizada para acesso remoto. Baixe-a para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="1151" />
+        <location filename="../ui/dock_widget.py" line="908" />
         <source>Image not optimized for remote access</source>
         <translation>Imagem não otimizada para acesso remoto</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="924" />
-        <source>Download the files ({size})</source>
-        <translation>Baixe os arquivos ({size})</translation>
+        <location filename="../ui/dock_widget.py" line="918" />
+        <source>Bands of {name} not optimized for remote access: {keys}. Download them for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
+        <extracomment>{name} is a composition or an index, {keys} a list of bands.</extracomment>
+        <translation>Bandas de {name} não otimizadas para acesso remoto: {keys}. Baixe-as para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="926" />
-        <source>Download the file ({size})</source>
-        <translation>Baixe o arquivo ({size})</translation>
+        <location filename="../ui/dock_widget.py" line="925" />
+        <source>Bands of {name} in JP2 (JPEG 2000) format, which is slow to read over the internet: {keys}. QGIS may stop responding while they load, for example when you zoom. Download them for faster browsing.</source>
+        <extracomment>{name} is a composition or an index, {keys} a list of bands.</extracomment>
+        <translation>Bandas de {name} no formato JP2 (JPEG 2000), que é lento para ler pela internet: {keys}. O QGIS pode parar de responder enquanto elas carregam, por exemplo ao dar zoom. Baixe-as para uma navegação mais rápida.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="930" />
-        <source>Download the files</source>
-        <translation>Baixe os arquivos</translation>
+        <location filename="../ui/dock_widget.py" line="933" />
+        <source>Bands of {name} not optimized for remote access: {keys}. These are in JP2 (JPEG 2000) format, which is slow to read over the internet: {jp2}. QGIS may stop responding while they load, for example when you zoom. Download them all for faster browsing.</source>
+        <extracomment>{name} is a composition or an index, {keys} a list of bands and {jp2} the ones of that list in JP2 format.</extracomment>
+        <translation>Bandas de {name} não otimizadas para acesso remoto: {keys}. Estas estão no formato JP2 (JPEG 2000), que é lento para ler pela internet: {jp2}. O QGIS pode parar de responder enquanto elas carregam, por exemplo ao dar zoom. Baixe todas para uma navegação mais rápida.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="930" />
-        <source>Download the file</source>
-        <translation>Baixe o arquivo</translation>
+        <location filename="../ui/dock_widget.py" line="962" />
+        <source>Download size: {size}</source>
+        <translation>Tamanho do download: {size}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="934" />
-        <source>{first} and {last}</source>
-        <translation>{first} e {last}</translation>
-    </message>
-    <message>
-        <location filename="../ui/dock_widget.py" line="964" />
+        <location filename="../ui/dock_widget.py" line="984" />
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="965" />
+        <location filename="../ui/dock_widget.py" line="985" />
         <source>Open remotely</source>
         <translation>Abrir remotamente</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="990" />
+        <location filename="../ui/dock_widget.py" line="1010" />
         <source>Could not download {name}.</source>
         <translation>Não foi possível baixar {name}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1176" />
-        <location filename="../ui/dock_widget.py" line="992" />
+        <location filename="../ui/dock_widget.py" line="1165" />
+        <location filename="../ui/dock_widget.py" line="1012" />
         <source>Could not open {name}.</source>
         <translation>Não foi possível abrir {name}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="995" />
+        <location filename="../ui/dock_widget.py" line="1015" />
         <source>{where} The S3 bucket refused the keys of the "AWS S3" authentication of the STAC connection "{connection}". Check the access key, secret key and region.</source>
         <translation>{where} O bucket S3 recusou as chaves da autenticação "AWS S3" da conexão STAC "{connection}". Verifique a access key, a secret key e a região.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1001" />
+        <location filename="../ui/dock_widget.py" line="1021" />
         <source>{where} The image is in an S3 bucket that needs credentials. Edit the STAC connection "{connection}" and choose an "AWS S3" authentication with your access key, secret key and region.</source>
         <translation>{where} A imagem está em um bucket S3 que exige credenciais. Edite a conexão STAC "{connection}" e escolha uma autenticação "AWS S3" com sua access key, sua secret key e a região.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1014" />
+        <location filename="../ui/dock_widget.py" line="1034" />
         <source>Could not download {name}: the provider refused access (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
         <translation>Não foi possível baixar {name}: o provedor recusou o acesso (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1020" />
+        <location filename="../ui/dock_widget.py" line="1040" />
         <source>The provider refused access to {name} (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
         <translation>O provedor recusou o acesso a {name} (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1027" />
+        <location filename="../ui/dock_widget.py" line="1047" />
         <source>Credentials required</source>
         <translation>Credenciais necessárias</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1028" />
+        <location filename="../ui/dock_widget.py" line="1048" />
         <source>Edit connection</source>
         <translation>Editar conexão</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1056" />
+        <location filename="../ui/dock_widget.py" line="1076" />
         <source>{name}: bands not found in this image.</source>
         <translation>{name}: bandas não encontradas nesta imagem.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1101" />
+        <location filename="../ui/dock_widget.py" line="1121" />
         <source>Preparing {name}…</source>
         <translation>Preparando {name}…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1106" />
+        <location filename="../ui/dock_widget.py" line="1126" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
-    </message>
-    <message>
-        <location filename="../ui/dock_widget.py" line="1127" />
-        <source>The bands {keys} of the index {name} are not optimized for remote access. {download} for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
-        <translation>As bandas {keys} do índice {name} não são otimizadas para acesso remoto. {download} para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
-    </message>
-    <message>
-        <location filename="../ui/dock_widget.py" line="1134" />
-        <source>The bands {keys} of the composition {name} are not optimized for remote access. {download} for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
-        <translation>As bandas {keys} da composição {name} não são otimizadas para acesso remoto. {download} para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
-    </message>
-    <message>
-        <location filename="../ui/dock_widget.py" line="1143" />
-        <source>The band {key} of the index {name} is not optimized for remote access. {download} for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
-        <translation>A banda {key} do índice {name} não é otimizada para acesso remoto. {download} para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
-    </message>
-    <message>
-        <location filename="../ui/dock_widget.py" line="1150" />
-        <source>The band {key} of the composition {name} is not optimized for remote access. {download} for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
-        <translation>A banda {key} da composição {name} não é otimizada para acesso remoto. {download} para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
 </context><context>
     <name>FilterDelegate</name>
