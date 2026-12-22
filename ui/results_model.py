@@ -32,7 +32,7 @@ class ResultsModel(QAbstractListModel):
         if role == Qt.ItemDataRole.DisplayRole:
             return item.title
         if role == Qt.ItemDataRole.ToolTipRole:
-            return item.uid
+            return item.id
         if role == ITEM_ROLE:
             return item
         if role == Qt.ItemDataRole.DecorationRole:

@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Result card: thumbnail, scene, date and sensor, with a column of icons."""
+"""Result card: thumbnail, item id, tile, date and sensor, with a column of icons."""
 
 from qgis.PyQt.QtCore import QLocale, QPoint, QRect, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QFont, QIcon, QPalette
@@ -29,10 +29,6 @@ CLOUD_GAP = 4
 ACTION_VIEW = "view"
 ACTION_DOWNLOAD = "download"
 ACTIONS = (ACTION_VIEW, ACTION_DOWNLOAD)
-
-
-def scene_title(item: Item) -> str:
-    return item.tile or item.id
 
 
 def date_text(item: Item) -> str:
@@ -133,16 +129,18 @@ class ResultDelegate(QStyledItemDelegate):
         text_right = cloud_area.left() - CLOUD_GAP - cloud_width - SPACING
         width = max(10, text_right - text_left)
         line = metrics.height() + 4
-        top = rect.top() + (ROW_HEIGHT - 3 * line) // 2
 
         bold = QFont(option.font)
         bold.setBold(True)
         bold.setPointSizeF(option.font.pointSizeF() * 1.15)
-        lines = (
-            (bold, text_color, scene_title(item)),
+        lines = [(bold, text_color, item.id)]
+        if item.tile and item.tile != item.id:
+            lines.append((option.font, muted, item.tile))
+        lines += [
             (option.font, muted, date_text(item)),
             (option.font, muted, sensor_text(item)),
-        )
+        ]
+        top = rect.top() + (ROW_HEIGHT - len(lines) * line) // 2
         for i, (font, color, text) in enumerate(lines):
             painter.setFont(font)
             painter.setPen(color)
