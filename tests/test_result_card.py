@@ -25,11 +25,12 @@ class RecordingPainter(QPainter):
         return super().drawText(rect, flags, text)
 
 
-def _model(item_id=ITEM_ID, **properties):
+@pytest.fixture
+def model():
     model = ResultsModel(ThumbnailLoader())
-    properties["platform"] = "sentinel-2b"
+    properties = {"s2:mgrs_tile": "23KLP", "platform": "sentinel-2b"}
     model.set_items(
-        [Item(id=item_id, collection="sentinel-2-l2a", properties=properties)]
+        [Item(id=ITEM_ID, collection="sentinel-2-l2a", properties=properties)]
     )
     return model
 
@@ -46,19 +47,11 @@ def _texts(model, width):
     return painter.texts
 
 
-def test_tile_has_its_own_line_below_the_id():
-    texts = _texts(_model(**{"s2:mgrs_tile": "23KLP"}), 2000)
-    assert texts == [ITEM_ID, "23KLP", "—", "Sentinel-2B", "—"]
+def test_card_shows_the_id_and_not_the_tile(model):
+    assert _texts(model, 2000) == [ITEM_ID, "—", "Sentinel-2B", "—"]
 
 
-@pytest.mark.parametrize("properties", [{}, {"tile_id": "mosaic-2026"}])
-def test_no_tile_line_without_a_tile_or_when_it_repeats_the_id(properties):
-    texts = _texts(_model("mosaic-2026", **properties), 2000)
-    assert texts == ["mosaic-2026", "—", "Sentinel-2B", "—"]
-
-
-def test_long_id_is_elided_to_the_card_width():
-    model = _model()
+def test_long_id_is_elided_to_the_card_width(model):
     narrow, wide = _texts(model, 380)[0], _texts(model, 480)[0]
     assert len(narrow) < len(wide) < len(ITEM_ID)
     for text in (narrow, wide):
@@ -66,5 +59,5 @@ def test_long_id_is_elided_to_the_card_width():
         assert ITEM_ID.startswith(text[:-1])
 
 
-def test_tooltip_is_the_full_id():
-    assert _model().index(0).data(Qt.ItemDataRole.ToolTipRole) == ITEM_ID
+def test_tooltip_is_the_full_id(model):
+    assert model.index(0).data(Qt.ItemDataRole.ToolTipRole) == ITEM_ID
