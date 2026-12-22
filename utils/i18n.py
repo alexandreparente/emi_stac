@@ -8,7 +8,9 @@ from qgis.core import QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication, QLocale, QTranslator
 
 I18N_DIR = Path(__file__).resolve().parent.parent / "i18n"
-HELP_DIR = I18N_DIR.parent / "help"
+# Published from docs/ by .github/workflows/pages.yml.
+HELP_SITE = "https://alexandreparente.github.io/emi_stac/"
+HELP_LANGUAGES = ("en", "pt_BR")
 
 
 class TranslatableMixin:
@@ -27,13 +29,10 @@ def _locale_names() -> tuple[str, str]:
     return locale, locale[:2]
 
 
-def help_page() -> Path:
-    """First page of the help, in English when there is no translation."""
-    for name in (*_locale_names(), "en"):
-        page = HELP_DIR / name / "index.html"
-        if page.is_file():
-            break
-    return page
+def help_url() -> str:
+    """User help on the web, in English when there is no translation."""
+    language = next((n for n in _locale_names() if n in HELP_LANGUAGES), "en")
+    return f"{HELP_SITE}{language}/index.html"
 
 
 def install_translator() -> QTranslator | None:

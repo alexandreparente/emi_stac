@@ -9,7 +9,8 @@ author = "Alexandre Parente Lima"
 copyright = "2026, Alexandre Parente Lima"  # noqa: A001
 
 extensions = ["sphinx_rtd_theme"]
-exclude_patterns = ["locale"]
+exclude_patterns = ["locale", "site", "templates"]
+templates_path = ["templates"]
 language = "en"
 locale_dirs = ["locale"]
 gettext_compact = "help"
@@ -50,4 +51,5 @@ html_static_path = ["static"]
 html_css_files = ["emistac.css"]
 html_show_sourcelink = False
 html_copy_source = False
+html_context = {"help_languages": [("en", "English"), ("pt_BR", "Português")]}
 html_theme_options = {"navigation_depth": 2, "collapse_navigation": False}

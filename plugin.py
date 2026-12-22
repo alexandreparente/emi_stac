@@ -11,7 +11,7 @@ from emi_stac.ui.dock_widget import EmiStacDock
 from emi_stac.ui.settings_dialog import SettingsDialog, show_about
 from emi_stac.utils import settings
 from emi_stac.utils.compat import QAction
-from emi_stac.utils.i18n import help_page, install_translator, remove_translator
+from emi_stac.utils.i18n import help_url, install_translator, remove_translator
 from emi_stac.utils.icons import plugin_icon
 
 MENU = "&EmiSTAC"
@@ -80,8 +80,7 @@ class EmiStacPlugin:
             self.dock.refresh_connections()
 
     def show_help(self) -> None:
-        # qgis.utils.showPluginHelp() builds a "file:file://" URL.
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(help_page())))
+        QDesktopServices.openUrl(QUrl(help_url()))
 
     def unload(self) -> None:
         if self.dock is not None:
