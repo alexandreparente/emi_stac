@@ -79,6 +79,7 @@ from emi_stac.ui.widgets.notice_panel import NoticePanel
 from emi_stac.utils import settings
 from emi_stac.utils.authentication import (
     ConnectionAuth,
+    is_s3_auth,
     register_gdal_credentials,
     s3_keys,
 )
@@ -438,6 +439,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             info is None
             or self.session.connection is None
             or info.url != self.session.connection.url
+            # The catalog may have failed for lack of the new authentication.
+            or (self.session.refresh_auth() and self.session.capabilities is None)
         )
         if selected != loaded or changed:
             self._on_connection_changed(selected, force=reload)
@@ -988,15 +991,25 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 if download
                 else self.tr("Could not open {name}.")
             ).format(name=name)
-            text = self.tr(
-                "{where} The image is in an S3 bucket that needs AWS "
-                "credentials, such as a requester pays bucket or one that needs "
-                "a Copernicus account. GDAL reads them from AWS_ACCESS_KEY_ID, "
-                "AWS_SECRET_ACCESS_KEY and other options of the provider, such "
-                "as AWS_REQUEST_PAYER=requester for requester pays buckets. "
-                "Set them in the QGIS options, under System > Environment, and "
-                "restart QGIS."
-            ).format(where=where)
+            text = (
+                self.tr(
+                    '{where} The S3 bucket refused the keys of the "AWS S3" '
+                    'authentication of the STAC connection "{connection}". Check '
+                    "the access key, secret key and region."
+                )
+                if is_s3_auth(self._auth().auth_cfg)
+                else self.tr(
+                    "{where} The image is in an S3 bucket that needs credentials. "
+                    'Edit the STAC connection "{connection}" and choose an '
+                    '"AWS S3" authentication with your access key, secret key '
+                    "and region."
+                )
+            ).format(
+                where=where,
+                connection=self.session.connection.name
+                if self.session.connection
+                else "",
+            )
         elif download:
             text = self.tr(
                 "Could not download {name}: the provider refused access "
@@ -1008,24 +1021,18 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 "The provider refused access to {name} (HTTP 401 or 403). "
                 "Check the authentication of the STAC connection."
             ).format(name=name)
-        if kind == access.S3:
-            choice = (
-                self.tr("Open options"),
-                lambda: self.iface.showOptionsDialog(
-                    self.iface.mainWindow(), currentPage="mOptionsPageSystem"
-                ),
-            )
-        else:
-            choice = (
-                self.tr("Edit connection"),
-                lambda: self.iface.openDataSourceManagerPage("stac"),
-            )
         self.notice.show_notice(
             text,
             Qgis.MessageLevel.Warning,
             title=self.tr("Credentials required"),
-            choices=[choice],
+            choices=[(self.tr("Edit connection"), self._edit_connection)],
         )
+
+    def _edit_connection(self) -> None:
+        """QGIS has no API for its edit dialog: opens the STAC page on it."""
+        if self.session.connection is not None:
+            connections.set_selected_connection(self.session.connection.name)
+        self.iface.openDataSourceManagerPage("stac")
 
     def view_item(self, item: Item) -> None:
         """The card eye: a ready image, the color bands, or one band."""
