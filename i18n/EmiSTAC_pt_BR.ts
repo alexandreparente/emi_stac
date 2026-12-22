@@ -111,8 +111,8 @@
     </message>
     <message>
         <location filename="../core/recipes.py" line="191" />
-        <source>Short-wave infrared (SWIR2, SWIR1, red)</source>
-        <translation>Infravermelho de ondas curtas (SWIR2, SWIR1, vermelho)</translation>
+        <source>False color (urban)</source>
+        <translation>Falsa cor (urbano)</translation>
     </message>
     <message>
         <location filename="../core/recipes.py" line="201" />

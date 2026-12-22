@@ -193,9 +193,7 @@ def builtin_recipes(kind: str) -> list[Recipe]:
             ),
             _rgb(
                 "swir_red",
-                QCoreApplication.translate(
-                    "EmiSTAC", "Short-wave infrared (SWIR2, SWIR1, red)"
-                ),
+                QCoreApplication.translate("EmiSTAC", "False color (urban)"),
                 ("swir22", "swir16", "red"),
             ),
         ]
