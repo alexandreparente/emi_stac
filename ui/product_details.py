@@ -29,8 +29,8 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from emi_stac.core.asset_service import format_label
-from emi_stac.core.composites import available_products
+from emi_stac.core.asset_service import download_first, format_label
+from emi_stac.core.composites import available_products, product_assets
 from emi_stac.core.recipes import Recipe
 from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
@@ -411,7 +411,27 @@ class ProductDetails(TranslatableMixin, QWidget):
         count = len(self.selected_assets()) + len(self.selected_products())
         self.selected_label.setText(self.tr("{n} selected").format(n=count))
         self.download_button.setEnabled(count > 0)
-        self.add_button.setEnabled(count > 0)
+        blocked = self._download_first()
+        self.add_button.setEnabled(count > 0 and not blocked)
+        self.add_button.setToolTip(
+            self.tr(
+                "Not optimized for remote access (non-COG): {keys}. Use Download "
+                "to add the selection to the map."
+            ).format(keys=", ".join(a.key for a in blocked))
+            if blocked
+            else ""
+        )
+
+    def _download_first(self) -> list[Asset]:
+        if self.item is None:
+            return []
+        assets = self.selected_assets()
+        for product in self.selected_products():
+            assets += [a for a in product_assets(self.item, product) if a not in assets]
+        return download_first(self.item, assets)
+
+    def refresh_actions(self) -> None:
+        self._update_selection()
 
     def _emit_download(self) -> None:
         if self.item is not None:

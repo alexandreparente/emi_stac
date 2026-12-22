@@ -5,7 +5,13 @@
 from qgis.PyQt.QtCore import QEvent, QPoint, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import QAbstractItemView, QListView, QToolTip
 
-from emi_stac.ui.result_delegate import ACTION_DOWNLOAD, ACTION_VIEW, ResultDelegate
+from emi_stac.ui.result_delegate import (
+    ACTION_DOWNLOAD,
+    ACTION_VIEW,
+    VIEW_DOWNLOAD_FIRST,
+    VIEW_NOTHING,
+    ResultDelegate,
+)
 from emi_stac.ui.results_model import ITEM_ROLE
 from emi_stac.utils.compat import event_position
 from emi_stac.utils.i18n import TranslatableMixin
@@ -93,14 +99,28 @@ class ResultsView(TranslatableMixin, QListView):
             }
             if action:
                 tip = tips[action]
-                if not self.card_delegate.enabled(index.data(ITEM_ROLE), action):
-                    tip = self.tr(
-                        "Nothing to show in natural color: no image or red, "
-                        "green and blue bands."
-                    )
+                if action == ACTION_VIEW:
+                    state = self.card_delegate.view_state(index.data(ITEM_ROLE))
+                    tip = self._disabled_tips().get(state, tip)
                 QToolTip.showText(event.globalPos(), tip, self)
                 return True
         return super().viewportEvent(event)
+
+    def _disabled_tips(self) -> dict[str, str]:
+        return {
+            VIEW_NOTHING: self.tr(
+                "Nothing to show in natural color: no image or red, "
+                "green and blue bands."
+            ),
+            VIEW_DOWNLOAD_FIRST: self.tr(
+                "Image not optimized for remote access (non-COG). Download it "
+                "to view it on the map."
+            ),
+        }
+
+    def refresh_actions(self) -> None:
+        self.card_delegate.reset_view_states()
+        self.viewport().update()
 
     def _on_double_click(self, index) -> None:
         item = index.data(ITEM_ROLE)

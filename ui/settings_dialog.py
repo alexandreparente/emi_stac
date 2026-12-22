@@ -69,6 +69,18 @@ class SettingsDialog(TranslatableMixin, QDialog):
             )
         )
         form.addRow(self.borders_check)  # aligned with the labels
+        self.cog_only_check = QCheckBox(
+            self.tr("Disable remote access to non-COG images"), self
+        )
+        self.cog_only_check.setToolTip(
+            self.tr(
+                "Images the catalog does not declare as COG (Cloud Optimized "
+                "GeoTIFF), such as JP2 and plain GeoTIFF, can only be added to "
+                "the map after download. Uncheck to open them over the "
+                "internet, which can be slow and freeze QGIS."
+            )
+        )
+        form.addRow(self.cog_only_check)
 
         form = self._section(layout, self.tr("Search"))
 
@@ -112,6 +124,7 @@ class SettingsDialog(TranslatableMixin, QDialog):
         self.selected_button.setColor(settings.selected_color())
         self.page_size_spin.setValue(settings.page_size())
         self.borders_check.setChecked(settings.transparent_borders())
+        self.cog_only_check.setChecked(settings.remote_cog_only())
 
     def _section_title(self, layout: QVBoxLayout, title: str) -> None:
         label = QLabel(f"<b>{title}</b>", self)
@@ -148,6 +161,7 @@ class SettingsDialog(TranslatableMixin, QDialog):
         self.selected_button.setToDefaultColor()
         self.page_size_spin.setValue(settings.DEFAULT_PAGE_SIZE)
         self.borders_check.setChecked(settings.DEFAULT_TRANSPARENT_BORDERS)
+        self.cog_only_check.setChecked(settings.DEFAULT_REMOTE_COG_ONLY)
 
     def save(self) -> None:
         settings.set_cache_dir(
@@ -157,6 +171,7 @@ class SettingsDialog(TranslatableMixin, QDialog):
         settings.set_selected_color(self.selected_button.color())
         settings.set_page_size(self.page_size_spin.value())
         settings.set_transparent_borders(self.borders_check.isChecked())
+        settings.set_remote_cog_only(self.cog_only_check.isChecked())
         self.compositions.save()
         self.indices.save()
 

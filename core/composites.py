@@ -106,9 +106,10 @@ def natural_color(item: Item) -> tuple[Asset | None, list[Asset], str]:
     return image, [], "" if image is not None else select_rgb(item).reason
 
 
-def can_view(item: Item) -> bool:
+def eye_assets(item: Item) -> list[Asset]:
+    """Files the card eye reads; empty when there is nothing to show."""
     image, bands, _reason = natural_color(item)
-    return image is not None or bool(bands)
+    return [image] if image is not None else bands
 
 
 def available_products(item: Item) -> tuple[list[Recipe], list[Recipe]]:

@@ -48,6 +48,10 @@ Earth Search, INPE Data Cube and Planetary Computer.
 4. In the details page, check images, compositions, indices or resources, then
    use **Download** (you choose the destination folder) or **Add to map**.
 
+By default, images the catalog does not declare as COG (Cloud Optimized GeoTIFF)
+must be downloaded before they are added to the map. The **General** tab of the
+settings has an option to allow opening them remotely.
+
 New STAC connections can be created with **+** in the dock, which opens the STAC
 page of the Data Source Manager.
 

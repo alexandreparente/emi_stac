@@ -146,7 +146,7 @@ def test_eye_opens_a_single_band_image(dock, tmp_path):
         },
     }
     item = Item.from_dict({"id": "pan", "collection": "CBERS4-PAN5M", "assets": assets})
-    dock.add_product(item, recipes.builtin(recipes.RGB, "natural_color"))
+    dock.view_item(item)
     layers = list(_wait_for_layers(1).values())
     assert [layer.name() for layer in layers] == ["pan BAND1"]
     QgsProject.instance().clear()
@@ -301,6 +301,7 @@ def test_remote_jp2_asks_and_remote_cog_opens(big_jp2, tmp_path, file_server):
     assert task.layer is not None
 
 
+@pytest.mark.usefixtures("remote_allowed")
 def test_remote_jp2_notice_names_the_format(dock):
     from emi_stac.core.layers import SlowRaster
     from emi_stac.models.asset import Asset
@@ -347,6 +348,7 @@ def _choose(dock, choice, *names):
 
 
 @pytest.mark.parametrize("choice", ["Open remotely", "Download", "Cancel"])
+@pytest.mark.usefixtures("remote_allowed")
 def test_slow_raster_asks_before_opening(dock, monkeypatch, choice):
 
     from emi_stac.core.layers import SlowRaster
@@ -442,6 +444,7 @@ def _wait_for_card(dock, text, timeout_s=20):
 
 
 @pytest.mark.parametrize("choice", ["Open remotely", "Download", "Cancel"])
+@pytest.mark.usefixtures("remote_allowed")
 def test_slow_composition_asks_before_building(dock, monkeypatch, tmp_path, choice):
 
     from emi_stac.core.layers import SlowRaster
@@ -652,7 +655,7 @@ def test_black_borders_of_8_bit_visual_image(dock, tmp_path):
         }
     }
     item = Item.from_dict({"id": "tci", "collection": "S2_L2A-1", "assets": assets})
-    dock.add_product(item, recipes.builtin(recipes.RGB, "natural_color"))
+    dock.view_item(item)
     (layer,) = _wait_for_layers(1).values()
     pixels = layer.renderer().rasterTransparency().transparentThreeValuePixelList()
     assert len(pixels) == 1

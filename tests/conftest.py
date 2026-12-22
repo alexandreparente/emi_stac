@@ -33,6 +33,14 @@ def default_recipes():
 
 
 @pytest.fixture
+def remote_allowed(monkeypatch):
+    """The option that keeps non-COG images from opening remotely is off."""
+    from emi_stac.utils import settings
+
+    monkeypatch.setattr(settings, "remote_cog_only", lambda: False)
+
+
+@pytest.fixture
 def load_fixture():
     def _load(name: str) -> dict:
         return json.loads((FIXTURES / name).read_text(encoding="utf-8"))

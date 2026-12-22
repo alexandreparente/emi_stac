@@ -22,6 +22,7 @@ DEFAULT_MAX_CLOUD = 100
 DEFAULT_FOOTPRINT_COLOR = QColor(150, 200, 250)
 DEFAULT_SELECTED_COLOR = QColor(255, 0, 0)
 DEFAULT_TRANSPARENT_BORDERS = True
+DEFAULT_REMOTE_COG_ONLY = True
 
 
 def migrate_old_prefix() -> None:
@@ -100,6 +101,15 @@ def transparent_borders() -> bool:
 
 def set_transparent_borders(enabled: bool) -> None:  # noqa: FBT001
     set_value("map/transparentBorders", enabled)
+
+
+def remote_cog_only() -> bool:
+    """Rasters not declared as COG are added to the map only from disk."""
+    return value("map/remoteCogOnly", DEFAULT_REMOTE_COG_ONLY, bool)
+
+
+def set_remote_cog_only(enabled: bool) -> None:  # noqa: FBT001
+    set_value("map/remoteCogOnly", enabled)
 
 
 def default_providers_registered() -> bool:
