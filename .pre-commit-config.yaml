@@ -1,4 +1,4 @@
-exclude: "^(\\.venv|build|tests/fixtures)/"
+exclude: "^(\\.venv|build|help|tests/fixtures)/"
 fail_fast: false
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

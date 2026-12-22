@@ -8,6 +8,7 @@ from qgis.core import QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication, QLocale, QTranslator
 
 I18N_DIR = Path(__file__).resolve().parent.parent / "i18n"
+HELP_DIR = I18N_DIR.parent / "help"
 
 
 class TranslatableMixin:
@@ -20,9 +21,23 @@ class TranslatableMixin:
         return QCoreApplication.translate(type(self).__name__, text)
 
 
-def install_translator() -> QTranslator | None:
+def _locale_names() -> tuple[str, str]:
+    """Interface language of QGIS, e.g. ("pt_BR", "pt")."""
     locale = QgsSettings().value("locale/userLocale", "") or QLocale().name()
-    for name in (locale, locale[:2]):
+    return locale, locale[:2]
+
+
+def help_page() -> Path:
+    """First page of the help, in English when there is no translation."""
+    for name in (*_locale_names(), "en"):
+        page = HELP_DIR / name / "index.html"
+        if page.is_file():
+            break
+    return page
+
+
+def install_translator() -> QTranslator | None:
+    for name in _locale_names():
         qm = I18N_DIR / f"EmiSTAC_{name}.qm"
         if qm.is_file():
             translator = QTranslator()

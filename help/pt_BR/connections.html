@@ -1,0 +1,189 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="pt-BR" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conexões &mdash; EmiSTAC</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/emistac.css?v=76f40cab" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=44ff9bcf"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/translations.js?v=71a39b36"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="author" title="Sobre esses documentos" href="about.html" />
+    <link rel="index" title="Índice" href="genindex.html" />
+    <link rel="search" title="Buscar" href="search.html" />
+    <link rel="next" title="Busca de imagens" href="searching.html" />
+    <link rel="prev" title="Início rápido" href="quickstart.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            EmiSTAC
+              <img src="_static/icon.svg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Pesquisar documentos" aria-label="Pesquisar documentos" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Menu de navegação">
+              <p class="caption" role="heading"><span class="caption-text">Conteúdo</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Início rápido</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Conexões</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#default-connections">Conexões padrão</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#adding-a-connection">Como adicionar uma conexão</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#catalogs-that-need-authentication">Catálogos que exigem autenticação</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="searching.html">Busca de imagens</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="searching.html#search-by-location">Buscar por localização</a></li>
+<li class="toctree-l2"><a class="reference internal" href="searching.html#search-by-id">Buscar por id</a></li>
+<li class="toctree-l2"><a class="reference internal" href="searching.html#filters">Filtros</a></li>
+<li class="toctree-l2"><a class="reference internal" href="searching.html#sorting">Ordenação</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="results.html">Resultados da busca</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="results.html#footprints">Footprints</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="details.html">Detalhes da imagem</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="details.html#built-in-compositions">Composições do plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="details.html#built-in-indices">Índices do plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="details.html#remote-access-and-cog-images">Acesso remoto e imagens COG</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="downloads.html">Downloads</a></li>
+<li class="toctree-l1"><a class="reference internal" href="settings.html">Configurações</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="settings.html#general">Geral</a></li>
+<li class="toctree-l2"><a class="reference internal" href="settings.html#compositions-and-indices">Composições e índices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="settings.html#formula-editor">Editor de fórmula</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Solução de problemas</a></li>
+<li class="toctree-l1"><a class="reference internal" href="about.html">Sobre</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Menu de navegação móvel" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">EmiSTAC</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Navegação da página">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Conexões</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="connections">
+<h1>Conexões<a class="headerlink" href="#connections" title="Link para este cabeçalho"></a></h1>
+<p>O EmiSTAC usa as conexões STAC do próprio QGIS. Uma conexão criada no plugin também aparece no Navegador e no Gerenciador de Fontes de Dados do QGIS, e vice-versa.</p>
+<section id="default-connections">
+<h2>Conexões padrão<a class="headerlink" href="#default-connections" title="Link para este cabeçalho"></a></h2>
+<p>Na primeira vez que é carregado, o plugin adiciona estes catálogos, a menos que você já tenha uma conexão com o mesmo nome ou endereço:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Conexão</p></th>
+<th class="head"><p>Endereço</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Copernicus Data Space</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">https://stac.dataspace.copernicus.eu/v1</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Earth Search</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">https://earth-search.aws.element84.com/v1</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>INPE Data Cube</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">https://data.inpe.br/bdc/stac/v1</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Planetary Computer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">https://planetarycomputer.microsoft.com/api/stac/v1</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Se você excluir uma delas, ela não volta sozinha. É possível restaurá-la nas <a class="reference internal" href="settings.html#default-connections"><span class="std std-ref">configurações</span></a>.</p>
+</section>
+<section id="adding-a-connection">
+<h2>Como adicionar uma conexão<a class="headerlink" href="#adding-a-connection" title="Link para este cabeçalho"></a></h2>
+<ol class="arabic simple">
+<li><p>Clique em <img alt="adicionar" class="icon" src="_images/add.svg" /> na barra de ferramentas do painel. O QGIS abre a página STAC do Gerenciador de Fontes de Dados.</p></li>
+<li><p>Crie a conexão com um nome e o endereço do catálogo.</p></li>
+<li><p>Volte ao painel. Se a nova conexão não estiver na lista, clique em <img alt="recarregar" class="icon" src="_images/refresh.svg" /> para recarregar as conexões e o catálogo.</p></li>
+</ol>
+</section>
+<section id="catalogs-that-need-authentication">
+<span id="authentication"></span><h2>Catálogos que exigem autenticação<a class="headerlink" href="#catalogs-that-need-authentication" title="Link para este cabeçalho"></a></h2>
+<p>Muitos catálogos permitem que qualquer pessoa faça buscas, mas alguns pedem credenciais para abrir ou baixar os arquivos. As credenciais são definidas na conexão do QGIS, não no plugin: edite a conexão e escolha ou crie uma configuração de autenticação.</p>
+<p>Para arquivos em armazenamento Amazon S3, ou compatível com ele, cujo endereço começa com <code class="docutils literal notranslate"><span class="pre">s3://</span></code>, escolha o método de autenticação <span class="guilabel">AWS S3</span> e informe a access key, a secret key e a região fornecidas pelo provedor.</p>
+<p>O EmiSTAC lê as credenciais do QGIS quando precisa delas e não as guarda nas próprias configurações.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Rodapé">
+        <a href="quickstart.html" class="btn btn-neutral float-left" title="Início rápido" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Anterior</a>
+        <a href="searching.html" class="btn btn-neutral float-right" title="Busca de imagens" accesskey="n" rel="next">Próximo <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Direitos autorais 2026, Alexandre Parente Lima.</p>
+  </div>
+
+  Compilado com <a href="https://www.sphinx-doc.org/">Sphinx</a> usando um
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">tema</a>
+    fornecido por <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

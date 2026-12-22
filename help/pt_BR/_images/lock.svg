@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 512 512"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="lock.svg"
+   inkscape:version="1.4.3 (0d15f75042, 2025-12-25)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="0.26723665"
+     inkscape:cx="-54.259026"
+     inkscape:cy="372.32918"
+     inkscape:window-width="1853"
+     inkscape:window-height="1011"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg1" />
+  <!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc. -->
+  <path
+     id="path1"
+     style="fill:#808080;stroke-width:1;fill-opacity:1"
+     d="M 256 0 C 178.60986 0 115.88867 53.929535 115.88867 120.4707 L 115.88867 180.70508 C 77.248331 180.70508 45.832031 207.71787 45.832031 240.94141 L 45.832031 451.76562 C 45.832031 484.98915 77.248331 512 115.88867 512 L 396.11133 512 C 434.75168 512 466.16797 484.98916 466.16797 451.76562 L 466.16797 240.94141 C 466.16797 207.71787 434.75168 180.70508 396.11133 180.70508 L 396.11133 120.4707 C 396.11133 53.929535 333.39015 0 256 0 z M 256 60.234375 C 294.64034 60.234375 326.05664 87.247182 326.05664 120.4707 L 326.05664 180.70508 L 185.94336 180.70508 L 185.94336 120.4707 C 185.94336 87.247182 217.35966 60.234375 256 60.234375 z M 132.55469 243.63867 L 379.44531 243.63867 C 400.45572 243.63867 411.16797 256.11036 411.16797 263.11133 L 411.16797 436.26953 C 411.16797 443.2704 400.4557 455.74219 379.44531 455.74219 L 132.55469 455.74219 C 111.54445 455.74219 100.83203 443.2703 100.83203 436.26953 L 100.83203 263.11133 C 100.83203 256.11046 111.54443 243.63867 132.55469 243.63867 z " />
+</svg>

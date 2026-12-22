@@ -186,6 +186,11 @@
     </message>
     <message>
         <location filename="../plugin.py" line="50" />
+        <source>Help</source>
+        <translation>Ajuda</translation>
+    </message>
+    <message>
+        <location filename="../plugin.py" line="50" />
         <source>About</source>
         <translation>Sobre</translation>
     </message>

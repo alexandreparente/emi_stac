@@ -1,0 +1,1403 @@
+# Portuguese (Brazil) translation of the EmiSTAC help.
+msgid ""
+msgstr ""
+"Project-Id-Version: EmiSTAC\n"
+"Language: pt_BR\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % "
+"1000000 == 0 ? 1 : 2;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: about.rst
+msgid "About"
+msgstr "Sobre"
+
+#: about.rst
+msgid ""
+"EmiSTAC is free software by Alexandre Parente Lima, distributed under the "
+"GNU General Public License, version 3 or later."
+msgstr ""
+"O EmiSTAC é um software livre de Alexandre Parente Lima, distribuído sob a "
+"GNU General Public License, versão 3 ou posterior."
+
+#: about.rst
+msgid "`Source code <https://github.com/alexandreparente/emi_stac>`_"
+msgstr "`Código-fonte <https://github.com/alexandreparente/emi_stac>`_"
+
+#: about.rst
+msgid "`Report a problem <https://github.com/alexandreparente/emi_stac/issues>`_"
+msgstr "`Relatar um problema <https://github.com/alexandreparente/emi_stac/issues>`_"
+
+#: about.rst
+msgid "`STAC specification <https://stacspec.org>`_"
+msgstr "`Especificação STAC <https://stacspec.org>`_"
+
+#: about.rst
+msgid ""
+"The images belong to their providers. Check the terms of use of each catalog"
+" before you publish or redistribute them."
+msgstr ""
+"As imagens pertencem aos seus provedores. Verifique os termos de uso de cada"
+" catálogo antes de publicá-las ou redistribuí-las."
+
+#: about.rst
+msgid ""
+"This help was made with Sphinx and the Read the Docs theme. Some icons are "
+"from Font Awesome Free."
+msgstr ""
+"Esta ajuda foi feita com o Sphinx e o tema do Read the Docs. Alguns ícones "
+"são do Font Awesome Free."
+
+#: connections.rst
+msgid "Connections"
+msgstr "Conexões"
+
+#: connections.rst
+msgid ""
+"EmiSTAC uses the STAC connections of QGIS itself. A connection created in "
+"the plugin also appears in the QGIS Browser and Data Source Manager, and the"
+" other way around."
+msgstr ""
+"O EmiSTAC usa as conexões STAC do próprio QGIS. Uma conexão criada no plugin"
+" também aparece no Navegador e no Gerenciador de Fontes de Dados do QGIS, e "
+"vice-versa."
+
+#: connections.rst
+msgid "Default connections"
+msgstr "Conexões padrão"
+
+#: connections.rst
+msgid ""
+"The first time it loads, the plugin adds these catalogs, unless you already "
+"have a connection with the same name or address:"
+msgstr ""
+"Na primeira vez que é carregado, o plugin adiciona estes catálogos, a menos "
+"que você já tenha uma conexão com o mesmo nome ou endereço:"
+
+#: connections.rst
+msgid "Connection"
+msgstr "Conexão"
+
+#: connections.rst
+msgid "Address"
+msgstr "Endereço"
+
+#: connections.rst
+msgid "Copernicus Data Space"
+msgstr "Copernicus Data Space"
+
+#: connections.rst
+msgid "``https://stac.dataspace.copernicus.eu/v1``"
+msgstr "``https://stac.dataspace.copernicus.eu/v1``"
+
+#: connections.rst
+msgid "Earth Search"
+msgstr "Earth Search"
+
+#: connections.rst
+msgid "``https://earth-search.aws.element84.com/v1``"
+msgstr "``https://earth-search.aws.element84.com/v1``"
+
+#: connections.rst
+msgid "INPE Data Cube"
+msgstr "INPE Data Cube"
+
+#: connections.rst
+msgid "``https://data.inpe.br/bdc/stac/v1``"
+msgstr "``https://data.inpe.br/bdc/stac/v1``"
+
+#: connections.rst
+msgid "Planetary Computer"
+msgstr "Planetary Computer"
+
+#: connections.rst
+msgid "``https://planetarycomputer.microsoft.com/api/stac/v1``"
+msgstr "``https://planetarycomputer.microsoft.com/api/stac/v1``"
+
+#: connections.rst
+msgid ""
+"If you delete one of them, it does not come back by itself. You can restore "
+"it in the :ref:`settings <default-connections>`."
+msgstr ""
+"Se você excluir uma delas, ela não volta sozinha. É possível restaurá-la nas"
+" :ref:`configurações <default-connections>`."
+
+#: connections.rst
+msgid "Adding a connection"
+msgstr "Como adicionar uma conexão"
+
+#: connections.rst
+msgid ""
+"Click |add| on the toolbar of the panel. QGIS opens the STAC page of the "
+"Data Source Manager."
+msgstr ""
+"Clique em |add| na barra de ferramentas do painel. O QGIS abre a página STAC"
+" do Gerenciador de Fontes de Dados."
+
+#: <rst_prologue>
+msgid "add"
+msgstr "adicionar"
+
+#: connections.rst
+msgid "Create the connection with a name and the address of the catalog."
+msgstr "Crie a conexão com um nome e o endereço do catálogo."
+
+#: connections.rst
+msgid ""
+"Go back to the panel. If the new connection is not in the list, click "
+"|refresh| to reload the connections and the catalog."
+msgstr ""
+"Volte ao painel. Se a nova conexão não estiver na lista, clique em |refresh|"
+" para recarregar as conexões e o catálogo."
+
+#: <rst_prologue>
+msgid "refresh"
+msgstr "recarregar"
+
+#: connections.rst
+msgid "Catalogs that need authentication"
+msgstr "Catálogos que exigem autenticação"
+
+#: connections.rst
+msgid ""
+"Many catalogs let anyone search, but some ask for credentials to open or "
+"download the files. The credentials are set in the QGIS connection, not in "
+"the plugin: edit the connection and choose or create an authentication "
+"configuration."
+msgstr ""
+"Muitos catálogos permitem que qualquer pessoa faça buscas, mas alguns pedem "
+"credenciais para abrir ou baixar os arquivos. As credenciais são definidas "
+"na conexão do QGIS, não no plugin: edite a conexão e escolha ou crie uma "
+"configuração de autenticação."
+
+#: connections.rst
+msgid ""
+"For files in Amazon S3 storage, or compatible with it, whose address starts "
+"with ``s3://``, choose the :guilabel:`AWS S3` authentication method and "
+"enter the access key, the secret key and the region given by the provider."
+msgstr ""
+"Para arquivos em armazenamento Amazon S3, ou compatível com ele, cujo "
+"endereço começa com ``s3://``, escolha o método de autenticação "
+":guilabel:`AWS S3` e informe a access key, a secret key e a região "
+"fornecidas pelo provedor."
+
+#: connections.rst
+msgid ""
+"EmiSTAC reads the credentials from QGIS when it needs them and does not keep"
+" them in its own settings."
+msgstr ""
+"O EmiSTAC lê as credenciais do QGIS quando precisa delas e não as guarda nas"
+" próprias configurações."
+
+#: details.rst
+msgid "Image details"
+msgstr "Detalhes da imagem"
+
+#: details.rst
+msgid ""
+"The details page lists everything the catalog offers for an image. Click "
+"|back| to return to the results."
+msgstr ""
+"A página de detalhes lista tudo o que o catálogo oferece para uma imagem. "
+"Clique em |back| para voltar aos resultados."
+
+#: <rst_prologue>
+msgid "back"
+msgstr "voltar"
+
+#: details.rst
+msgid "Details of an image"
+msgstr "Detalhes de uma imagem"
+
+#: details.rst
+msgid "Details of a Sentinel-2 image, with a composition and an index checked"
+msgstr "Detalhes de uma imagem Sentinel-2, com uma composição e um índice marcados"
+
+#: details.rst
+msgid ":guilabel:`Images`"
+msgstr ":guilabel:`Imagens`"
+
+#: details.rst
+msgid ""
+"Raster files of the provider: the bands, a ready natural color image and "
+"others."
+msgstr ""
+"Arquivos raster do provedor: as bandas, uma imagem pronta em cor natural e "
+"outros."
+
+#: details.rst
+msgid ":guilabel:`Compositions`"
+msgstr ":guilabel:`Composições`"
+
+#: details.rst
+msgid "Color images built from three bands."
+msgstr "Imagens coloridas montadas com três bandas."
+
+#: details.rst
+msgid ":guilabel:`Indices`"
+msgstr ":guilabel:`Índices`"
+
+#: details.rst
+msgid "Results of a formula applied to the bands, shown with a color ramp."
+msgstr ""
+"Resultados de uma fórmula aplicada às bandas, exibidos com uma rampa de "
+"cores."
+
+#: details.rst
+msgid ":guilabel:`Resources`"
+msgstr ":guilabel:`Recursos`"
+
+#: details.rst
+msgid "Other files, such as metadata and previews."
+msgstr "Outros arquivos, como metadados e prévias."
+
+#: details.rst
+msgid ":guilabel:`Details` and :guilabel:`All properties`"
+msgstr ":guilabel:`Detalhes` e :guilabel:`Todas as propriedades`"
+
+#: details.rst
+msgid "Information about the image, as published in the catalog."
+msgstr "Informações sobre a imagem, como publicadas no catálogo."
+
+#: details.rst
+msgid ""
+"Check one or more entries, then click :guilabel:`Add to map` or "
+":guilabel:`Download`. Compositions and indices appear only when the image "
+"has the bands they need."
+msgstr ""
+"Marque um ou mais itens e clique em :guilabel:`Adicionar ao mapa` ou "
+":guilabel:`Baixar`. As composições e os índices só aparecem quando a imagem "
+"tem as bandas necessárias."
+
+#: details.rst
+msgid ""
+"The |more| menu zooms to the footprint, copies the address of the item and "
+"shows its STAC JSON."
+msgstr ""
+"O menu |more| aproxima o mapa do contorno da imagem, copia o endereço do "
+"item e mostra o seu JSON STAC."
+
+#: <rst_prologue>
+msgid "more"
+msgstr "mais ações"
+
+#: details.rst
+msgid "Built-in compositions"
+msgstr "Composições do plugin"
+
+#: details.rst
+msgid "Composition"
+msgstr "Composição"
+
+#: details.rst
+msgid "Bands (R, G, B)"
+msgstr "Bandas (R, G, B)"
+
+#: details.rst
+msgid "Typical use"
+msgstr "Uso típico"
+
+#: details.rst
+msgid "Natural color"
+msgstr "Cor natural"
+
+#: details.rst
+msgid "red, green, blue"
+msgstr "red, green, blue"
+
+#: details.rst
+msgid "The image as the eye would see it"
+msgstr "A imagem como o olho a veria"
+
+#: details.rst
+msgid "False color (infrared)"
+msgstr "Falsa cor (infravermelho)"
+
+#: details.rst
+msgid "nir, red, green"
+msgstr "nir, red, green"
+
+#: details.rst
+msgid "Vegetation in red tones"
+msgstr "Vegetação em tons de vermelho"
+
+#: details.rst
+msgid "Short-wave infrared"
+msgstr "Infravermelho de ondas curtas"
+
+#: details.rst
+msgid "swir22, nir, red"
+msgstr "swir22, nir, red"
+
+#: details.rst
+msgid "Burned areas, bare soil and moisture"
+msgstr "Áreas queimadas, solo exposto e umidade"
+
+#: details.rst
+msgid "Vegetation analysis"
+msgstr "Análise de vegetação"
+
+#: details.rst
+msgid "swir16, nir, red"
+msgstr "swir16, nir, red"
+
+#: details.rst
+msgid "Vegetation in green and bare soil in magenta"
+msgstr "Vegetação em verde e solo exposto em magenta"
+
+#: details.rst
+msgid "Agriculture"
+msgstr "Agricultura"
+
+#: details.rst
+msgid "swir16, nir, blue"
+msgstr "swir16, nir, blue"
+
+#: details.rst
+msgid "Crops and their vigor"
+msgstr "Culturas agrícolas e seu vigor"
+
+#: details.rst
+msgid "False color (urban)"
+msgstr "Falsa cor (urbano)"
+
+#: details.rst
+msgid "swir22, swir16, red"
+msgstr "swir22, swir16, red"
+
+#: details.rst
+msgid "Urban areas"
+msgstr "Áreas urbanas"
+
+#: details.rst
+msgid "Built-in indices"
+msgstr "Índices do plugin"
+
+#: details.rst
+msgid "Index"
+msgstr "Índice"
+
+#: details.rst
+msgid "Formula"
+msgstr "Fórmula"
+
+#: details.rst
+msgid "Highlights"
+msgstr "Destaca"
+
+#: details.rst
+msgid "NDVI"
+msgstr "NDVI"
+
+#: details.rst
+msgid "``(nir - red) / (nir + red)``"
+msgstr "``(nir - red) / (nir + red)``"
+
+#: details.rst
+msgid "Vegetation"
+msgstr "Vegetação"
+
+#: details.rst
+msgid "NDWI"
+msgstr "NDWI"
+
+#: details.rst
+msgid "``(green - nir) / (green + nir)``"
+msgstr "``(green - nir) / (green + nir)``"
+
+#: details.rst
+msgid "Open water"
+msgstr "Água aberta"
+
+#: details.rst
+msgid "NDMI"
+msgstr "NDMI"
+
+#: details.rst
+msgid "``(nir - swir16) / (nir + swir16)``"
+msgstr "``(nir - swir16) / (nir + swir16)``"
+
+#: details.rst
+msgid "Moisture in vegetation"
+msgstr "Umidade na vegetação"
+
+#: details.rst
+msgid "NBR"
+msgstr "NBR"
+
+#: details.rst
+msgid "``(nir - swir22) / (nir + swir22)``"
+msgstr "``(nir - swir22) / (nir + swir22)``"
+
+#: details.rst
+msgid "Burned areas"
+msgstr "Áreas queimadas"
+
+#: details.rst
+msgid "NBR2"
+msgstr "NBR2"
+
+#: details.rst
+msgid "``(swir16 - swir22) / (swir16 + swir22)``"
+msgstr "``(swir16 - swir22) / (swir16 + swir22)``"
+
+#: details.rst
+msgid "Burned areas and post-fire recovery"
+msgstr "Áreas queimadas e recuperação após o fogo"
+
+#: details.rst
+msgid "MIRBI"
+msgstr "MIRBI"
+
+#: details.rst
+msgid "``10 * swir22 - 9.8 * swir16 + 2``"
+msgstr "``10 * swir22 - 9.8 * swir16 + 2``"
+
+#: details.rst
+msgid "Burned areas in savannas and grasslands"
+msgstr "Áreas queimadas em savanas e campos"
+
+#: details.rst
+msgid "NDBI"
+msgstr "NDBI"
+
+#: details.rst
+msgid "``(swir16 - nir) / (swir16 + nir)``"
+msgstr "``(swir16 - nir) / (swir16 + nir)``"
+
+#: details.rst
+msgid "Built-up areas"
+msgstr "Áreas construídas"
+
+#: details.rst
+msgid ""
+"The band names are the common names of the STAC standard: ``nir`` is the "
+"near infrared, and ``swir16`` and ``swir22`` are the short-wave infrared "
+"around 1.6 and 2.2 µm. You can change this list and create your own in the "
+":doc:`settings`."
+msgstr ""
+"Os nomes das bandas são os nomes comuns do padrão STAC: ``nir`` é o "
+"infravermelho próximo, e ``swir16`` e ``swir22`` são o infravermelho de "
+"ondas curtas em torno de 1,6 e 2,2 µm. Você pode alterar esta lista e criar "
+"as suas próprias composições e índices nas :doc:`configurações <settings>`."
+
+#: details.rst
+msgid "Remote access and COG images"
+msgstr "Acesso remoto e imagens COG"
+
+#: details.rst
+msgid ""
+"A COG (Cloud Optimized GeoTIFF) is organized so that QGIS reads only the "
+"part shown on the map. These images open directly from the internet."
+msgstr ""
+"Um COG (Cloud Optimized GeoTIFF) é organizado de forma que o QGIS leia "
+"apenas a parte exibida no mapa. Essas imagens abrem diretamente da internet."
+
+#: details.rst
+msgid ""
+"Other formats, such as JP2 (JPEG 2000) and plain GeoTIFF, can be very slow "
+"this way and even freeze QGIS. So, by default, they must be downloaded "
+"before they are added to the map: use :guilabel:`Download`, and the plugin "
+"adds the selection to the map when the download ends."
+msgstr ""
+"Outros formatos, como JP2 (JPEG 2000) e GeoTIFF comum, podem ficar muito "
+"lentos dessa forma e até travar o QGIS. Por isso, por padrão, eles precisam "
+"ser baixados antes de ir para o mapa: use :guilabel:`Baixar`, e o plugin "
+"adiciona a seleção ao mapa quando o download termina."
+
+#: details.rst
+msgid ""
+"If you prefer to open them from the internet anyway, uncheck "
+":guilabel:`Disable remote access to non-COG images` in the :doc:`settings`. "
+"The plugin then asks before opening a slow image:"
+msgstr ""
+"Se mesmo assim você preferir abri-los pela internet, desmarque "
+":guilabel:`Desabilitar acesso remoto a imagens não COG` nas "
+":doc:`configurações <settings>`. O plugin então pergunta antes de abrir uma "
+"imagem lenta:"
+
+#: details.rst
+msgid "Notice about an image not optimized for remote access"
+msgstr "Aviso sobre uma imagem não otimizada para acesso remoto"
+
+#: details.rst
+msgid "Notice about an image that is slow to open remotely"
+msgstr "Aviso sobre uma imagem lenta para abrir remotamente"
+
+#: details.rst
+msgid ""
+"With :guilabel:`Download` in this notice, the file goes to the cache folder "
+"and is then added to the map."
+msgstr ""
+"Com :guilabel:`Baixar` neste aviso, o arquivo vai para a pasta de cache e em"
+" seguida é adicionado ao mapa."
+
+#: downloads.rst
+msgid "Downloads"
+msgstr "Downloads"
+
+#: downloads.rst
+msgid ""
+"In the :doc:`details of the image <details>`, check the files, compositions "
+"or indices."
+msgstr ""
+"Nos :doc:`detalhes da imagem <details>`, marque os arquivos, as composições "
+"ou os índices."
+
+#: downloads.rst
+msgid "Click :guilabel:`Download` and choose the destination folder."
+msgstr "Clique em :guilabel:`Baixar` e escolha a pasta de destino."
+
+#: downloads.rst
+msgid ""
+"Follow the progress in the QGIS task manager, on the status bar. You can "
+"also cancel a download there."
+msgstr ""
+"Acompanhe o progresso no gerenciador de tarefas do QGIS, na barra de status."
+" Também é possível cancelar um download ali."
+
+#: downloads.rst
+msgid "For a composition or an index, the plugin downloads the bands it uses."
+msgstr "Para uma composição ou um índice, o plugin baixa as bandas usadas."
+
+#: downloads.rst
+msgid ""
+"When a download ends, the files QGIS can open are added to the map. A "
+"message in the panel has a button to open the folder."
+msgstr ""
+"Quando um download termina, os arquivos que o QGIS consegue abrir são "
+"adicionados ao mapa. Uma mensagem no painel tem um botão para abrir a pasta."
+
+#: downloads.rst
+msgid "The files are organized by collection and image:"
+msgstr "Os arquivos são organizados por coleção e imagem:"
+
+#: downloads.rst
+msgid ""
+"If a file already exists, the plugin asks before it overwrites it. When the "
+"catalog publishes the size or the checksum of a file, the plugin checks it "
+"after the download."
+msgstr ""
+"Se um arquivo já existir, o plugin pergunta antes de sobrescrevê-lo. Quando "
+"o catálogo publica o tamanho ou o checksum de um arquivo, o plugin faz a "
+"conferência depois do download."
+
+#: downloads.rst
+msgid ""
+"Files already in the last download folder or in the cache are read from the "
+"disk, with no new access to the internet."
+msgstr ""
+"Os arquivos que já estão na última pasta de download ou no cache são lidos "
+"do disco, sem novo acesso à internet."
+
+#: downloads.rst
+msgid ""
+"By default, two files are downloaded at the same time and the others wait in"
+" a queue. You can change this number in the :doc:`settings`."
+msgstr ""
+"Por padrão, dois arquivos são baixados ao mesmo tempo e os demais aguardam "
+"em uma fila. Você pode alterar esse número nas :doc:`configurações "
+"<settings>`."
+
+#: index.rst
+msgid "Contents"
+msgstr "Conteúdo"
+
+#: index.rst
+msgid "EmiSTAC User Guide"
+msgstr "Guia do Usuário do EmiSTAC"
+
+#: index.rst
+msgid ""
+"EmiSTAC is a QGIS plugin to search, preview, download and load satellite "
+"images and other files published in STAC catalogs."
+msgstr ""
+"O EmiSTAC é um plugin do QGIS para buscar, visualizar, baixar e carregar "
+"imagens de satélite e outros arquivos publicados em catálogos STAC."
+
+#: index.rst
+msgid ""
+"STAC (SpatioTemporal Asset Catalog) is an open standard that describes "
+"geospatial data in the same way in every catalog. With it, one search panel "
+"works with the archives of several providers, such as Copernicus, INPE, "
+"Microsoft Planetary Computer and Earth Search."
+msgstr ""
+"O STAC (SpatioTemporal Asset Catalog) é um padrão aberto que descreve dados "
+"geoespaciais da mesma forma em todos os catálogos. Com ele, um único painel "
+"de busca funciona com os acervos de vários provedores, como Copernicus, "
+"INPE, Microsoft Planetary Computer e Earth Search."
+
+#: index.rst
+msgid "With EmiSTAC you can:"
+msgstr "Com o EmiSTAC você pode:"
+
+#: index.rst
+msgid "search by area, period, cloud cover, image id and other properties;"
+msgstr ""
+"buscar por área, período, cobertura de nuvens, id da imagem e outras "
+"propriedades;"
+
+#: index.rst
+msgid "see the preview and the footprint of each image before you load it;"
+msgstr "ver a prévia e o contorno de cada imagem antes de carregá-la;"
+
+#: index.rst
+msgid ""
+"add images to the map directly from the internet, with no download, when the"
+" format allows it;"
+msgstr ""
+"adicionar imagens ao mapa diretamente da internet, sem download, quando o "
+"formato permite;"
+
+#: index.rst
+msgid ""
+"build color compositions and spectral indices, such as NDVI, from the bands "
+"of an image;"
+msgstr ""
+"montar composições coloridas e índices espectrais, como o NDVI, com as "
+"bandas de uma imagem;"
+
+#: index.rst
+msgid "download only the files you need."
+msgstr "baixar apenas os arquivos de que precisa."
+
+#: quickstart.rst
+msgid "Quick start"
+msgstr "Início rápido"
+
+#: quickstart.rst
+msgid "This example adds a natural color image to the map."
+msgstr "Este exemplo adiciona ao mapa uma imagem em cor natural."
+
+#: quickstart.rst
+msgid ""
+"Open the panel with the EmiSTAC button on the toolbar. It is on its own "
+"toolbar, also named EmiSTAC."
+msgstr ""
+"Abra o painel com o botão do EmiSTAC na barra de ferramentas. Ele fica em "
+"uma barra própria, também chamada EmiSTAC."
+
+#: quickstart.rst
+msgid ""
+"Add a layer to the map, such as a basemap, and zoom to the area you are "
+"interested in. The search uses the area shown on the map."
+msgstr ""
+"Adicione uma camada ao mapa, como um mapa base, e aproxime da área de "
+"interesse. A busca usa a área exibida no mapa."
+
+#: quickstart.rst
+msgid ""
+"Choose the connection :guilabel:`Earth Search` and the collection "
+":guilabel:`Sentinel-2 Level-2A`."
+msgstr ""
+"Escolha a conexão :guilabel:`Earth Search` e a coleção :guilabel:`Sentinel-2"
+" Level-2A`."
+
+#: quickstart.rst
+msgid "Set the period and the maximum cloud cover, then click :guilabel:`Search`."
+msgstr ""
+"Defina o período e a cobertura máxima de nuvens e clique em "
+":guilabel:`Buscar`."
+
+#: quickstart.rst
+msgid ""
+"On one of the results, click |eye| to add the image to the map in natural "
+"color."
+msgstr ""
+"Em um dos resultados, clique em |eye| para adicionar a imagem ao mapa em cor"
+" natural."
+
+#: <rst_prologue>
+msgid "eye"
+msgstr "visualizar"
+
+#: quickstart.rst
+msgid ""
+"To choose bands, compositions or indices, or to download files, click "
+"|download| or double-click the result. See :doc:`details`."
+msgstr ""
+"Para escolher bandas, composições ou índices, ou para baixar arquivos, "
+"clique em |download| ou dê um duplo clique no resultado. Veja "
+":doc:`details`."
+
+#: <rst_prologue>
+msgid "download"
+msgstr "baixar"
+
+#: quickstart.rst
+msgid "EmiSTAC panel with search results"
+msgstr "Painel do EmiSTAC com resultados de busca"
+
+#: quickstart.rst
+msgid "The EmiSTAC panel after a search"
+msgstr "O painel do EmiSTAC depois de uma busca"
+
+#: results.rst
+msgid "Search results"
+msgstr "Resultados da busca"
+
+#: results.rst
+msgid ""
+"Each result shows the preview of the image, its id, the date, the satellite "
+"and the cloud cover."
+msgstr ""
+"Cada resultado mostra a prévia da imagem, o id, a data, o satélite e a "
+"cobertura de nuvens."
+
+#: results.rst
+msgid "Action"
+msgstr "Ação"
+
+#: results.rst
+msgid "Result"
+msgstr "Resultado"
+
+#: results.rst
+msgid "Click the image"
+msgstr "Clicar na imagem"
+
+#: results.rst
+msgid "Highlights its footprint on the map"
+msgstr "Destaca o contorno dela no mapa"
+
+#: results.rst
+msgid "|eye|"
+msgstr "|eye|"
+
+#: results.rst
+msgid "Adds the image to the map in natural color"
+msgstr "Adiciona a imagem ao mapa em cor natural"
+
+#: results.rst
+msgid "|download| or double-click"
+msgstr "|download| ou duplo clique"
+
+#: results.rst
+msgid "Opens the :doc:`details of the image <details>`"
+msgstr "Abre os :doc:`detalhes da imagem <details>`"
+
+#: results.rst
+msgid ":guilabel:`Load more images`"
+msgstr ":guilabel:`Carregar mais imagens`"
+
+#: results.rst
+msgid "Brings the next page of results"
+msgstr "Traz a próxima página de resultados"
+
+#: results.rst
+msgid ""
+"The |eye| icon is gray when the image cannot be shown directly: either it "
+"has no natural color image nor red, green and blue bands, or it must be "
+"downloaded first. Hold the mouse over the icon to see the reason, and see "
+":ref:`cog`."
+msgstr ""
+"O ícone |eye| fica cinza quando a imagem não pode ser exibida diretamente: "
+"ou ela não tem imagem em cor natural nem as bandas vermelha, verde e azul, "
+"ou precisa ser baixada antes. Pare o mouse sobre o ícone para ver o motivo e"
+" consulte :ref:`cog`."
+
+#: results.rst
+msgid "Footprints"
+msgstr "Footprints"
+
+#: results.rst
+msgid ""
+"Click |footprint| on the toolbar of the panel to show on the map the outline"
+" of every image in the list. The outlines are in the temporary layer "
+":guilabel:`EmiSTAC footprints`, with the id, the collection, the date and "
+"the cloud cover of each image. Click the button again to remove the layer."
+msgstr ""
+"Clique em |footprint| na barra de ferramentas do painel para mostrar no mapa"
+" o contorno (footprint) de todas as imagens da lista. Os contornos ficam na "
+"camada temporária :guilabel:`EmiSTAC footprints`, com o id, a coleção, a "
+"data e a cobertura de nuvens de cada imagem. Clique de novo no botão para "
+"remover a camada."
+
+#: <rst_prologue>
+msgid "footprint"
+msgstr "footprints"
+
+#: results.rst
+msgid ""
+"The colors of the footprints and of the selected image can be changed in the"
+" :doc:`settings`."
+msgstr ""
+"As cores dos footprints e da imagem selecionada podem ser alteradas nas "
+":doc:`configurações <settings>`."
+
+#: searching.rst
+msgid "Searching for images"
+msgstr "Busca de imagens"
+
+#: searching.rst
+msgid ""
+"The top of the panel has the search fields. Choose the connection first, "
+"then the collection: a set of images of the same type, such as Sentinel-2 "
+"Level-2A. You can type part of the name to find a collection in the list."
+msgstr ""
+"Os campos de busca ficam no alto do painel. Escolha primeiro a conexão e "
+"depois a coleção: um conjunto de imagens do mesmo tipo, como Sentinel-2 "
+"Level-2A. Você pode digitar parte do nome para encontrar uma coleção na "
+"lista."
+
+#: searching.rst
+msgid "Search by location"
+msgstr "Buscar por localização"
+
+#: searching.rst
+msgid "This is the default mode, |search_location|. It combines these fields:"
+msgstr "Este é o modo padrão, |search_location|. Ele combina estes campos:"
+
+#: <rst_prologue>
+msgid "search_location"
+msgstr "buscar por localização"
+
+#: searching.rst
+msgid "Period"
+msgstr "Período"
+
+#: searching.rst
+msgid "Start and end dates. Leave one of them empty for an open interval."
+msgstr "Datas inicial e final. Deixe uma delas vazia para um intervalo aberto."
+
+#: searching.rst
+msgid "Cloud cover |cloud|"
+msgstr "Cobertura de nuvens |cloud|"
+
+#: <rst_prologue>
+msgid "cloud"
+msgstr "nuvens"
+
+#: searching.rst
+msgid ""
+"Maximum percentage of clouds in the image. The control is disabled when the "
+"collection has no cloud information, as with radar images."
+msgstr ""
+"Porcentagem máxima de nuvens na imagem. O controle fica desabilitado quando "
+"a coleção não tem informação de nuvens, como nas imagens de radar."
+
+#: searching.rst
+msgid "Area"
+msgstr "Área"
+
+#: searching.rst
+msgid "Where to search:"
+msgstr "Onde buscar:"
+
+#: searching.rst
+msgid ""
+":guilabel:`Current map extent`: the area shown on the map. The map needs at "
+"least one layer."
+msgstr ""
+":guilabel:`Extensão atual do mapa`: a área exibida no mapa. O mapa precisa "
+"ter ao menos uma camada."
+
+#: searching.rst
+msgid ":guilabel:`Layer extent`: the rectangle around a layer of the project."
+msgstr ""
+":guilabel:`Extensão de uma camada`: o retângulo em torno de uma camada do "
+"projeto."
+
+#: searching.rst
+msgid ""
+":guilabel:`Selected features`: the shape of the features selected in a "
+"vector layer."
+msgstr ""
+":guilabel:`Feições selecionadas`: a forma das feições selecionadas em uma "
+"camada vetorial."
+
+#: searching.rst
+msgid ""
+"Click :guilabel:`Search` to start. While the search runs, the same button "
+"cancels it."
+msgstr ""
+"Clique em :guilabel:`Buscar` para começar. Durante a busca, o mesmo botão "
+"serve para cancelar."
+
+#: searching.rst
+msgid "Search by id"
+msgstr "Buscar por id"
+
+#: searching.rst
+msgid ""
+"If you already know the image, change the search mode on the toolbar of the "
+"panel:"
+msgstr ""
+"Se você já sabe qual é a imagem, mude o modo de busca na barra de "
+"ferramentas do painel:"
+
+#: searching.rst
+msgid ""
+"|search_id| :guilabel:`Search by exact id` finds one or more images by their"
+" full id. Separate several ids with commas."
+msgstr ""
+"|search_id| :guilabel:`Buscar por id exato` encontra uma ou mais imagens "
+"pelo id completo. Separe vários ids com vírgulas."
+
+#: <rst_prologue>
+msgid "search_id"
+msgstr "buscar por id exato"
+
+#: searching.rst
+msgid ""
+"|search_like| :guilabel:`Search by part of the id` finds the images whose id"
+" contains the text, such as ``T23KLP``. Not every catalog supports it; the "
+"plugin tells you when it does not."
+msgstr ""
+"|search_like| :guilabel:`Buscar por parte do id` encontra as imagens cujo id"
+" contém o texto, como ``T23KLP``. Nem todo catálogo oferece essa busca; o "
+"plugin avisa quando ela não está disponível."
+
+#: <rst_prologue>
+msgid "search_like"
+msgstr "buscar por parte do id"
+
+#: searching.rst
+msgid ""
+"The period, the clouds, the area and the filters do not apply to a search by"
+" id."
+msgstr "O período, as nuvens, a área e os filtros não se aplicam à busca por id."
+
+#: searching.rst
+msgid "Filters"
+msgstr "Filtros"
+
+#: searching.rst
+msgid ""
+"Some collections let you filter by other properties, such as the orbit, the "
+"tile or the percentage of vegetation. Click |filter| to open the filters. "
+"The button is disabled when the collection offers none."
+msgstr ""
+"Algumas coleções permitem filtrar por outras propriedades, como a órbita, o "
+"tile ou a porcentagem de vegetação. Clique em |filter| para abrir os "
+"filtros. O botão fica desabilitado quando a coleção não oferece nenhum."
+
+#: <rst_prologue>
+msgid "filter"
+msgstr "filtrar"
+
+#: searching.rst
+msgid "Filters dialog"
+msgstr "Janela de filtros"
+
+#: searching.rst
+msgid "Filters of a Sentinel-2 collection"
+msgstr "Filtros de uma coleção Sentinel-2"
+
+#: searching.rst
+msgid "Choose the field, the operator and the value."
+msgstr "Escolha o campo, o operador e o valor."
+
+#: searching.rst
+msgid "Click :guilabel:`Add`. The image must meet all the conditions in the list."
+msgstr ""
+"Clique em :guilabel:`Adicionar`. A imagem precisa atender a todas as "
+"condições da lista."
+
+#: searching.rst
+msgid ""
+"Use |edit| to change a condition and |trash| to remove it. :guilabel:`Reset`"
+" removes all of them."
+msgstr ""
+"Use |edit| para alterar uma condição e |trash| para removê-la. "
+":guilabel:`Restaurar` remove todas."
+
+#: <rst_prologue>
+msgid "edit"
+msgstr "editar"
+
+#: <rst_prologue>
+msgid "trash"
+msgstr "remover"
+
+#: searching.rst
+msgid "Click :guilabel:`OK` to apply."
+msgstr "Clique em :guilabel:`OK` para aplicar."
+
+#: searching.rst
+msgid ""
+"The filter button stays pressed while filters are active. The filters are "
+"saved for each collection."
+msgstr ""
+"O botão de filtro fica pressionado enquanto há filtros ativos. Os filtros "
+"são salvos para cada coleção."
+
+#: searching.rst
+msgid "Sorting"
+msgstr "Ordenação"
+
+#: searching.rst
+msgid ""
+"Click |sort| to choose the order of the results: newest first, oldest first "
+"or least cloudy first. When the catalog does not sort, the plugin sorts only"
+" the images already loaded in the list."
+msgstr ""
+"Clique em |sort| para escolher a ordem dos resultados: mais recentes, mais "
+"antigas ou menos nuvens primeiro. Quando o catálogo não ordena, o plugin "
+"ordena apenas as imagens já carregadas na lista."
+
+#: <rst_prologue>
+msgid "sort"
+msgstr "ordenar"
+
+#: settings.rst
+msgid "Settings"
+msgstr "Configurações"
+
+#: settings.rst
+msgid ""
+"Open the settings from :menuselection:`Plugins --> EmiSTAC --> Settings…` or"
+" from the last button on the toolbar of the panel. :guilabel:`Restore "
+"Defaults` applies only to the open tab."
+msgstr ""
+"Abra as configurações em :menuselection:`Complementos --> EmiSTAC --> "
+"Configurações…` ou no último botão da barra de ferramentas do painel. "
+":guilabel:`Restaurar padrões` vale apenas para a aba aberta."
+
+#: settings.rst
+msgid "General"
+msgstr "Geral"
+
+#: settings.rst
+msgid "General tab of the settings"
+msgstr "Aba Geral das configurações"
+
+#: settings.rst
+msgid "General tab"
+msgstr "Aba Geral"
+
+#: settings.rst
+msgid ":guilabel:`Cache folder`"
+msgstr ":guilabel:`Pasta de cache`"
+
+#: settings.rst
+msgid ""
+"Where the plugin keeps the images downloaded only to be shown on the map and"
+" the VRT files of compositions and indices. Layers in your projects may use "
+"these files: if you delete them, those layers stop working."
+msgstr ""
+"Onde o plugin guarda as imagens baixadas só para exibição no mapa e os "
+"arquivos VRT de composições e índices. Camadas dos seus projetos podem usar "
+"esses arquivos: se você os apagar, essas camadas deixam de funcionar."
+
+#: settings.rst
+msgid ":guilabel:`Simultaneous downloads`"
+msgstr ":guilabel:`Downloads simultâneos`"
+
+#: settings.rst
+msgid ""
+"How many files are downloaded at the same time, from 1 to 8. Some providers "
+"limit or refuse many connections."
+msgstr ""
+"Quantos arquivos são baixados ao mesmo tempo, de 1 a 8. Alguns provedores "
+"limitam ou recusam muitas conexões."
+
+#: settings.rst
+msgid ":guilabel:`Transparent black borders`"
+msgstr ":guilabel:`Bordas pretas transparentes`"
+
+#: settings.rst
+msgid ""
+"Hides the black area around the images. It applies to layers added after the"
+" change."
+msgstr ""
+"Esconde a área preta em volta das imagens. Vale para as camadas adicionadas "
+"depois da mudança."
+
+#: settings.rst
+msgid ":guilabel:`Disable remote access to non-COG images`"
+msgstr ":guilabel:`Desabilitar acesso remoto a imagens não COG`"
+
+#: settings.rst
+msgid ""
+"Requires the download of images that are slow to open from the internet. See"
+" :ref:`cog`."
+msgstr ""
+"Exige o download das imagens que são lentas para abrir pela internet. Veja "
+":ref:`cog`."
+
+#: settings.rst
+msgid ":guilabel:`Footprint color` and :guilabel:`Selected image color`"
+msgstr ":guilabel:`Cor dos footprints` e :guilabel:`Cor da imagem selecionada`"
+
+#: settings.rst
+msgid "Colors of the outlines on the map."
+msgstr "Cores dos contornos no mapa."
+
+#: settings.rst
+msgid ":guilabel:`Images per page`"
+msgstr ":guilabel:`Imagens por página`"
+
+#: settings.rst
+msgid "How many images each search page brings, up to 500."
+msgstr "Quantas imagens cada página da busca traz, até 500."
+
+#: settings.rst
+msgid ":guilabel:`Default connections`"
+msgstr ":guilabel:`Conexões padrão`"
+
+#: settings.rst
+msgid ""
+"Click |redo| to restore a connection that was deleted. The icon is disabled "
+"when the connection already exists."
+msgstr ""
+"Clique em |redo| para restaurar uma conexão que foi excluída. O ícone fica "
+"desabilitado quando a conexão já existe."
+
+#: <rst_prologue>
+msgid "redo"
+msgstr "restaurar conexão"
+
+#: settings.rst
+msgid "Compositions and indices"
+msgstr "Composições e índices"
+
+#: settings.rst
+msgid "These two tabs define what the :doc:`details of the image <details>` offer."
+msgstr ""
+"Estas duas abas definem o que os :doc:`detalhes da imagem <details>` "
+"oferecem."
+
+#: settings.rst
+msgid "Compositions tab of the settings"
+msgstr "Aba Composições das configurações"
+
+#: settings.rst
+msgid "Compositions tab"
+msgstr "Aba Composições"
+
+#: settings.rst
+msgid ""
+"To add a composition, enter the name, choose the three bands and click "
+":guilabel:`Add`."
+msgstr ""
+"Para adicionar uma composição, informe o nome, escolha as três bandas e "
+"clique em :guilabel:`Adicionar`."
+
+#: settings.rst
+msgid "Indices tab of the settings"
+msgstr "Aba Índices das configurações"
+
+#: settings.rst
+msgid "Indices tab"
+msgstr "Aba Índices"
+
+#: settings.rst
+msgid ""
+"To add an index, enter the name, the formula, the color ramp and the minimum"
+" and maximum values of the ramp, then click :guilabel:`Add`."
+msgstr ""
+"Para adicionar um índice, informe o nome, a fórmula, a rampa de cores e os "
+"valores mínimo e máximo da rampa e clique em :guilabel:`Adicionar`."
+
+#: settings.rst
+msgid "The icons of each row:"
+msgstr "Os ícones de cada linha:"
+
+#: settings.rst
+msgid "Icon"
+msgstr "Ícone"
+
+#: settings.rst
+msgid "Function"
+msgstr "Função"
+
+#: settings.rst
+msgid "|eye| |hidden|"
+msgstr "|eye| |hidden|"
+
+#: <rst_prologue>
+msgid "hidden"
+msgstr "oculto"
+
+#: settings.rst
+msgid "Shows or hides the entry in the details of the image"
+msgstr "Mostra ou oculta o item nos detalhes da imagem"
+
+#: settings.rst
+msgid "|up| |down|"
+msgstr "|up| |down|"
+
+#: <rst_prologue>
+msgid "up"
+msgstr "para cima"
+
+#: <rst_prologue>
+msgid "down"
+msgstr "para baixo"
+
+#: settings.rst
+msgid "Changes the order"
+msgstr "Muda a ordem"
+
+#: settings.rst
+msgid "|edit|"
+msgstr "|edit|"
+
+#: settings.rst
+msgid "Loads the entry in the form, to be changed with :guilabel:`Update`"
+msgstr "Carrega o item no formulário, para ser alterado com :guilabel:`Atualizar`"
+
+#: settings.rst
+msgid "|trash|"
+msgstr "|trash|"
+
+#: settings.rst
+msgid "Removes an entry you created"
+msgstr "Remove um item criado por você"
+
+#: settings.rst
+msgid "|restore|"
+msgstr "|restore|"
+
+#: <rst_prologue>
+msgid "restore"
+msgstr "restaurar"
+
+#: settings.rst
+msgid "Undoes your changes to a built-in entry"
+msgstr "Desfaz as suas alterações em um item do plugin"
+
+#: settings.rst
+msgid "|lock|"
+msgstr "|lock|"
+
+#: <rst_prologue>
+msgid "lock"
+msgstr "cadeado"
+
+#: settings.rst
+msgid "Built-in entry with no changes; it cannot be removed, only hidden"
+msgstr "Item do plugin sem alterações; não pode ser removido, apenas oculto"
+
+#: settings.rst
+msgid "Formula editor"
+msgstr "Editor de fórmula"
+
+#: settings.rst
+msgid ""
+"The button next to the formula opens an editor with the bands and the "
+"operators of the QGIS raster calculator. It checks the formula while you "
+"type."
+msgstr ""
+"O botão ao lado da fórmula abre um editor com as bandas e os operadores da "
+"calculadora raster do QGIS. Ele verifica a fórmula enquanto você digita."
+
+#: settings.rst
+msgid ""
+"Use the common band names in the formula, such as ``red``, ``nir`` and "
+"``swir16``. For example, this is the EVI2 vegetation index:"
+msgstr ""
+"Use na fórmula os nomes comuns das bandas, como ``red``, ``nir`` e "
+"``swir16``. Por exemplo, este é o índice de vegetação EVI2:"
+
+#: troubleshooting.rst
+msgid "Troubleshooting"
+msgstr "Solução de problemas"
+
+#: troubleshooting.rst
+msgid "The search finds no images"
+msgstr "A busca não encontra imagens"
+
+#: troubleshooting.rst
+msgid ""
+"Check the area on the map, extend the period and raise the maximum cloud "
+"cover. Also check whether :ref:`filters <filters>` are active: the filter "
+"button stays pressed."
+msgstr ""
+"Confira a área no mapa, amplie o período e aumente a cobertura máxima de "
+"nuvens. Veja também se há :ref:`filtros <filters>` ativos: o botão de filtro"
+" fica pressionado."
+
+#: troubleshooting.rst
+msgid "\"The map is empty\""
+msgstr "\"O mapa está vazio\""
+
+#: troubleshooting.rst
+msgid "The search by map extent needs a layer. Add a basemap and zoom to the area."
+msgstr ""
+"A busca pela extensão do mapa precisa de uma camada. Adicione um mapa base e"
+" aproxime da área."
+
+#: troubleshooting.rst
+msgid "The eye icon or Add to map is disabled"
+msgstr "O ícone do olho ou Adicionar ao mapa está desabilitado"
+
+#: troubleshooting.rst
+msgid ""
+"The image is not a COG and must be downloaded first, or it lacks the bands "
+"for natural color. See :ref:`cog`."
+msgstr ""
+"A imagem não é COG e precisa ser baixada antes, ou não tem as bandas para a "
+"cor natural. Veja :ref:`cog`."
+
+#: troubleshooting.rst
+msgid "\"Credentials required\""
+msgstr "\"Credenciais necessárias\""
+
+#: troubleshooting.rst
+msgid ""
+"The provider refused access to the file. Click :guilabel:`Edit connection` "
+"and set the authentication. See :ref:`authentication`."
+msgstr ""
+"O provedor recusou o acesso ao arquivo. Clique em :guilabel:`Editar conexão`"
+" e defina a autenticação. Veja :ref:`authentication`."
+
+#: troubleshooting.rst
+msgid "A composition or an index is not in the list"
+msgstr "Uma composição ou um índice não está na lista"
+
+#: troubleshooting.rst
+msgid ""
+"The image does not have all the bands it needs, or the entry is hidden in "
+"the :doc:`settings`."
+msgstr ""
+"A imagem não tem todas as bandas necessárias, ou o item está oculto nas "
+":doc:`configurações <settings>`."
+
+#: troubleshooting.rst
+msgid "The image takes long to appear or QGIS freezes"
+msgstr "A imagem demora a aparecer ou o QGIS trava"
+
+#: troubleshooting.rst
+msgid "The file is not suited to remote access. Download it."
+msgstr "O arquivo não é adequado ao acesso remoto. Baixe-o."
+
+#: troubleshooting.rst
+msgid "A layer stopped working"
+msgstr "Uma camada deixou de funcionar"
+
+#: troubleshooting.rst
+msgid ""
+"Its file may have been removed from the cache or download folder. Add the "
+"image again."
+msgstr ""
+"O arquivo dela pode ter sido removido da pasta de cache ou de download. "
+"Adicione a imagem de novo."
+
+#: troubleshooting.rst
+msgid "The catalog does not filter or sort"
+msgstr "O catálogo não filtra ou não ordena"
+
+#: troubleshooting.rst
+msgid ""
+"Some catalogs do not support these functions. The plugin then filters and "
+"sorts by itself, only the images already loaded, and a page may have fewer "
+"images than expected."
+msgstr ""
+"Alguns catálogos não oferecem essas funções. O plugin então filtra e ordena "
+"por conta própria, apenas as imagens já carregadas, e uma página pode ter "
+"menos imagens que o esperado."
+
+#: troubleshooting.rst
+msgid ""
+"If the problem continues, open :menuselection:`View --> Panels --> Log "
+"Messages` in QGIS, check the EmiSTAC tab and `report the problem "
+"<https://github.com/alexandreparente/emi_stac/issues>`_ with the messages "
+"shown there."
+msgstr ""
+"Se o problema continuar, abra :menuselection:`Exibir --> Painéis --> "
+"Registro de mensagens` no QGIS, veja a aba EmiSTAC e `relate o problema "
+"<https://github.com/alexandreparente/emi_stac/issues>`_ com as mensagens "
+"exibidas ali."
