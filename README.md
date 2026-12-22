@@ -55,6 +55,9 @@ settings has an option to allow opening them remotely.
 New STAC connections can be created with **+** in the dock, which opens the STAC
 page of the Data Source Manager.
 
+The full user guide, in English and Portuguese, is at
+<https://alexandreparente.github.io/emi_stac/>.
+
 ## Requirements
 
 - QGIS 3.44 or later, including QGIS 4.x (Qt 5.15 and Qt 6).
@@ -73,7 +76,7 @@ python helper.py install 3|4     # symlink into the QGIS profile
 python helper.py pytest all      # tests on QGIS 3.44 and 4.x (Docker)
 python helper.py pre-commit all  # Ruff and file checks
 python helper.py translate pt_BR # update and compile translations
-python helper.py docs            # build the HTML help from docs/ (Sphinx)
+python helper.py docs            # build the help site from docs/ (Sphinx)
 python helper.py package         # build/emi_stac-<version>.zip
 ```
 
