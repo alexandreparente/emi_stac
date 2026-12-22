@@ -1186,6 +1186,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     def apply_settings(self) -> None:
         self.footprints.set_color(settings.footprint_color())
         self.highlighter.set_color(settings.selected_color())
+        self.downloads.set_max_concurrent(settings.max_concurrent_downloads())
         self.details.refresh_products()
         self.view.refresh_actions()
 
