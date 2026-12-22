@@ -839,10 +839,10 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 item,
                 [asset],
                 self.tr(
-                    "The file {key} is not optimized for remote access. {download} "
+                    "The file {key} is not optimized for remote access. Download it "
                     "for faster browsing. Access over the internet can take "
                     "several minutes for each interaction with the map."
-                ),
+                ).format(key=html.escape(asset.key)),
                 self.tr("File not optimized for remote access"),
                 lambda: self._add_asset(item, asset),
                 size=asset.size or 0,
@@ -889,17 +889,57 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         add_layer(task.layer)
 
     def _ask_slow_raster(self, item: Item, asset: Asset, slow: SlowRaster) -> None:
+        if slow.jp2:
+            text = self.tr(
+                "The image {key} is in JP2 (JPEG 2000) format, which is slow to "
+                "read over the internet. QGIS may stop responding while it loads, "
+                "for example when you zoom. Download it for faster browsing."
+            )
+        else:
+            text = self.tr(
+                "The image {key} is not optimized for remote access. Download it "
+                "for faster browsing. Access over the internet can take several "
+                "minutes for each interaction with the map."
+            )
         self._ask_download(
             item,
             [asset],
-            self.tr(
-                "The image {key} is not optimized for remote access. {download} "
-                "for faster browsing. Access over the internet can take several "
-                "minutes for each interaction with the map."
-            ),
+            text.format(key=html.escape(asset.key)),
             self.tr("Image not optimized for remote access"),
             lambda: self._add_asset(item, asset, check_overviews=False),
             size=slow.size,
+        )
+
+    def _slow_bands_text(self, name: str, slow: dict[str, SlowRaster]) -> str:
+        """Notice for the slow bands, by asset key, of a composition or index."""
+        jp2 = [key for key, raster in slow.items() if raster.jp2]
+        if not jp2:
+            #: {name} is a composition or an index, {keys} a list of bands.
+            text = self.tr(
+                "Bands of {name} not optimized for remote access: {keys}. Download "
+                "them for faster browsing. Access over the internet can take "
+                "several minutes for each interaction with the map."
+            )
+        elif len(jp2) == len(slow):
+            #: {name} is a composition or an index, {keys} a list of bands.
+            text = self.tr(
+                "Bands of {name} in JP2 (JPEG 2000) format, which is slow to read "
+                "over the internet: {keys}. QGIS may stop responding while they "
+                "load, for example when you zoom. Download them for faster browsing."
+            )
+        else:
+            #: {name} is a composition or an index, {keys} a list of bands and
+            #: {jp2} the ones of that list in JP2 format.
+            text = self.tr(
+                "Bands of {name} not optimized for remote access: {keys}. These are "
+                "in JP2 (JPEG 2000) format, which is slow to read over the "
+                "internet: {jp2}. QGIS may stop responding while they load, for "
+                "example when you zoom. Download them all for faster browsing."
+            )
+        return text.format(
+            name=html.escape(name),
+            keys=html.escape(", ".join(slow)),
+            jp2=html.escape(", ".join(jp2)),
         )
 
     def _ask_download(
@@ -912,37 +952,17 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         *,
         size: int = 0,
         then: Callable[[], None] | None = None,
-        name: str = "",
     ) -> None:
         """The same notice for every file slow over the network: download it
         to the cache and then add it (or call `then` once all are in), or
-        open it remotely. `text` takes {key}, {keys}, {name} and {download}.
+        open it remotely.
         """
-        many = len(assets) > 1
+        message = f"<p>{text}</p>"
         if size:
-            download = (
-                self.tr("Download the files ({size})")
-                if many
-                else self.tr("Download the file ({size})")
-            ).format(size=QgsFileUtils.representFileSize(size))
-        else:
-            download = (
-                self.tr("Download the files") if many else self.tr("Download the file")
+            total = self.tr("Download size: {size}").format(
+                size=QgsFileUtils.representFileSize(size)
             )
-        keys = [html.escape(a.key) for a in assets]
-        joined = (
-            self.tr("{first} and {last}").format(
-                first=", ".join(keys[:-1]), last=keys[-1]
-            )
-            if many
-            else keys[0]
-        )
-        message = text.format(
-            key=keys[0],
-            keys=joined,
-            name=html.escape(name),
-            download=f"<b>{download}</b>",
-        )
+            message += f"<p>{total}</p>"
 
         def start_download() -> None:
             started = self.download_selection(item, assets, to_cache=True)
@@ -957,7 +977,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
 
         # Stays until a choice; closing it cancels.
         self.notice.show_notice(
-            f"<p>{message}</p>",
+            message,
             Qgis.MessageLevel.Warning,
             title=title,
             choices=[
@@ -1123,46 +1143,15 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         if task.slow and item is not None and product is not None and assets:
             slow_assets = [assets[i] for i, _slow in task.slow]
             sizes = [s.size for _i, s in task.slow]
-            text = (
-                self.tr(
-                    "The bands {keys} of the index {name} are not optimized for "
-                    "remote access. {download} for faster browsing. Access over "
-                    "the internet can take several minutes for each interaction "
-                    "with the map."
-                )
-                if product.is_index
-                else self.tr(
-                    "The bands {keys} of the composition {name} are not optimized "
-                    "for remote access. {download} for faster browsing. Access "
-                    "over the internet can take several minutes for each "
-                    "interaction with the map."
-                )
-            )
-            if len(slow_assets) == 1:
-                text = (
-                    self.tr(
-                        "The band {key} of the index {name} is not optimized for "
-                        "remote access. {download} for faster browsing. Access "
-                        "over the internet can take several minutes for each "
-                        "interaction with the map."
-                    )
-                    if product.is_index
-                    else self.tr(
-                        "The band {key} of the composition {name} is not optimized "
-                        "for remote access. {download} for faster browsing. Access "
-                        "over the internet can take several minutes for each "
-                        "interaction with the map."
-                    )
-                )
+            slow = {assets[i].key: raster for i, raster in task.slow}
             self._ask_download(
                 item,
                 slow_assets,
-                text,
+                self._slow_bands_text(product.name, slow),
                 self.tr("Image not optimized for remote access"),
                 lambda: self._add_bands(item, product, assets, check_overviews=False),
                 size=sum(sizes) if all(sizes) else 0,
                 then=lambda: self._add_bands(item, product, assets),
-                name=product.name,
             )
             return
         if task.denied:

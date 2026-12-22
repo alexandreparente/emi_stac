@@ -2,7 +2,9 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
 import numpy as np
@@ -198,6 +200,132 @@ def test_slow_remote_raster(tmp_path):
     # Only the missing overviews start the notice.
     assert slow_remote_raster(raster("ovr.tif", 3000, overviews=True)) is None
     assert slow_remote_raster(raster("small.tif", 2048)) is None
+
+
+@pytest.fixture
+def big_jp2(tmp_path):
+    source = gdal.GetDriverByName("MEM").Create("", 3000, 600, 1, gdal.GDT_Byte)
+    path = str(tmp_path / "big.jp2")
+    gdal.GetDriverByName("JP2OpenJPEG").CreateCopy(path, source)
+    return path
+
+
+def test_jp2_is_slow_even_with_overviews(big_jp2, tmp_path):
+    from emi_stac.core.layers import slow_remote_raster
+
+    dataset = gdal.Open(big_jp2)
+    assert dataset.GetRasterBand(1).GetOverviewCount() > 0
+    slow = slow_remote_raster(big_jp2)
+    assert slow.jp2
+    assert slow.size > 0
+
+    small = str(tmp_path / "small.jp2")
+    gdal.Translate(small, dataset, format="JP2OpenJPEG", width=1500, height=300)
+    assert slow_remote_raster(small) is None
+
+
+def test_local_jp2_opens_without_asking(big_jp2):
+    from emi_stac.models.asset import Asset
+    from emi_stac.tasks.layer_task import LayerTask
+    from emi_stac.utils.authentication import ConnectionAuth
+
+    asset = Asset("TCI", "s3://eodata/big.jp2", media_type="image/jp2")
+    task = LayerTask("x TCI", asset, ConnectionAuth(), big_jp2, check_overviews=True)
+    task.finished(task.run())
+    assert task.slow is None
+    assert task.layer is not None
+
+
+@pytest.fixture
+def file_server(tmp_path):
+    """Serves tmp_path with the range requests GDAL needs."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_HEAD(self):
+            self.reply(body=False)
+
+        def do_GET(self):
+            self.reply()
+
+        def reply(self, *, body=True):
+            path = tmp_path / self.path.lstrip("/")
+            if not path.is_file():
+                self.send_error(404)
+                return
+            data = path.read_bytes()
+            asked = self.headers.get("Range")
+            self.send_response(206 if asked else 200)
+            if asked:
+                first, last = asked.removeprefix("bytes=").split("-")
+                end = min(int(last or len(data)), len(data) - 1)
+                total = len(data)
+                self.send_header("Content-Range", f"bytes {first}-{end}/{total}")
+                data = data[int(first) : end + 1]
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            if body:
+                self.wfile.write(data)
+
+        def log_message(self, *_args):
+            pass
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_port}"
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def test_remote_jp2_asks_and_remote_cog_opens(big_jp2, tmp_path, file_server):
+    from emi_stac.models.asset import Asset
+    from emi_stac.tasks.layer_task import LayerTask
+    from emi_stac.utils.authentication import ConnectionAuth
+
+    cog = str(tmp_path / "big.tif")
+    gdal.Translate(cog, big_jp2, format="COG")
+    assert gdal.Open(cog).GetRasterBand(1).GetOverviewCount() > 0
+
+    def run(name, media_type):
+        asset = Asset("TCI", f"{file_server}/{name}", media_type=media_type)
+        task = LayerTask("x TCI", asset, ConnectionAuth(), check_overviews=True)
+        task.finished(task.run())
+        return task
+
+    task = run("big.jp2", "image/jp2")
+    assert task.slow is not None
+    assert task.slow.jp2
+    assert task.layer is None
+    task = run("big.tif", "image/tiff; application=geotiff")
+    assert task.slow is None
+    assert task.layer is not None
+
+
+def test_remote_jp2_notice_names_the_format(dock):
+    from emi_stac.core.layers import SlowRaster
+    from emi_stac.models.asset import Asset
+
+    asset = Asset("TCI", "s3://eodata/big.jp2", media_type="image/jp2")
+    item = Item.from_dict({"id": "s2", "collection": "c", "assets": {}})
+    dock._ask_slow_raster(item, asset, SlowRaster(10980, 10980, 0, jp2=True))
+    _choose(dock, "Cancel", "TCI", "JP2 (JPEG 2000)")
+    dock._ask_slow_raster(item, asset, SlowRaster(10980, 10980, 0))
+    card = _choose(dock, "Cancel", "TCI", "not optimized")
+    assert "JP2" not in card.text.text()
+
+
+def test_bands_notice_tells_the_jp2_ones(dock):
+    from emi_stac.core.layers import SlowRaster
+
+    plain = SlowRaster(9000, 9000, 0)
+    jp2 = SlowRaster(9000, 9000, 0, jp2=True)
+    assert "JP2" not in dock._slow_bands_text("NDVI", {"B8": plain, "B4": plain})
+    text = dock._slow_bands_text("NDVI", {"B8": jp2, "B4": jp2})
+    assert "NDVI in JP2 (JPEG 2000) format" in text
+    assert "B8, B4" in text
+    text = dock._slow_bands_text("NDVI", {"B8": plain, "B4": jp2})
+    assert "remote access: B8, B4." in text
+    assert "internet: B4." in text
 
 
 def _choose(dock, choice, *names):
