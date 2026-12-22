@@ -5,7 +5,6 @@
 """Layer URIs, asset loading and the footprint layer. Main thread only."""
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 from osgeo import gdal
@@ -507,7 +506,3 @@ class Highlighter:
     def remove(self) -> None:
         self.band.reset(Qgis.GeometryType.Polygon)
         self.canvas.scene().removeItem(self.band)
-
-
-def local_file_exists(path: Path) -> bool:
-    return path.is_file() and path.stat().st_size > 0

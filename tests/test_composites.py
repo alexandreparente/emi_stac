@@ -222,7 +222,7 @@ def test_eye_uses_the_users_natural_color_before_common_names():
 
 
 def test_eye_opens_the_first_data_raster_in_grey():
-    from emi_stac.core.composites import can_view, natural_color
+    from emi_stac.core.composites import eye_assets, natural_color
 
     item = _eye_item(
         {
@@ -234,15 +234,15 @@ def test_eye_opens_the_first_data_raster_in_grey():
     image, bands, _reason = natural_color(item)
     assert image.key == "SAR_VV"
     assert bands == []
-    assert can_view(item)
+    assert eye_assets(item)
 
 
 def test_eye_is_grey_without_rasters():
-    from emi_stac.core.composites import can_view, natural_color
+    from emi_stac.core.composites import eye_assets, natural_color
 
     item = _eye_item({"thumbnail": _eye_band("thumb", roles=("thumbnail",))})
     image, bands, reason = natural_color(item)
     assert image is None
     assert bands == []
     assert reason
-    assert not can_view(item)
+    assert not eye_assets(item)

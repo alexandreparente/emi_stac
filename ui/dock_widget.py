@@ -32,6 +32,7 @@ from emi_stac.core import access, connections, recipes
 from emi_stac.core.asset_service import (
     can_load,
     destination_path,
+    local_copy,
     needs_download_to_load,
     safe_name,
 )
@@ -43,7 +44,6 @@ from emi_stac.core.layers import (
     SlowRaster,
     add_layer,
     gdal_path,
-    local_file_exists,
     needs_local_copy,
 )
 from emi_stac.core.queryables import (
@@ -117,9 +117,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.footprints = FootprintLayer(settings.footprint_color())
         self.highlighter = Highlighter(iface.mapCanvas(), settings.selected_color())
         self._pending_load: dict[str, tuple[Item, Asset]] = {}
-        # Download key -> composition or index waiting for its bands:
-        # (what adds it, keys still downloading), shared by its bands.
-        self._pending_product: dict[str, tuple[Callable[[], None], set[str]]] = {}
+        # Compositions and indices waiting for their bands: (what adds it,
+        # download keys still missing). A band can be in several of them.
+        self._pending_products: list[tuple[Callable[[], None], set[str]]] = []
         self._vrt_dir: Path | None = None
         self._shown_once = False
         self._build()
@@ -690,16 +690,6 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             settings.set_download_dir(directory)
         return directory
 
-    def _expand(self, item: Item, entries: list) -> list[Asset]:
-        assets: list[Asset] = []
-        for entry in entries:
-            for asset in (
-                product_assets(item, entry) if isinstance(entry, Recipe) else [entry]
-            ):
-                if asset not in assets:
-                    assets.append(asset)
-        return assets
-
     def download_selection(
         self,
         item: Item,
@@ -708,7 +698,15 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         ask_folder: bool = False,
         to_cache: bool = False,
     ) -> list[str]:
-        assets = [a for a in self._expand(item, entries) if a.is_downloadable]
+        """Downloads files, and the bands of compositions and indices; each
+        entry is then added to the map, not the bands of a product."""
+        products = {e.key: e for e in entries if isinstance(e, Recipe)}
+        bands = {key: product_assets(item, p) for key, p in products.items()}
+        chosen = [e for e in entries if not isinstance(e, Recipe)]
+        assets: list[Asset] = []
+        for asset in (*chosen, *(a for found in bands.values() for a in found)):
+            if asset.is_downloadable and asset not in assets:
+                assets.append(asset)
         refused = [a for a in assets if self._refused(item, [a], warn=False)]
         if refused:
             names = ", ".join(a.key for a in refused)
@@ -725,6 +723,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         if not directory:
             return []
         targets = [(a, destination_path(directory, item, a)) for a in assets]
+        paths = {a.key: str(p) for a, p in targets}
         existing = [p for _a, p in targets if p.exists()]
         if existing:
             answer = QMessageBox.question(
@@ -751,8 +750,14 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             if self.downloads.enqueue(request):
                 keys.append(request.key)
                 # Loadable files go to the map once downloaded.
-                if can_load(asset):
+                if asset in chosen and can_load(asset):
                     self._pending_load[request.key] = (item, asset)
+        for key, product in products.items():
+            if all(a.key in paths for a in bands[key]):
+                self._add_when_downloaded(
+                    lambda product=product: self.add_product(item, product),
+                    {paths[a.key] for a in bands[key]},
+                )
         if keys:
             self.message(
                 self.tr("{n} download(s) started.").format(n=len(keys)),
@@ -760,17 +765,33 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             )
         return keys
 
+    def _add_when_downloaded(self, then: Callable[[], None], keys: set[str]) -> None:
+        """Calls `then` once the downloads are in; now if none is running."""
+        waiting = {key for key in keys if self.downloads.is_active(key)}
+        if waiting:
+            self._pending_products.append((then, waiting))
+        else:
+            then()
+
+    def _advance_products(self, key: str, *, ok: bool) -> None:
+        """Adds the products whose last band arrived; drops them on failure."""
+        ready = []
+        for pending in [p for p in self._pending_products if key in p[1]]:
+            then, waiting = pending
+            waiting.discard(key)
+            if not ok or not waiting:
+                self._pending_products.remove(pending)
+            if ok and not waiting:
+                ready.append(then)
+        for then in ready:
+            then()
+
     def _on_download_finished(self, result) -> None:
         pending = self._pending_load.pop(result.request.key, None)
-        product = self._pending_product.pop(result.request.key, None)
-        if product is not None:
-            then, waiting = product
-            waiting.discard(result.request.key)
-            if not result.ok:
-                for key in waiting:  # the other bands no longer add it
-                    self._pending_product.pop(key, None)
-            elif not waiting:
-                then()
+        if result.ok:  # the file on disk can enable the eye and Add to map
+            self.view.refresh_actions()
+            self.details.refresh_actions()
+        self._advance_products(result.request.key, ok=result.ok)
         if not result.ok:
             if result.denied:
                 self._warn_denied(result.request.label, result.denied, download=True)
@@ -818,16 +839,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 Qgis.MessageLevel.Info,
             )
 
-    def _local_copy(self, item: Item, asset: Asset) -> Path | None:
-        """Downloaded or cached copy of the asset, if there is one."""
-        for directory in (settings.cache_dir(), settings.download_dir()):
-            local = destination_path(directory, item, asset) if directory else None
-            if local is not None and local_file_exists(local):
-                return local
-        return None
-
     def load_asset(self, item: Item, asset: Asset) -> None:
-        local = self._local_copy(item, asset)
+        local = local_copy(item, asset)
         if local is not None:
             self._add_asset(item, asset, str(local))
             return
@@ -955,7 +968,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     ) -> None:
         """The same notice for every file slow over the network: download it
         to the cache and then add it (or call `then` once all are in), or
-        open it remotely.
+        open it remotely, unless the settings do not let images do it.
         """
         message = f"<p>{text}</p>"
         if size:
@@ -970,20 +983,20 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 for key in started:
                     self._pending_load[key] = (item, assets[0])
                 return
-            waiting = set(started)
             for key in started:
                 self._pending_load.pop(key, None)  # the bands are not added alone
-                self._pending_product[key] = (then, waiting)
+            if started:
+                self._pending_products.append((then, set(started)))
 
+        choices = [(self.tr("Download"), start_download)]
+        if not (settings.remote_cog_only() and all(a.is_raster for a in assets)):
+            choices.append((self.tr("Open remotely"), open_remotely))
         # Stays until a choice; closing it cancels.
         self.notice.show_notice(
             message,
             Qgis.MessageLevel.Warning,
             title=title,
-            choices=[
-                (self.tr("Download"), start_download),
-                (self.tr("Open remotely"), open_remotely),
-            ],
+            choices=choices,
         )
 
     def _refused(
@@ -1066,10 +1079,6 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             self.message(reason, Qgis.MessageLevel.Warning)
 
     def add_product(self, item: Item, product: Recipe) -> None:
-        natural = recipes.builtin(recipes.RGB, "natural_color")
-        if product.key == natural.key and not recipes.is_modified(product):
-            self.view_item(item)
-            return
         assets = product_assets(item, product)
         if not assets:
             self.message(
@@ -1091,7 +1100,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     ) -> None:
         """Builds the composition or index VRT of the bands, reading the ones
         already downloaded or cached from disk."""
-        locals_ = [self._local_copy(item, a) for a in assets]
+        locals_ = [local_copy(item, a) for a in assets]
         remote = [a for a, local in zip(assets, locals_, strict=True) if local is None]
         if self._refused(item, remote, product.name):
             return
@@ -1178,6 +1187,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.footprints.set_color(settings.footprint_color())
         self.highlighter.set_color(settings.selected_color())
         self.details.refresh_products()
+        self.view.refresh_actions()
 
     def shutdown(self) -> None:
         self.session.shutdown()

@@ -815,6 +815,11 @@
         <source>{n} selected</source>
         <translation>{n} selecionadas</translation>
     </message>
+    <message>
+        <location filename="../ui/product_details.py" line="417" />
+        <source>Not optimized for remote access (non-COG): {keys}. Use Download to add the selection to the map.</source>
+        <translation>Não otimizado para acesso remoto (não COG): {keys}. Use Baixar para adicionar a seleção ao mapa.</translation>
+    </message>
 </context><context>
     <name>ProviderDelegate</name>
     <message>
@@ -980,6 +985,11 @@
         <location filename="../ui/results_view.py" line="97" />
         <source>Nothing to show in natural color: no image or red, green and blue bands.</source>
         <translation>Nada para exibir em cor natural: sem imagem nem bandas vermelha, verde e azul.</translation>
+    </message>
+    <message>
+        <location filename="../ui/results_view.py" line="115" />
+        <source>Image not optimized for remote access (non-COG). Download it to view it on the map.</source>
+        <translation>Imagem não otimizada para acesso remoto (não COG). Baixe-a para ver no mapa.</translation>
     </message>
 </context><context>
     <name>SearchPanel</name>
@@ -1179,5 +1189,15 @@
         <location filename="../ui/settings_dialog.py" line="92" />
         <source>Indices</source>
         <translation>Índices</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="72" />
+        <source>Disable remote access to non-COG images</source>
+        <translation>Desabilitar acesso remoto a imagens não COG</translation>
+    </message>
+    <message>
+        <location filename="../ui/settings_dialog.py" line="77" />
+        <source>Images the catalog does not declare as COG (Cloud Optimized GeoTIFF), such as JP2 and plain GeoTIFF, can only be added to the map after download. Uncheck to open them over the internet, which can be slow and freeze QGIS.</source>
+        <translation>Imagens que o catálogo não declara como COG (Cloud Optimized GeoTIFF), como JP2 e GeoTIFF comum, só podem ser adicionadas ao mapa depois de baixadas. Desmarque para abri-las pela internet, o que pode ser lento e travar o QGIS.</translation>
     </message>
 </context></TS>

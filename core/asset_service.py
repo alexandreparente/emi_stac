@@ -9,6 +9,7 @@ from pathlib import Path
 
 from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
+from emi_stac.utils import settings
 
 _UNSAFE = re.compile(r"[^\w.\-]+")
 
@@ -38,6 +39,32 @@ def destination_path(base_dir: str, item: Item, asset: Asset) -> Path:
         / safe_name(item.id)
         / safe_name(asset.file_name)
     )
+
+
+def local_copy(item: Item, asset: Asset) -> Path | None:
+    """Downloaded or cached copy of the asset, if there is one."""
+    for directory in (settings.cache_dir(), settings.download_dir()):
+        path = destination_path(directory, item, asset) if directory else None
+        if path is not None and path.is_file() and path.stat().st_size > 0:
+            return path
+    return None
+
+
+def download_first(item: Item, assets: list[Asset]) -> list[Asset]:
+    """Images the settings do not let open remotely and that are not on disk.
+
+    Told by the metadata alone, so that the buttons cost no request.
+    """
+    if not settings.remote_cog_only():
+        return []
+    return [
+        a
+        for a in assets
+        if a.is_raster
+        and needs_download_to_load(a)
+        and not a.is_small_raster
+        and local_copy(item, a) is None
+    ]
 
 
 FORMAT_LABELS = {

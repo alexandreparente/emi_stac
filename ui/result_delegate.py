@@ -8,7 +8,8 @@ from qgis.PyQt.QtCore import QLocale, QPoint, QRect, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QFont, QIcon, QPalette
 from qgis.PyQt.QtWidgets import QStyle, QStyledItemDelegate
 
-from emi_stac.core.composites import can_view
+from emi_stac.core.asset_service import download_first
+from emi_stac.core.composites import eye_assets
 from emi_stac.models.item import Item
 from emi_stac.ui.results_model import ITEM_ROLE, STATE_NONE, THUMBNAIL_STATE_ROLE
 from emi_stac.ui.widgets.action_list import (
@@ -29,6 +30,10 @@ CLOUD_GAP = 4
 ACTION_VIEW = "view"
 ACTION_DOWNLOAD = "download"
 ACTIONS = (ACTION_VIEW, ACTION_DOWNLOAD)
+# What the eye can do for an item.
+VIEW_READY = "ready"
+VIEW_NOTHING = "nothing"
+VIEW_DOWNLOAD_FIRST = "download_first"
 
 
 def date_text(item: Item) -> str:
@@ -67,15 +72,27 @@ class ResultDelegate(QStyledItemDelegate):
         }
         self.cloud_icon = icon("cloud")
         self.hover: tuple[int, str] | None = None
-        self._viewable: dict[str, bool] = {}
+        self._view_states: dict[str, str] = {}
 
     def enabled(self, item: Item, action: str) -> bool:
-        """The eye is grey when the item has no image or RGB bands to open."""
-        if action != ACTION_VIEW:
-            return True
-        if item.uid not in self._viewable:
-            self._viewable[item.uid] = can_view(item)
-        return self._viewable[item.uid]
+        return action != ACTION_VIEW or self.view_state(item) == VIEW_READY
+
+    def view_state(self, item: Item) -> str:
+        """The eye is grey unless this is VIEW_READY."""
+        if item.uid not in self._view_states:
+            assets = eye_assets(item)
+            if not assets:
+                state = VIEW_NOTHING
+            elif download_first(item, assets):
+                state = VIEW_DOWNLOAD_FIRST
+            else:
+                state = VIEW_READY
+            self._view_states[item.uid] = state
+        return self._view_states[item.uid]
+
+    def reset_view_states(self) -> None:
+        """To call when the settings or the files on disk change."""
+        self._view_states.clear()
 
     def sizeHint(self, option, index) -> QSize:  # noqa: ARG002
         return QSize(option.rect.width(), ROW_HEIGHT)
