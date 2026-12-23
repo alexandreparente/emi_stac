@@ -128,7 +128,6 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self._matched: int | None = None  # images found by the search
         self._urls_renewed = False
         self._vrt_dir: Path | None = None
-        self._shown_once = False
         self._build()
         self._connect()
 

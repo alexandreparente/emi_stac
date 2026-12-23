@@ -67,7 +67,6 @@ class Band:
     name: str = ""
     common_name: str = ""
     description: str = ""
-    center_wavelength: float | None = None
     gsd: float | None = None
     data_type: str = ""
     nodata: float | None = None
@@ -82,9 +81,6 @@ class Band:
                 data.get("eo:common_name") or data.get("common_name") or ""
             ),
             description=str(data.get("description") or ""),
-            center_wavelength=_first_number(
-                data.get("eo:center_wavelength"), data.get("center_wavelength")
-            ),
             gsd=_first_number(
                 data.get("gsd"),
                 data.get("raster:spatial_resolution"),

@@ -262,10 +262,6 @@ class FilterDialog(TranslatableMixin, QDialog):
         self.clear_form()
 
     @property
-    def ok_button(self) -> QPushButton:
-        return self.buttons.button(QDialogButtonBox.StandardButton.Ok)
-
-    @property
     def reset_button(self) -> QPushButton:
         return self.buttons.button(QDialogButtonBox.StandardButton.Reset)
 

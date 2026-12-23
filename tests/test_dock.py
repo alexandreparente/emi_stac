@@ -16,6 +16,7 @@ from qgis.core import (
     QgsProject,
     QgsSingleBandPseudoColorRenderer,
 )
+from qgis.PyQt.QtWidgets import QDialogButtonBox
 from qgis.testing.mocked import get_iface
 
 from emi_stac.core import recipes
@@ -881,7 +882,7 @@ def test_filter_button_and_dialog(dock, monkeypatch):
 
     searches = []
     monkeypatch.setattr(dock, "search", lambda: searches.append(1))
-    dialog.ok_button.click()
+    dialog.buttons.button(QDialogButtonBox.StandardButton.Ok).click()
     expected = [
         Condition("sat:relative_orbit", ">=", 50),
         Condition("sat:orbit_state", "=", "descending"),
@@ -904,7 +905,7 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     dialog = dock._filter_dialog
     dialog.reset_button.click()
     assert dialog.conditions() == []
-    dialog.ok_button.click()
+    dialog.buttons.button(QDialogButtonBox.StandardButton.Ok).click()
     assert dock.active_filters() == []
     assert not dock.filter_button.isChecked()
 

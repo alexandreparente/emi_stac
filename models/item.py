@@ -39,7 +39,6 @@ class Item:
     properties: dict = field(default_factory=dict)
     assets: dict[str, Asset] = field(default_factory=dict)
     links: list[Link] = field(default_factory=list)
-    stac_version: str = ""
     stac_extensions: list[str] = field(default_factory=list)
     raw: dict = field(default_factory=dict, repr=False)
 
@@ -66,7 +65,6 @@ class Item:
             properties=data.get("properties") or {},
             assets=assets,
             links=links,
-            stac_version=str(data.get("stac_version") or ""),
             stac_extensions=list(data.get("stac_extensions") or []),
             raw=data,
         )
