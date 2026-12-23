@@ -68,10 +68,15 @@ a:visited {
   white-space: normal;
 }
 
-/* Lato everywhere: the other font of the theme is not shipped. */
+/* System font; only the icon font of the theme is published. */
+body,
+h1, h2, h3, h4, h5, h6, legend,
 .rst-content .toctree-wrapper > p.caption,
-h1, h2, h3, h4, h5, h6, legend {
-  font-family: Lato, "Helvetica Neue", Arial, sans-serif;
+.rst-content .guilabel,
+.rst-content .menuselection,
+.btn,
+input[type="text"] {
+  font-family: system-ui, sans-serif;
 }
 
 .languages {

@@ -182,6 +182,8 @@ def translate(locale=None):
 
 DOCS_DIR = os.path.join(REPO_ROOT, "docs")
 HELP_SOURCE_LANGUAGE = "en"
+# The text uses the system font (docs/static/emistac.css).
+HELP_ICON_FONT = "fontawesome-webfont.woff2"
 
 
 def docs():
@@ -225,6 +227,9 @@ def docs():
             [*build, "-b", "html", "-D", f"language={language}", DOCS_DIR, html_dir],
             check=True,
         )
+        for font in glob.glob(os.path.join(html_dir, "_static/css/fonts/*")):
+            if os.path.basename(font) != HELP_ICON_FONT:
+                os.remove(font)
     print(f"Help built: {os.path.join(site_dir, 'index.html')}")
 
 
