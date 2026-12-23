@@ -6,11 +6,12 @@
 
 import threading
 import time
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from qgis.core import QgsFeedback
+from qgis.PyQt.QtCore import QCoreApplication
 
-from emi_stac.models.item import Item
+from emi_stac.models.item import Item, parse_datetime
 from emi_stac.utils.authentication import ConnectionAuth
 from emi_stac.utils.network import StacError, request_json
 
@@ -29,6 +30,16 @@ class UrlSigner:
 
     def sign_href(self, href: str, feedback: QgsFeedback | None = None) -> str:
         raise NotImplementedError
+
+    def needs_refresh(self, href: str) -> bool:  # noqa: ARG002
+        """Whether a signed href has expired, or is about to."""
+        return False
+
+    def refresh_href(self, href: str, feedback: QgsFeedback | None = None) -> str:
+        """The href signed again when it needs it."""
+        if not self.needs_refresh(href):
+            return href
+        return self.sign_href(href.split("?", 1)[0], feedback)
 
     def sign_items(
         self, items: list[Item], feedback: QgsFeedback | None = None
@@ -60,11 +71,24 @@ class PlanetaryComputerSigner(UrlSigner):
         )
         token = str((data or {}).get("token") or "")
         if not token:
-            message = "Planetary Computer did not return a SAS token."
+            message = QCoreApplication.translate(
+                "EmiSTAC", "Planetary Computer did not return a SAS token."
+            )
             raise StacError(message)
+        expiry = parse_datetime(data.get("msft:expiry"))
+        expires = expiry.timestamp() if expiry else time.time() + DEFAULT_TOKEN_TTL_S
         with self._lock:
-            self._tokens[key] = (token, time.time() + DEFAULT_TOKEN_TTL_S)
+            self._tokens[key] = (token, expires)
         return token
+
+    def needs_refresh(self, href: str) -> bool:
+        parts = urlsplit(href)
+        if not (parts.hostname or "").endswith(BLOB_SUFFIX) or "sig=" not in (
+            parts.query
+        ):
+            return False
+        expiry = parse_datetime(parse_qs(parts.query).get("se", [""])[0])
+        return expiry is not None and expiry.timestamp() - TOKEN_MARGIN_S < time.time()
 
     def sign_href(self, href: str, feedback: QgsFeedback | None = None) -> str:
         parts = urlsplit(href)
@@ -85,3 +109,13 @@ _SIGNERS: list[UrlSigner] = [PlanetaryComputerSigner()]
 
 def signer_for(catalog_url: str) -> UrlSigner | None:
     return next((s for s in _SIGNERS if s.applies_to(catalog_url)), None)
+
+
+def needs_refresh(href: str) -> bool:
+    return any(s.needs_refresh(href) for s in _SIGNERS)
+
+
+def refresh_href(href: str, feedback: QgsFeedback | None = None) -> str:
+    for signer in _SIGNERS:
+        href = signer.refresh_href(href, feedback)
+    return href

@@ -56,6 +56,7 @@ from emi_stac.core.search_service import sort_items
 from emi_stac.core.session import StacSession
 from emi_stac.core.storage import apply_storage, needs_credentials
 from emi_stac.core.thumbnail_loader import ThumbnailLoader
+from emi_stac.core.url_signing import needs_refresh
 from emi_stac.models.asset import Asset
 from emi_stac.models.catalog import CloudFilterMode, ItemPage
 from emi_stac.models.item import Item
@@ -63,6 +64,7 @@ from emi_stac.models.search_params import Condition, SortOrder
 from emi_stac.tasks.base_task import TaskRegistry
 from emi_stac.tasks.download_task import start_download_task
 from emi_stac.tasks.layer_task import LayerTask
+from emi_stac.tasks.sign_task import SignTask
 from emi_stac.tasks.vrt_task import VrtTask
 from emi_stac.ui.filter_dialog import FilterDialog, describe
 from emi_stac.ui.product_details import ProductDetails
@@ -113,6 +115,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             settings.inactivity_timeout_s(),
             start_download_task,
             self,
+            prepare=self._prepare_download,
         )
         self.footprints = FootprintLayer(settings.footprint_color())
         self.highlighter = Highlighter(iface.mapCanvas(), settings.selected_color())
@@ -120,6 +123,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         # Compositions and indices waiting for their bands: (what adds it,
         # download keys still missing). A band can be in several of them.
         self._pending_products: list[tuple[Callable[[], None], set[str]]] = []
+        self._urls_renewed = False
         self._vrt_dir: Path | None = None
         self._shown_once = False
         self._build()
@@ -765,6 +769,22 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             )
         return keys
 
+    def _prepare_download(
+        self, request: DownloadRequest, start: Callable[[], None]
+    ) -> None:
+        """A download may wait in the queue longer than its URL is valid."""
+        if not needs_refresh(request.url):
+            start()
+            return
+
+        def on_done(task: SignTask) -> None:
+            request.url = (task.result or {}).get(request.url, request.url)
+            start()
+
+        task = SignTask([request.url])
+        task.done.connect(on_done)
+        self.registry.start(task)
+
     def _add_when_downloaded(self, then: Callable[[], None], keys: set[str]) -> None:
         """Calls `then` once the downloads are in; now if none is running."""
         waiting = {key for key in keys if self.downloads.is_active(key)}
@@ -824,6 +844,32 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
 
     # add to map
 
+    def _renew_urls(self, assets: list[Asset], then: Callable[[], None]) -> bool:
+        """True when signed URLs expired: `then` runs once they are renewed."""
+        expired = [a for a in assets if needs_refresh(a.href)]
+        if not expired or self._urls_renewed:
+            return False
+
+        def on_done(task: SignTask) -> None:
+            if task.was_canceled:
+                return
+            if task.error or not task.result:
+                self.message(task.error, Qgis.MessageLevel.Critical)
+                return
+            for asset in expired:
+                asset.href = task.result.get(asset.href, asset.href)
+            # Once only, or a wrong system clock would renew them forever.
+            self._urls_renewed = True
+            try:
+                then()
+            finally:
+                self._urls_renewed = False
+
+        task = SignTask([a.href for a in expired])
+        task.done.connect(on_done)
+        self.registry.start(task)
+        return True
+
     def add_selection(self, item: Item, assets: list[Asset], products: list) -> None:
         skipped = [a.key for a in assets if not can_load(a)]
         for asset in assets:
@@ -872,6 +918,11 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         check_overviews: bool = True,
     ) -> None:
         if local_path is None and self._refused(item, [asset], asset.key):
+            return
+        if local_path is None and self._renew_urls(
+            [asset],
+            lambda: self._add_asset(item, asset, check_overviews=check_overviews),
+        ):
             return
         task = LayerTask(
             f"{item.id} {asset.key}",
@@ -1103,6 +1154,13 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         locals_ = [local_copy(item, a) for a in assets]
         remote = [a for a, local in zip(assets, locals_, strict=True) if local is None]
         if self._refused(item, remote, product.name):
+            return
+        if self._renew_urls(
+            remote,
+            lambda: self._add_bands(
+                item, product, assets, check_overviews=check_overviews
+            ),
+        ):
             return
         for asset in remote:
             if asset.href.startswith(("http://", "https://")):
