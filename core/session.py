@@ -99,6 +99,11 @@ class StacSession(QObject):
         if self.connection is None:
             return False
         self.signer = signer_for(self.connection.url)
+        if force:
+            url = self.connection.url
+            self._queryables = {
+                k: found for k, found in self._queryables.items() if k[0] != url
+            }
         key = (self.connection.name, self.connection.url)
         cached = None if force else self._catalog_cache.get(key)
         if cached is not None:
@@ -173,7 +178,8 @@ class StacSession(QObject):
         if task.was_canceled:
             return
         found = task.result or []
-        self._queryables[key] = found
+        if not task.error:
+            self._queryables[key] = found
         if self.connection is not None and self.connection.url == key[0]:
             self.queryables_loaded.emit(task.collection_id, found)
 

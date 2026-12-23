@@ -40,6 +40,8 @@ KNOWN_KINDS = {
     "view:sun_azimuth": NUMBER,
     "view:sun_elevation": NUMBER,
 }
+# Answers of a catalog without queryables; other errors may be temporary.
+UNSUPPORTED_STATUSES = (400, 404, 405, 501)
 QUERYABLES_RELS = ("http://www.opengis.net/def/rel/ogc/1.0/queryables", "queryables")
 
 # CQL2 operators; strings and lists only compare for equality.
@@ -144,8 +146,10 @@ def fetch_queryables(
         return []
     try:
         schema = request_json(url, auth, feedback=feedback)
-    except StacError:
-        return []
+    except StacError as exc:
+        if exc.status in UNSUPPORTED_STATUSES:
+            return []
+        raise
     return parse_queryables(schema) if isinstance(schema, dict) else []
 
 

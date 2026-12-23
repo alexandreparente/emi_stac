@@ -141,6 +141,10 @@ GDAL_NETWORK_OPTIONS = {
 }
 
 
+# Path prefix -> headers set on it, kept in memory only.
+_registered: dict[str, str] = {}
+
+
 def register_gdal_credentials(url: str, auth: ConnectionAuth) -> bool:
     """Scope retries and credentials to the asset host.
 
@@ -150,6 +154,13 @@ def register_gdal_credentials(url: str, auth: ConnectionAuth) -> bool:
         return False
     prefix = gdal_path_prefix(url)
     credentials = gdal_options(url, auth)
-    for key, val in {**GDAL_NETWORK_OPTIONS, **credentials}.items():
+    for key, val in GDAL_NETWORK_OPTIONS.items():
         gdal.SetPathSpecificOption(prefix, key, val)
+    headers = credentials.get("GDAL_HTTP_HEADERS", "")
+    if headers != _registered.get(prefix, ""):
+        # None drops the headers of an authentication that was removed.
+        gdal.SetPathSpecificOption(prefix, "GDAL_HTTP_HEADERS", headers or None)
+        # GDAL remembers refused files and would not ask for them again.
+        gdal.VSICurlPartialClearCache(prefix)
+        _registered[prefix] = headers
     return bool(credentials)
