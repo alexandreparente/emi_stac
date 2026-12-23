@@ -32,6 +32,25 @@ IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 # Largest raster preview (pixels per side, or bytes) fetched as a thumbnail.
 SMALL_RASTER_PIXELS = 1024
 SMALL_RASTER_BYTES = 2_000_000
+# For addresses without a file name, such as the OData ".../$value".
+MIME_EXTENSIONS = {
+    "application/geo+json": ".geojson",
+    "application/geopackage+sqlite3": ".gpkg",
+    "application/json": ".json",
+    "application/vnd.apache.parquet": ".parquet",
+    "application/vnd.flatgeobuf": ".fgb",
+    "application/vnd.laszip+copc": ".copc.laz",
+    "application/x-hdf": ".h5",
+    "application/x-netcdf": ".nc",
+    "application/xml": ".xml",
+    "application/zip": ".zip",
+    "image/jp2": ".jp2",
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/tiff": ".tif",
+    "image/vnd.stac.geotiff": ".tif",
+    "text/xml": ".xml",
+}
 # Multi-file stores that cannot be fetched as a single file.
 NOT_DOWNLOADABLE = ("zarr", "tiledb")
 
@@ -150,7 +169,15 @@ class Asset:
     @property
     def file_name(self) -> str:
         name = PurePosixPath(urlsplit(self.href).path).name
-        return name or self.key
+        if name and not name.startswith("$"):
+            return name
+        local = PurePosixPath(str(self.raw.get("file:local_path") or "")).name
+        if local:
+            return local
+        extension = MIME_EXTENSIONS.get(self.mime, "")
+        if self.key.lower().endswith(extension):
+            return self.key
+        return self.key + extension
 
     @property
     def mime(self) -> str:
