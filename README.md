@@ -58,8 +58,14 @@ settings has an option to allow opening them remotely.
 New STAC connections can be created with **+** in the dock, which opens the STAC
 page of the Data Source Manager.
 
-The full user guide, in English and Portuguese, is at
-<https://alexandreparente.github.io/emi_stac/>.
+## Documentation
+
+The full user guide is available online at
+[alexandreparente.github.io/emi_stac](https://alexandreparente.github.io/emi_stac/),
+in English and Portuguese. It covers connections, searching, results, image
+details, compositions and indices, downloads, settings and troubleshooting.
+
+In QGIS, you can also open it from **Plugins > EmiSTAC > Help**.
 
 ## Requirements
 
