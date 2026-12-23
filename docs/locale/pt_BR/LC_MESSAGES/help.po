@@ -190,6 +190,16 @@ msgstr ""
 "O EmiSTAC lê as credenciais do QGIS quando precisa delas e não as guarda nas"
 " próprias configurações."
 
+#: connections.rst
+msgid ""
+"The credentials are also sent to the servers that hold the files listed by "
+"the catalog, which may not be the server of the catalog. Only set an "
+"authentication for catalogs you trust."
+msgstr ""
+"As credenciais também são enviadas aos servidores que guardam os arquivos "
+"listados pelo catálogo, que podem não ser o servidor do catálogo. Configure "
+"uma autenticação apenas para catálogos em que você confia."
+
 #: details.rst
 msgid "Image details"
 msgstr "Detalhes da imagem"

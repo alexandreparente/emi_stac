@@ -54,3 +54,7 @@ the access key, the secret key and the region given by the provider.
 
 EmiSTAC reads the credentials from QGIS when it needs them and does not keep
 them in its own settings.
+
+The credentials are also sent to the servers that hold the files listed by the
+catalog, which may not be the server of the catalog. Only set an
+authentication for catalogs you trust.

@@ -2,8 +2,12 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
+import pytest
+
+from emi_stac.core import queryables
 from emi_stac.core.capabilities import parse_capabilities
 from emi_stac.core.queryables import (
     BOOLEAN,
@@ -14,6 +18,7 @@ from emi_stac.core.queryables import (
     condition_to_dict,
     cql2_json,
     cql2_text,
+    fetch_queryables,
     matches,
     parse_queryables,
     query_extension,
@@ -24,10 +29,14 @@ from emi_stac.core.search_service import (
     build_search,
     build_static_browse,
 )
+from emi_stac.core.session import StacSession
 from emi_stac.models.catalog import CloudFilterMode, ItemPage
 from emi_stac.models.collection import Collection
 from emi_stac.models.item import Item
 from emi_stac.models.search_params import Condition, SearchParams
+from emi_stac.tasks.base_task import TaskRegistry
+from emi_stac.utils.authentication import ConnectionAuth
+from emi_stac.utils.network import StacError
 
 SCHEMA = {
     "properties": {
@@ -109,6 +118,38 @@ CONDITIONS = [
     Condition("sat:relative_orbit", "<=", 100),
     Condition("s2:mgrs_tile", "<>", "25M'BN"),
 ]
+
+
+@pytest.mark.parametrize("status", [404, 503, None])
+def test_only_unsupported_queryables_count_as_empty(monkeypatch, status):
+    def fail(*_args, **_kwargs):
+        message = "failed"
+        raise StacError(message, status)
+
+    monkeypatch.setattr(queryables, "request_json", fail)
+    url = "https://example.org/queryables"
+    if status == 404:
+        assert fetch_queryables(url, ConnectionAuth()) == []
+    else:
+        with pytest.raises(StacError):
+            fetch_queryables(url, ConnectionAuth())
+
+
+def test_failed_queryables_are_read_again():
+    session = StacSession(TaskRegistry())
+    url = "https://example.org"
+    session.connection = SimpleNamespace(url=url)
+    loaded = []
+    session.queryables_loaded.connect(lambda _cid, found: loaded.append(found))
+    task = SimpleNamespace(
+        was_canceled=False, error="failed", result=None, collection_id="s2"
+    )
+    session._on_queryables_done(task, (url, "s2"))
+    assert loaded == [[]]
+    assert session.queryables("s2") is None
+    task.error, task.result = "", []
+    session._on_queryables_done(task, (url, "s2"))
+    assert session.queryables("s2") == []
 
 
 def test_encodings():

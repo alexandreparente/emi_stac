@@ -114,6 +114,25 @@ def test_gdal_retries_scoped_to_host():
         gdal.ClearPathSpecificOptions()
 
 
+def test_gdal_headers_are_dropped_with_the_authentication():
+    from osgeo import gdal
+
+    url = "https://headers.example.org/a.tif"
+    path = "/vsicurl/" + url
+
+    def header():
+        return gdal.GetPathSpecificOption(path, "GDAL_HTTP_HEADERS")
+
+    try:
+        auth = ConnectionAuth(headers={"X-Key": "one"})
+        assert register_gdal_credentials(url, auth) is True
+        assert header().lower() == "x-key: one"
+        assert register_gdal_credentials(url, ConnectionAuth()) is False
+        assert header() is None
+    finally:
+        gdal.ClearPathSpecificOptions()
+
+
 def test_settings_restore_one_provider():
 
     from emi_stac.ui.provider_list import EXISTS_ROLE
