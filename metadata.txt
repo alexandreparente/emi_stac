@@ -3,7 +3,7 @@ name=EmiSTAC
 qgisMinimumVersion=3.44
 qgisMaximumVersion=4.99
 description= Search, preview, download, and load geospatial data from STAC (SpatioTemporal Asset Catalogs) catalogs, providing seamless access to satellite imagery and other geospatial resources.
-version=0.3.0
+version=0.4.0
 author=Alexandre Parente Lima
 email=alexandre.parente@gmail.com
 about=EmiSTAC searches STAC catalogs using the STAC connections configured in QGIS; Copernicus Data Space, Earth Search, INPE Data Cube and Planetary Computer are added as connections on first load. Results are shown in a dock with thumbnails and metadata; footprints, natural color composites and assets can be loaded into the project or downloaded with progress, cancellation and integrity checks. Supports cloud cover and geometry filters, pagination and authenticated connections.
@@ -16,6 +16,19 @@ experimental=True
 deprecated=False
 tags=stac,catalog,remote sensing,satellite,imagery,cog,download,search
 changelog=
+    0.4.0
+    - Online help in English and Portuguese, opened from the Help menu
+    - Remote images that are not cloud optimized are no longer opened by default, with an option to allow them
+    - A single notice before opening remote images that are slow to read, JPEG 2000 included
+    - Setting for the number of simultaneous downloads, and Cancel all in the panel
+    - Vegetation analysis composition; the SWIR2/SWIR1/Red composition is now False color (urban)
+    - Small GeoTIFF previews shown as thumbnails and item id on the result card
+    - Cloud cover filter also for collections that only describe the eo fields
+    - Planetary Computer addresses signed again when they expire
+    - Copernicus files saved with their own names
+    - Canceled searches, downloads and remote reads stop properly, and waiting downloads no longer hold back other tasks
+    - Changed or removed credentials take effect at once
+    - Filters read again after a temporary failure of the catalog
     0.3.0
     - Search by item id, in full or in part
     - Sort search results from the toolbar
