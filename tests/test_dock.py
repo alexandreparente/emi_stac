@@ -1005,3 +1005,50 @@ def test_search_by_part_of_the_id(dock, monkeypatch):
     assert not dock._id_like
     assert len(messages) == 2
     dock.mode_actions[SEARCH_LOCATION].trigger()
+
+
+def test_canceled_page_can_be_loaded_again(dock, monkeypatch):
+    dock._matched = 80
+    dock.session._next_link = object()
+    monkeypatch.setattr(dock.session, "load_more", lambda: True)
+    dock._load_more()
+    assert not dock.more_button.isEnabled()
+    dock.count_label.setText("Searching…")
+    dock.session.search_canceled.emit()
+    assert dock.more_button.isEnabled()
+    assert not dock.more_button.isHidden()
+    assert dock.count_label.text() == "0 of 80 images"
+
+
+def test_canceled_composition_stops_between_bands(monkeypatch, tmp_path):
+    from emi_stac.core import rgb_composer
+    from emi_stac.tasks.vrt_task import VrtTask
+
+    opened = []
+    natural = recipes.builtin(recipes.RGB, "natural_color")
+    task = VrtTask("x", ["a", "b", "c"], str(tmp_path / "x.vrt"), natural)
+
+    def open_and_cancel(path):
+        opened.append(path)
+        task.cancel()
+        ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 1)
+        ds.SetGeoTransform([0, 1, 0, 0, 0, -1])
+        return ds
+
+    monkeypatch.setattr(rgb_composer, "open_dataset", open_and_cancel)
+    assert task.run() is False
+    assert opened == ["a"]
+    assert not task.error
+
+
+def test_composition_that_ends_after_shutdown_is_ignored(monkeypatch, tmp_path):
+    from emi_stac.tasks.vrt_task import VrtTask
+
+    widget = EmiStacDock(get_iface())
+    natural = recipes.builtin(recipes.RGB, "natural_color")
+    task = VrtTask("x", [], str(tmp_path / "x.vrt"), natural)
+    card = widget.notice.show_notice("Preparing")
+    widget.shutdown()
+    monkeypatch.setattr(card, "dismiss", lambda: pytest.fail("widget in use"))
+    widget._on_vrt_done(task, card=card)
+    widget.deleteLater()

@@ -19,6 +19,7 @@ from emi_stac.models.asset import Asset
 from emi_stac.tasks.base_task import BaseTask
 from emi_stac.utils import settings
 from emi_stac.utils.authentication import ConnectionAuth, register_gdal_credentials
+from emi_stac.utils.network import raise_if_canceled
 
 
 class LayerTask(BaseTask):
@@ -60,10 +61,12 @@ class LayerTask(BaseTask):
                     register_gdal_credentials(self.asset.href, self.auth)
                 if self._denied(source.uri):
                     return
+                raise_if_canceled(self.feedback)
                 if self.check_overviews:
                     self.slow = slow_remote_raster(source.uri)
                     if self.slow is not None:
                         return
+            raise_if_canceled(self.feedback)
             # Reads the headers too, so the layer then opens quickly.
             self.limits = band_limits(source.uri)
 

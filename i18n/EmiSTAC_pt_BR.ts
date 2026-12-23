@@ -20,12 +20,12 @@
         <translation>Página inicial STAC inválida.</translation>
     </message>
     <message>
-        <location filename="../core/composites.py" line="266" />
+        <location filename="../core/composites.py" line="267" />
         <source>Could not compute the index.</source>
         <translation>Não foi possível calcular o índice.</translation>
     </message>
     <message>
-        <location filename="../core/composites.py" line="311" />
+        <location filename="../core/composites.py" line="315" />
         <source>This GDAL version cannot compute the index.</source>
         <translation>Esta versão do GDAL não calcula o índice.</translation>
     </message>
@@ -150,17 +150,17 @@
         <translation>Índice de Área Construída por Diferença Normalizada</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="119" />
+        <location filename="../core/rgb_composer.py" line="121" />
         <source>No visual asset and no red, green and blue bands were found (eo:common_name or the collection rules).</source>
         <translation>Nenhum asset visual nem bandas vermelha, verde e azul foram encontrados (eo:common_name ou regras da coleção).</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="138" />
+        <location filename="../core/rgb_composer.py" line="143" />
         <source>The red, green and blue bands use different CRSs.</source>
         <translation>As bandas vermelha, verde e azul usam SRCs diferentes.</translation>
     </message>
     <message>
-        <location filename="../core/rgb_composer.py" line="153" />
+        <location filename="../core/rgb_composer.py" line="158" />
         <source>GDAL could not build the VRT.</source>
         <translation>O GDAL não conseguiu montar o VRT.</translation>
     </message>
@@ -210,7 +210,7 @@
         <translation>EmiSTAC: baixando {name}</translation>
     </message>
     <message>
-        <location filename="../tasks/layer_task.py" line="37" />
+        <location filename="../tasks/layer_task.py" line="38" />
         <source>EmiSTAC: opening {name}</source>
         <translation>EmiSTAC: abrindo {name}</translation>
     </message>
@@ -230,7 +230,7 @@
         <translation>EmiSTAC: renovando o acesso</translation>
     </message>
     <message>
-        <location filename="../tasks/vrt_task.py" line="43" />
+        <location filename="../tasks/vrt_task.py" line="44" />
         <source>EmiSTAC: preparing {name}</source>
         <translation>EmiSTAC: preparando {name}</translation>
     </message>
@@ -270,334 +270,339 @@
         <translation>Sobre o EmiSTAC</translation>
     </message>
     <message>
-        <location filename="../utils/network.py" line="56" />
+        <location filename="../utils/network.py" line="61" />
         <source>Access denied (HTTP {status}). Check the connection credentials.</source>
         <translation>Acesso negado (HTTP {status}). Verifique as credenciais da conexão.</translation>
     </message>
     <message>
-        <location filename="../utils/network.py" line="61" />
+        <location filename="../utils/network.py" line="66" />
         <source>Resource not found (HTTP {status}).</source>
         <translation>Recurso não encontrado (HTTP {status}).</translation>
     </message>
     <message>
-        <location filename="../utils/network.py" line="65" />
+        <location filename="../utils/network.py" line="70" />
         <source>The server returned HTTP {status}.</source>
         <translation>O servidor retornou HTTP {status}.</translation>
     </message>
     <message>
-        <location filename="../utils/network.py" line="69" />
+        <location filename="../utils/network.py" line="74" />
         <source>Network error.</source>
         <translation>Erro de rede.</translation>
     </message>
     <message>
-        <location filename="../utils/network.py" line="151" />
+        <location filename="../utils/network.py" line="154" />
         <source>The server response is not valid JSON.</source>
         <translation>A resposta do servidor não é um JSON válido.</translation>
     </message>
 </context><context>
     <name>EmiStacDock</name>
     <message>
-        <location filename="../ui/dock_widget.py" line="175" />
+        <location filename="../ui/dock_widget.py" line="178" />
         <source>Load more images</source>
         <translation>Carregar mais imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="197" />
+        <location filename="../ui/dock_widget.py" line="200" />
         <source>New connection (opens the STAC page of the Data Source Manager)</source>
         <translation>Nova conexão (abre a página STAC do Gerenciador de Fontes de Dados)</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="200" />
+        <location filename="../ui/dock_widget.py" line="203" />
         <source>Footprints on map</source>
         <translation>Footprints no mapa</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="209" />
+        <location filename="../ui/dock_widget.py" line="212" />
         <source>Settings…</source>
         <translation>Configurações…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="215" />
+        <location filename="../ui/dock_widget.py" line="218" />
         <source>Search by location</source>
         <translation>Buscar por localização</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="216" />
+        <location filename="../ui/dock_widget.py" line="219" />
         <source>Search by exact id</source>
         <translation>Buscar por id exato</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="217" />
+        <location filename="../ui/dock_widget.py" line="220" />
         <source>Search by part of the id</source>
         <translation>Buscar por parte do id</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="254" />
+        <location filename="../ui/dock_widget.py" line="257" />
         <source>Newest first</source>
         <translation>Mais recentes primeiro</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="255" />
+        <location filename="../ui/dock_widget.py" line="258" />
         <source>Oldest first</source>
         <translation>Mais antigas primeiro</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="256" />
+        <location filename="../ui/dock_widget.py" line="259" />
         <source>Least cloudy first</source>
         <translation>Menos nuvens primeiro</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="294" />
+        <location filename="../ui/dock_widget.py" line="297" />
         <source>Sort results: {order}</source>
         <translation>Ordenar resultados: {order}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="298" />
+        <location filename="../ui/dock_widget.py" line="301" />
         <source>The catalog does not sort; only the loaded images are sorted.</source>
         <translation>O catálogo não ordena; apenas as imagens carregadas são ordenadas.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="339" />
+        <location filename="../ui/dock_widget.py" line="342" />
         <source>Filters do not apply to a search by id.</source>
         <translation>Os filtros não se aplicam à busca por id.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="341" />
+        <location filename="../ui/dock_widget.py" line="344" />
         <source>Reading the filters of the collection…</source>
         <translation>Lendo os filtros da coleção…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="343" />
+        <location filename="../ui/dock_widget.py" line="346" />
         <source>This collection offers no filters besides cloud cover.</source>
         <translation>Esta coleção não oferece filtros além da cobertura de nuvens.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="346" />
+        <location filename="../ui/dock_widget.py" line="349" />
         <source>Filters:</source>
         <translation>Filtros:</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="348" />
+        <location filename="../ui/dock_widget.py" line="351" />
         <source>Filter the images by other properties</source>
         <translation>Filtrar as imagens por outras propriedades</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="457" />
+        <location filename="../ui/dock_widget.py" line="460" />
         <source>No STAC connection in QGIS. Use + to create one.</source>
         <translation>Nenhuma conexão STAC no QGIS. Use + para criar uma.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="471" />
+        <location filename="../ui/dock_widget.py" line="474" />
         <source>Reading catalog…</source>
         <translation>Lendo o catálogo…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="481" />
+        <location filename="../ui/dock_widget.py" line="484" />
         <source>STAC API: {api} · search GET: {get} · POST: {post} · CQL2: {cql2}</source>
         <translation>API STAC: {api} · busca GET: {get} · POST: {post} · CQL2: {cql2}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="492" />
+        <location filename="../ui/dock_widget.py" line="495" />
         <source>Static catalog: no server-side search. Items of the chosen collection are listed and filtered locally.</source>
         <translation>Catálogo estático: sem busca no servidor. Os itens da coleção escolhida são listados e filtrados localmente.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="519" />
+        <location filename="../ui/dock_widget.py" line="522" />
         <source>This catalog does not search by part of the id; type the exact id.</source>
         <translation>Este catálogo não busca por parte do id; digite o id exato.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="544" />
+        <location filename="../ui/dock_widget.py" line="547" />
         <source>This catalog cannot be searched.</source>
         <translation>Não é possível buscar neste catálogo.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="554" />
+        <location filename="../ui/dock_widget.py" line="557" />
         <source>Searching…</source>
         <translation>Buscando…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="557" />
+        <location filename="../ui/dock_widget.py" line="560" />
         <source>The catalog does not filter on the server; the filters are applied locally and pages may have fewer items.</source>
         <translation>O catálogo não filtra no servidor; os filtros são aplicados localmente e as páginas podem ter menos itens.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="565" />
+        <location filename="../ui/dock_widget.py" line="568" />
         <source>The catalog does not filter by cloud cover; the filter is applied locally and pages may have fewer items.</source>
         <translation>O catálogo não filtra por cobertura de nuvens; o filtro é aplicado localmente e as páginas podem ter menos itens.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="619" />
+        <location filename="../ui/dock_widget.py" line="628" />
         <source>{shown} of {total} images</source>
         <translation>{shown} de {total} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="623" />
+        <location filename="../ui/dock_widget.py" line="632" />
         <source>{shown} images</source>
         <translation>{shown} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="691" />
+        <location filename="../ui/dock_widget.py" line="700" />
         <source>Download folder</source>
         <translation>Pasta de download</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="722" />
+        <location filename="../ui/dock_widget.py" line="731" />
         <source>Nothing to download.</source>
         <translation>Nada para baixar.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="735" />
+        <location filename="../ui/dock_widget.py" line="744" />
         <source>Overwrite files</source>
         <translation>Sobrescrever arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="736" />
+        <location filename="../ui/dock_widget.py" line="745" />
         <source>{n} file(s) already exist. Overwrite them?</source>
         <translation>{n} arquivo(s) já existe(m). Sobrescrever?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="767" />
-        <source>{n} download(s) started.</source>
-        <translation>{n} download(s) iniciado(s).</translation>
+        <location filename="../ui/dock_widget.py" line="787" />
+        <source>Cancel all</source>
+        <translation>Cancelar todos</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="820" />
+        <location filename="../ui/dock_widget.py" line="791" />
+        <source>Downloads in progress or waiting: {n}</source>
+        <translation>Downloads em andamento ou na fila: {n}</translation>
+    </message>
+    <message>
+        <location filename="../ui/dock_widget.py" line="855" />
         <source>Download failed: {name}: {error}</source>
         <translation>Falha no download: {name}: {error}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="834" />
+        <location filename="../ui/dock_widget.py" line="869" />
         <source>Downloaded {name}</source>
         <translation>{name} baixado</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="838" />
+        <location filename="../ui/dock_widget.py" line="873" />
         <source>Open folder</source>
         <translation>Abrir pasta</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="882" />
+        <location filename="../ui/dock_widget.py" line="917" />
         <source>Cannot be added to the map (download only): {keys}</source>
         <translation>Não pode ser adicionado ao mapa (apenas download): {keys}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="900" />
+        <location filename="../ui/dock_widget.py" line="935" />
         <source>The file {key} is not optimized for remote access. Download it for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
         <translation>O arquivo {key} não é otimizado para acesso remoto. Baixe-o para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="905" />
+        <location filename="../ui/dock_widget.py" line="940" />
         <source>File not optimized for remote access</source>
         <translation>Arquivo não otimizado para acesso remoto</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="949" />
+        <location filename="../ui/dock_widget.py" line="984" />
         <source>Could not open {key}.</source>
         <translation>Não foi possível abrir {key}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="957" />
+        <location filename="../ui/dock_widget.py" line="992" />
         <source>The image {key} is in JP2 (JPEG 2000) format, which is slow to read over the internet. QGIS may stop responding while it loads, for example when you zoom. Download it for faster browsing.</source>
         <translation>A imagem {key} está no formato JP2 (JPEG 2000), que é lento para ler pela internet. O QGIS pode parar de responder enquanto ela carrega, por exemplo ao dar zoom. Baixe-a para uma navegação mais rápida.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="963" />
+        <location filename="../ui/dock_widget.py" line="998" />
         <source>The image {key} is not optimized for remote access. Download it for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
         <translation>A imagem {key} não é otimizada para acesso remoto. Baixe-a para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1218" />
-        <location filename="../ui/dock_widget.py" line="972" />
+        <location filename="../ui/dock_widget.py" line="1255" />
+        <location filename="../ui/dock_widget.py" line="1007" />
         <source>Image not optimized for remote access</source>
         <translation>Imagem não otimizada para acesso remoto</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="982" />
+        <location filename="../ui/dock_widget.py" line="1017" />
         <source>Bands of {name} not optimized for remote access: {keys}. Download them for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
         <extracomment>{name} is a composition or an index, {keys} a list of bands.</extracomment>
         <translation>Bandas de {name} não otimizadas para acesso remoto: {keys}. Baixe-as para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="989" />
+        <location filename="../ui/dock_widget.py" line="1024" />
         <source>Bands of {name} in JP2 (JPEG 2000) format, which is slow to read over the internet: {keys}. QGIS may stop responding while they load, for example when you zoom. Download them for faster browsing.</source>
         <extracomment>{name} is a composition or an index, {keys} a list of bands.</extracomment>
         <translation>Bandas de {name} no formato JP2 (JPEG 2000), que é lento para ler pela internet: {keys}. O QGIS pode parar de responder enquanto elas carregam, por exemplo ao dar zoom. Baixe-as para uma navegação mais rápida.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="997" />
+        <location filename="../ui/dock_widget.py" line="1032" />
         <source>Bands of {name} not optimized for remote access: {keys}. These are in JP2 (JPEG 2000) format, which is slow to read over the internet: {jp2}. QGIS may stop responding while they load, for example when you zoom. Download them all for faster browsing.</source>
         <extracomment>{name} is a composition or an index, {keys} a list of bands and {jp2} the ones of that list in JP2 format.</extracomment>
         <translation>Bandas de {name} não otimizadas para acesso remoto: {keys}. Estas estão no formato JP2 (JPEG 2000), que é lento para ler pela internet: {jp2}. O QGIS pode parar de responder enquanto elas carregam, por exemplo ao dar zoom. Baixe todas para uma navegação mais rápida.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1026" />
+        <location filename="../ui/dock_widget.py" line="1061" />
         <source>Download size: {size}</source>
         <translation>Tamanho do download: {size}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1042" />
+        <location filename="../ui/dock_widget.py" line="1077" />
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1044" />
+        <location filename="../ui/dock_widget.py" line="1079" />
         <source>Open remotely</source>
         <translation>Abrir remotamente</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1074" />
+        <location filename="../ui/dock_widget.py" line="1109" />
         <source>Could not download {name}.</source>
         <translation>Não foi possível baixar {name}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1232" />
-        <location filename="../ui/dock_widget.py" line="1076" />
+        <location filename="../ui/dock_widget.py" line="1269" />
+        <location filename="../ui/dock_widget.py" line="1111" />
         <source>Could not open {name}.</source>
         <translation>Não foi possível abrir {name}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1079" />
+        <location filename="../ui/dock_widget.py" line="1114" />
         <source>{where} The S3 bucket refused the keys of the "AWS S3" authentication of the STAC connection "{connection}". Check the access key, secret key and region.</source>
         <translation>{where} O bucket S3 recusou as chaves da autenticação "AWS S3" da conexão STAC "{connection}". Verifique a access key, a secret key e a região.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1085" />
+        <location filename="../ui/dock_widget.py" line="1120" />
         <source>{where} The image is in an S3 bucket that needs credentials. Edit the STAC connection "{connection}" and choose an "AWS S3" authentication with your access key, secret key and region.</source>
         <translation>{where} A imagem está em um bucket S3 que exige credenciais. Edite a conexão STAC "{connection}" e escolha uma autenticação "AWS S3" com sua access key, sua secret key e a região.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1098" />
+        <location filename="../ui/dock_widget.py" line="1133" />
         <source>Could not download {name}: the provider refused access (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
         <translation>Não foi possível baixar {name}: o provedor recusou o acesso (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1104" />
+        <location filename="../ui/dock_widget.py" line="1139" />
         <source>The provider refused access to {name} (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
         <translation>O provedor recusou o acesso a {name} (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1111" />
+        <location filename="../ui/dock_widget.py" line="1146" />
         <source>Credentials required</source>
         <translation>Credenciais necessárias</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1112" />
+        <location filename="../ui/dock_widget.py" line="1147" />
         <source>Edit connection</source>
         <translation>Editar conexão</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1136" />
+        <location filename="../ui/dock_widget.py" line="1171" />
         <source>{name}: bands not found in this image.</source>
         <translation>{name}: bandas não encontradas nesta imagem.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1188" />
+        <location filename="../ui/dock_widget.py" line="1223" />
         <source>Preparing {name}…</source>
         <translation>Preparando {name}…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1193" />
+        <location filename="../ui/dock_widget.py" line="1228" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>

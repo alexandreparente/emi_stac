@@ -5,7 +5,8 @@ Downloads
    or indices.
 #. Click :guilabel:`Download` and choose the destination folder.
 #. Follow the progress in the QGIS task manager, on the status bar. You can
-   also cancel a download there.
+   also cancel a download there, or click :guilabel:`Cancel all` in the panel
+   to stop the downloads in progress and the ones in the queue.
 
 For a composition or an index, the plugin downloads the bands it uses.
 

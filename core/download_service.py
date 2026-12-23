@@ -503,10 +503,18 @@ class DownloadManager(QObject):
         self._pump()
         return True
 
+    @property
+    def active_count(self) -> int:
+        """Downloads running or waiting in the queue."""
+        return len(self._running) + len(self._queue)
+
     def cancel_all(self) -> None:
-        self._queue.clear()
+        # Emptied first: a canceled job would start the next one.
+        waiting, self._queue = self._queue, []
         for job in list(self._running.values()):
             job.cancel()
+        for request in waiting:
+            self.finished.emit(DownloadResult(request, DownloadStatus.CANCELED))
 
     def _pump(self) -> None:
         while self._queue and len(self._running) < self.max_concurrent:

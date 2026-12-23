@@ -10,11 +10,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from osgeo import gdal, osr
+from qgis.core import QgsFeedback
 from qgis.PyQt.QtCore import QCoreApplication
 
 from emi_stac.core.access import open_dataset
 from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
+from emi_stac.utils.network import raise_if_canceled
 
 RULES_PATH = Path(__file__).resolve().parent.parent / "data" / "rgb_rules.json"
 VISUAL_KEYS = ("visual", "TCI", "tci", "true_color", "truecolor", "rgb")
@@ -124,11 +126,14 @@ def select_rgb(item: Item, rules: dict | None = None) -> RgbSelection:
     )
 
 
-def build_vrt(paths: list[str], output: str) -> str:
+def build_vrt(
+    paths: list[str], output: str, feedback: QgsFeedback | None = None
+) -> str:
     """Stack the three bands; raises RuntimeError with a readable reason."""
     resolutions = set()
     reference = None
     for path in paths:
+        raise_if_canceled(feedback)
         dataset = open_dataset(path)
         srs = osr.SpatialReference(wkt=dataset.GetProjection())
         if reference is None:

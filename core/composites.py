@@ -29,6 +29,7 @@ from emi_stac.core.rgb_composer import (
 )
 from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
+from emi_stac.utils.network import raise_if_canceled
 
 # Older catalogs use swir1/swir2 or the band name only.
 ALIASES = {
@@ -286,7 +287,10 @@ def build_index_vrt(
     other formulas the expression function of GDAL 3.11+, or the QGIS raster
     calculator. `expression` forces that choice, for tests.
     """
-    datasets = [open_dataset(path) for path in paths]
+    datasets = []
+    for path in paths:
+        raise_if_canceled(feedback)
+        datasets.append(open_dataset(path))
     grid = min(datasets, key=lambda d: abs(d.GetGeoTransform()[1]))
     scale_offsets = scale_offsets or [(None, None)] * len(paths)
     sources = [

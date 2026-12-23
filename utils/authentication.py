@@ -121,6 +121,13 @@ def gdal_path_prefix(url: str) -> str:
     return f"/vsicurl/{parts.scheme}://{parts.netloc}/"
 
 
+# Without them GDAL waits forever for a server that stops answering, and a
+# canceled task cannot end.
+GDAL_TIMEOUTS = {
+    "GDAL_HTTP_CONNECTTIMEOUT": "15",
+    "GDAL_HTTP_LOW_SPEED_TIME": "30",
+    "GDAL_HTTP_LOW_SPEED_LIMIT": "1",
+}
 # Remote rasters are read in many range requests while the map is drawn. A
 # rate limit (429) or a dropped connection used to leave empty tiles, so GDAL
 # retries them, waiting longer each time.
@@ -128,6 +135,9 @@ GDAL_NETWORK_OPTIONS = {
     "GDAL_HTTP_MAX_RETRY": "5",
     "GDAL_HTTP_RETRY_DELAY": "1",
     "GDAL_HTTP_TCP_KEEPALIVE": "YES",
+    # The folder listing is the one request that ignores the timeouts.
+    "GDAL_DISABLE_READDIR_ON_OPEN": "TRUE",
+    **GDAL_TIMEOUTS,
 }
 
 
