@@ -20,6 +20,7 @@ from emi_stac.core.recipes import Recipe, color_ramp
 from emi_stac.core.rgb_composer import build_vrt
 from emi_stac.tasks.base_task import BaseTask
 from emi_stac.utils import settings
+from emi_stac.utils.network import raise_if_canceled
 
 
 class VrtTask(BaseTask):
@@ -72,6 +73,7 @@ class VrtTask(BaseTask):
     def _slow_bands(self) -> list[tuple[int, SlowRaster]]:
         slow = []
         for index, path in enumerate(self.paths):
+            raise_if_canceled(self.feedback)
             if path.startswith(("/vsicurl/", "/vsis3/")):
                 self.feedback.setProgress(100 * index / len(self.paths))
                 found = slow_remote_raster(path)
@@ -91,7 +93,8 @@ class VrtTask(BaseTask):
                 feedback=self.feedback,
             )
         else:
-            path = build_vrt(self.paths, self.output)
+            path = build_vrt(self.paths, self.output, self.feedback)
+        raise_if_canceled(self.feedback)
         # GDAL only here; QGIS objects are created in finished().
         if not recipe.is_index:
             self.limits = rgb_limits(path)

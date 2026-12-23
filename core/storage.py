@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
-from emi_stac.utils.authentication import S3Keys
+from emi_stac.utils.authentication import GDAL_TIMEOUTS, S3Keys
 
 try:
     from osgeo import gdal
@@ -179,6 +179,8 @@ def apply_storage(
     if gdal is None or not asset.href.startswith("s3://"):
         return asset_storage(item, asset)
     prefix = bucket_prefix(asset.href)
+    for key, value in GDAL_TIMEOUTS.items():
+        gdal.SetPathSpecificOption(prefix, key, value)
     known, previous = _applied.get(prefix, (None, None))
     storage = asset_storage(item, asset) or known
     if storage is None:

@@ -77,7 +77,7 @@ from emi_stac.ui.search_panel import (
     SEARCH_TEXT,
     SearchPanel,
 )
-from emi_stac.ui.widgets.notice_panel import NoticePanel
+from emi_stac.ui.widgets.notice_panel import NoticeCard, NoticePanel
 from emi_stac.utils import settings
 from emi_stac.utils.authentication import (
     ConnectionAuth,
@@ -123,6 +123,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         # Compositions and indices waiting for their bands: (what adds it,
         # download keys still missing). A band can be in several of them.
         self._pending_products: list[tuple[Callable[[], None], set[str]]] = []
+        self._downloads_card: NoticeCard | None = None
+        self._closed = False
+        self._matched: int | None = None  # images found by the search
         self._urls_renewed = False
         self._vrt_dir: Path | None = None
         self._shown_once = False
@@ -397,7 +400,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.session.page_loaded.connect(self._on_page_loaded)
         self.session.queryables_loaded.connect(self._on_queryables_loaded)
         self.session.search_failed.connect(self._on_search_failed)
-        self.session.search_canceled.connect(lambda: panel.set_searching(False))
+        self.session.search_canceled.connect(self._on_search_canceled)
 
         self.view.visibleRowsChanged.connect(self._request_thumbnails)
         self.view.viewRequested.connect(self.view_item)
@@ -607,10 +610,16 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self._id_like = False  # remembered until the catalog is read again
         self._warn_id_like()
 
+    def _on_search_canceled(self) -> None:
+        self.search_panel.set_searching(False)
+        self.more_button.setEnabled(True)
+        self.more_button.setVisible(self.session.has_more)
+        self._set_count(self._matched)
+
     def _on_search_failed(self, error: str) -> None:
         self.search_panel.set_searching(False)
         self.more_button.setEnabled(True)
-        self._set_count(getattr(self, "_matched", None))
+        self._set_count(self._matched)
         self.message(error, Qgis.MessageLevel.Critical)
 
     def _set_count(self, matched: int | None) -> None:
@@ -763,11 +772,34 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                     {paths[a.key] for a in bands[key]},
                 )
         if keys:
-            self.message(
-                self.tr("{n} download(s) started.").format(n=len(keys)),
-                Qgis.MessageLevel.Info,
-            )
+            self._show_downloads()
         return keys
+
+    def _show_downloads(self) -> None:
+        """One card while there are downloads; it cancels the queue too."""
+        card = self._downloads_card
+        if card is not None and card in self.notice.cards:
+            self._update_downloads()
+        elif self.downloads.active_count:
+            self._downloads_card = self.notice.show_notice(
+                self._downloads_text(),
+                Qgis.MessageLevel.Info,
+                choices=[(self.tr("Cancel all"), self.downloads.cancel_all)],
+            )
+
+    def _downloads_text(self) -> str:
+        return self.tr("Downloads in progress or waiting: {n}").format(
+            n=self.downloads.active_count
+        )
+
+    def _update_downloads(self) -> None:
+        card = self._downloads_card
+        if card is None or card not in self.notice.cards:
+            return
+        if self.downloads.active_count:
+            card.text.setText(self._downloads_text())
+        else:
+            card.dismiss()
 
     def _prepare_download(
         self, request: DownloadRequest, start: Callable[[], None]
@@ -807,6 +839,9 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             then()
 
     def _on_download_finished(self, result) -> None:
+        if self._closed:
+            return
+        self._update_downloads()
         pending = self._pending_load.pop(result.request.key, None)
         if result.ok:  # the file on disk can enable the eye and Add to map
             self.view.refresh_actions()
@@ -1203,6 +1238,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         assets: list[Asset] | None = None,
         card=None,
     ) -> None:
+        if self._closed:  # the widgets may be gone
+            return
         if card is not None and card in self.notice.cards:
             card.dismiss()
         if task.was_canceled:
@@ -1249,6 +1286,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.view.refresh_actions()
 
     def shutdown(self) -> None:
+        self._closed = True
         self.session.shutdown()
         self.registry.cancel_all()
         self.downloads.cancel_all()

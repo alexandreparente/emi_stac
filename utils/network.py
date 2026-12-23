@@ -41,6 +41,11 @@ class CanceledError(Exception):
     pass
 
 
+def raise_if_canceled(feedback: QgsFeedback | None) -> None:
+    if feedback is not None and feedback.isCanceled():
+        raise CanceledError
+
+
 def _error_detail(content: bytes) -> str:
     try:
         data = json.loads(content)
@@ -86,8 +91,7 @@ def retry_delay(retry_after: str, attempt: int) -> float:
 def _wait(seconds: float, feedback: QgsFeedback | None) -> None:
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        if feedback is not None and feedback.isCanceled():
-            raise CanceledError
+        raise_if_canceled(feedback)
         time.sleep(min(0.1, end - time.monotonic()))
 
 
@@ -122,8 +126,7 @@ def request_json(
             error = blocking.post(request, payload, True, feedback)
         else:
             error = blocking.get(request, True, feedback)
-        if feedback is not None and feedback.isCanceled():
-            raise CanceledError
+        raise_if_canceled(feedback)
 
         reply = blocking.reply()
         status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
