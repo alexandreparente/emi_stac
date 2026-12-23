@@ -14,14 +14,6 @@ class LayerKind(Enum):
     POINT_CLOUD = "pointcloud"
 
 
-class AssetGroup(Enum):
-    VISUAL = "visual"
-    DATA = "data"
-    PREVIEW = "preview"
-    METADATA = "metadata"
-    AUXILIARY = "auxiliary"
-
-
 RASTER_TYPES = ("image/tiff", "image/vnd.stac.geotiff", "image/jp2", "image/x-geotiff")
 VECTOR_TYPES = (
     "application/geo+json",
@@ -37,6 +29,28 @@ RASTER_EXT = (".tif", ".tiff", ".jp2", ".vrt")
 VECTOR_EXT = (".geojson", ".fgb", ".parquet", ".geoparquet", ".gpkg")
 POINT_CLOUD_EXT = (".laz", ".las")
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+# Largest raster preview (pixels per side, or bytes) fetched as a thumbnail.
+SMALL_RASTER_PIXELS = 1024
+SMALL_RASTER_BYTES = 2_000_000
+# For addresses without a file name, such as the OData ".../$value".
+MIME_EXTENSIONS = {
+    "application/geo+json": ".geojson",
+    "application/geopackage+sqlite3": ".gpkg",
+    "application/json": ".json",
+    "application/vnd.apache.parquet": ".parquet",
+    "application/vnd.flatgeobuf": ".fgb",
+    "application/vnd.laszip+copc": ".copc.laz",
+    "application/x-hdf": ".h5",
+    "application/x-netcdf": ".nc",
+    "application/xml": ".xml",
+    "application/zip": ".zip",
+    "image/jp2": ".jp2",
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/tiff": ".tif",
+    "image/vnd.stac.geotiff": ".tif",
+    "text/xml": ".xml",
+}
 # Multi-file stores that cannot be fetched as a single file.
 NOT_DOWNLOADABLE = ("zarr", "tiledb")
 
@@ -53,7 +67,6 @@ class Band:
     name: str = ""
     common_name: str = ""
     description: str = ""
-    center_wavelength: float | None = None
     gsd: float | None = None
     data_type: str = ""
     nodata: float | None = None
@@ -68,9 +81,6 @@ class Band:
                 data.get("eo:common_name") or data.get("common_name") or ""
             ),
             description=str(data.get("description") or ""),
-            center_wavelength=_first_number(
-                data.get("eo:center_wavelength"), data.get("center_wavelength")
-            ),
             gsd=_first_number(
                 data.get("gsd"),
                 data.get("raster:spatial_resolution"),
@@ -155,7 +165,15 @@ class Asset:
     @property
     def file_name(self) -> str:
         name = PurePosixPath(urlsplit(self.href).path).name
-        return name or self.key
+        if name and not name.startswith("$"):
+            return name
+        local = PurePosixPath(str(self.raw.get("file:local_path") or "")).name
+        if local:
+            return local
+        extension = MIME_EXTENSIONS.get(self.mime, "")
+        if self.key.lower().endswith(extension):
+            return self.key
+        return self.key + extension
 
     @property
     def mime(self) -> str:
@@ -167,6 +185,7 @@ class Asset:
     @property
     def is_downloadable(self) -> bool:
         """Same rule as QgsStacAsset.isDownloadable() (QGIS >= 4.0)."""
+        # TODO: use QgsStacAsset.isDownloadable() once QGIS 3.44 is dropped.
         if not self.href:
             return False
         text = f"{self.media_type} {self.href}".lower()
@@ -195,6 +214,16 @@ class Asset:
         return self.has_role("thumbnail", "overview") and self.layer_kind is None
 
     @property
+    def is_small_raster(self) -> bool:
+        """A raster small enough to decode as an image (e.g. a GeoTIFF preview)."""
+        if self.layer_kind is not LayerKind.RASTER:
+            return False
+        shape = self.raw.get("proj:shape")
+        if isinstance(shape, list) and shape:
+            return all(isinstance(n, int) and n <= SMALL_RASTER_PIXELS for n in shape)
+        return self.size is not None and self.size <= SMALL_RASTER_BYTES
+
+    @property
     def layer_kind(self) -> LayerKind | None:
         mime, ext = self.mime, self.extension
         if mime in POINT_CLOUD_TYPES or ext in (".copc.laz", *POINT_CLOUD_EXT):
@@ -210,22 +239,8 @@ class Asset:
         return None
 
     @property
-    def group(self) -> AssetGroup:
-        if self.has_role("visual"):
-            return AssetGroup.VISUAL
-        if self.has_role("thumbnail", "overview"):
-            return AssetGroup.PREVIEW
-        if self.has_role("data", "reflectance", "temperature") or self.bands:
-            return AssetGroup.DATA
-        if self.has_role("metadata"):
-            return AssetGroup.METADATA
-        if self.layer_kind is not None:
-            return AssetGroup.DATA
-        return AssetGroup.AUXILIARY
-
-    @property
-    def common_names(self) -> list[str]:
-        return [b.common_name for b in self.bands if b.common_name]
+    def is_raster(self) -> bool:
+        return self.layer_kind == LayerKind.RASTER
 
     def http_href(self) -> str:
         """HTTP(S) location, using alternate assets or the public S3 endpoint."""

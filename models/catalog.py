@@ -58,6 +58,5 @@ class Capabilities:
 class ItemPage:
     items: list[Item] = field(default_factory=list)
     number_matched: int | None = None
-    number_returned: int | None = None
     next_link: Link | None = None
     client_filtered: int = 0

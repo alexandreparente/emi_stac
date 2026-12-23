@@ -2,42 +2,16 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Asset classification, grouping and download destinations."""
+"""Asset classification, labels and download destinations."""
 
 import re
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QCoreApplication
-
-from emi_stac.models.asset import Asset, AssetGroup, LayerKind
+from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
+from emi_stac.utils import settings
 
-GROUP_ORDER = (
-    AssetGroup.DATA,
-    AssetGroup.VISUAL,
-    AssetGroup.METADATA,
-    AssetGroup.PREVIEW,
-    AssetGroup.AUXILIARY,
-)
 _UNSAFE = re.compile(r"[^\w.\-]+")
-SIZE_STEP = 1024.0
-
-
-def group_label(group: AssetGroup) -> str:
-    return {
-        AssetGroup.DATA: QCoreApplication.translate("EmiSTAC", "Images / bands"),
-        AssetGroup.VISUAL: QCoreApplication.translate("EmiSTAC", "Visual"),
-        AssetGroup.METADATA: QCoreApplication.translate("EmiSTAC", "Metadata"),
-        AssetGroup.PREVIEW: QCoreApplication.translate("EmiSTAC", "Previews"),
-        AssetGroup.AUXILIARY: QCoreApplication.translate("EmiSTAC", "Auxiliary"),
-    }[group]
-
-
-def grouped_assets(item: Item) -> list[tuple[AssetGroup, list[Asset]]]:
-    groups: dict[AssetGroup, list[Asset]] = {g: [] for g in GROUP_ORDER}
-    for asset in item.assets.values():
-        groups[asset.group].append(asset)
-    return [(g, groups[g]) for g in GROUP_ORDER if groups[g]]
 
 
 def can_load(asset: Asset) -> bool:
@@ -65,6 +39,32 @@ def destination_path(base_dir: str, item: Item, asset: Asset) -> Path:
         / safe_name(item.id)
         / safe_name(asset.file_name)
     )
+
+
+def local_copy(item: Item, asset: Asset) -> Path | None:
+    """Downloaded or cached copy of the asset, if there is one."""
+    for directory in (settings.cache_dir(), settings.download_dir()):
+        path = destination_path(directory, item, asset) if directory else None
+        if path is not None and path.is_file() and path.stat().st_size > 0:
+            return path
+    return None
+
+
+def download_first(item: Item, assets: list[Asset]) -> list[Asset]:
+    """Images the settings do not let open remotely and that are not on disk.
+
+    Told by the metadata alone, so that the buttons cost no request.
+    """
+    if not settings.remote_cog_only():
+        return []
+    return [
+        a
+        for a in assets
+        if a.is_raster
+        and needs_download_to_load(a)
+        and not a.is_small_raster
+        and local_copy(item, a) is None
+    ]
 
 
 FORMAT_LABELS = {
@@ -95,19 +95,3 @@ def format_label(asset: Asset) -> str:
     if asset.mime in FORMAT_LABELS:
         return FORMAT_LABELS[asset.mime]
     return asset.extension.lstrip(".").upper() or asset.mime
-
-
-def is_image_asset(asset: Asset) -> bool:
-    """Raster layers listed under Images; everything else is a resource."""
-    return asset.layer_kind == LayerKind.RASTER
-
-
-def format_size(size: int | None) -> str:
-    if size is None:
-        return ""
-    value = float(size)
-    for unit in ("B", "KB", "MB", "GB"):
-        if value < SIZE_STEP:
-            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
-        value /= SIZE_STEP
-    return f"{value:.1f} TB"

@@ -4,7 +4,7 @@
 
 import json
 
-from qgis.core import QgsApplication
+from qgis.core import QgsApplication, QgsFileUtils
 from qgis.gui import QgsCodeEditorJson, QgsCollapsibleGroupBox
 from qgis.PyQt.QtCore import QLocale, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontDatabase, QImage, QPixmap
@@ -29,8 +29,8 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from emi_stac.core.asset_service import format_label, format_size, is_image_asset
-from emi_stac.core.composites import available_products
+from emi_stac.core.asset_service import download_first, format_label
+from emi_stac.core.composites import available_products, product_assets
 from emi_stac.core.recipes import Recipe
 from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
@@ -56,7 +56,7 @@ def _value_text(value) -> str:
 def asset_tooltip(asset: Asset) -> str:
     lines = [asset.title or asset.key, asset.description, asset.media_type]
     if asset.size is not None:
-        lines.append(format_size(asset.size))
+        lines.append(QgsFileUtils.representFileSize(asset.size))
     if asset.gsd:
         lines.append(f"{asset.gsd:g} m")
     if asset.roles:
@@ -133,10 +133,6 @@ class CheckGroup(TranslatableMixin, QgsCollapsibleGroupBox):
 
     def checked(self) -> list:
         return [payload for box, payload in self.boxes if box.isChecked()]
-
-    def clear_checks(self) -> None:
-        for box, _payload in self.boxes:
-            box.setChecked(False)
 
 
 class ProductDetails(TranslatableMixin, QWidget):
@@ -313,8 +309,9 @@ class ProductDetails(TranslatableMixin, QWidget):
         self.title_label.setText(bold)
         self.title_label.setToolTip(item.id)
         assets = [a for a in item.assets.values() if a.href]
-        images = sorted((a for a in assets if is_image_asset(a)), key=lambda a: a.key)
-        resources = [a for a in assets if not is_image_asset(a)]
+        # Rasters are listed under Images; everything else is a resource.
+        images = sorted((a for a in assets if a.is_raster), key=lambda a: a.key)
+        resources = [a for a in assets if not a.is_raster]
         self.images_group.set_entries(
             [(a.key, format_label(a), asset_tooltip(a), a) for a in images]
         )
@@ -388,10 +385,10 @@ class ProductDetails(TranslatableMixin, QWidget):
     def _set_products(self, item: Item) -> None:
         compositions, indices = available_products(item)
         self.compositions_group.set_entries(
-            [(p.label, "VRT", p.tooltip(), p) for p in compositions]
+            [(p.name, "VRT", p.tooltip(), p) for p in compositions]
         )
         self.indices_group.set_entries(
-            [(p.label, "VRT", p.tooltip(), p) for p in indices]
+            [(p.name, "VRT", p.tooltip(), p) for p in indices]
         )
 
     def refresh_products(self) -> None:
@@ -410,11 +407,27 @@ class ProductDetails(TranslatableMixin, QWidget):
         count = len(self.selected_assets()) + len(self.selected_products())
         self.selected_label.setText(self.tr("{n} selected").format(n=count))
         self.download_button.setEnabled(count > 0)
-        self.add_button.setEnabled(count > 0)
+        blocked = self._download_first()
+        self.add_button.setEnabled(count > 0 and not blocked)
+        self.add_button.setToolTip(
+            self.tr(
+                "Not optimized for remote access (non-COG): {keys}. Use Download "
+                "to add the selection to the map."
+            ).format(keys=", ".join(a.key for a in blocked))
+            if blocked
+            else ""
+        )
 
-    def clear_selection(self) -> None:
-        for group in self.check_groups:
-            group.clear_checks()
+    def _download_first(self) -> list[Asset]:
+        if self.item is None:
+            return []
+        assets = self.selected_assets()
+        for product in self.selected_products():
+            assets += [a for a in product_assets(self.item, product) if a not in assets]
+        return download_first(self.item, assets)
+
+    def refresh_actions(self) -> None:
+        self._update_selection()
 
     def _emit_download(self) -> None:
         if self.item is not None:

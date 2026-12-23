@@ -19,13 +19,17 @@ from emi_stac.core.access import open_dataset
 from emi_stac.core.formula import muparser_expression, qgis_expression
 from emi_stac.core.recipes import Recipe, formula_bands
 from emi_stac.core.rgb_composer import (
+    find_by_common_name,
     find_by_rules,
+    find_visual,
     load_rules,
     select_rgb,
+    single_bands,
     single_image,
 )
-from emi_stac.models.asset import Asset, LayerKind
+from emi_stac.models.asset import Asset
 from emi_stac.models.item import Item
+from emi_stac.utils.network import raise_if_canceled
 
 # Older catalogs use swir1/swir2 or the band name only.
 ALIASES = {
@@ -46,22 +50,9 @@ def canonical_band(name: str) -> str:
     return name
 
 
-def _resolution(asset: Asset) -> float:
-    return asset.gsd if asset.gsd is not None else float("inf")
-
-
 def band_assets(item: Item) -> dict[str, Asset]:
-    """Single-band rasters by common name, keeping the finest resolution."""
-    found: dict[str, Asset] = {}
-    for asset in item.assets.values():
-        if asset.layer_kind != LayerKind.RASTER or len(asset.bands) != 1:
-            continue
-        name = canonical_band(asset.bands[0].common_name)
-        if not name:
-            continue
-        current = found.get(name)
-        if current is None or _resolution(asset) < _resolution(current):
-            found[name] = asset
+    """Single-band rasters by canonical name, then the RGB collection rules."""
+    found = single_bands(item, canonical_band)
     if not all(c in found for c in ("red", "green", "blue")):
         rgb = find_by_rules(item, load_rules())
         found.update(zip(("red", "green", "blue"), rgb, strict=False))
@@ -77,7 +68,7 @@ def _find_band(item: Item, bands: dict[str, Asset], name: str) -> Asset | None:
         (
             a
             for key, a in item.assets.items()
-            if key.lower() == name.lower() and a.layer_kind == LayerKind.RASTER
+            if key.lower() == name.lower() and a.is_raster
         ),
         None,
     )
@@ -93,25 +84,33 @@ def product_assets(item: Item, recipe: Recipe) -> list[Asset]:
 
 
 def natural_color(item: Item) -> tuple[Asset | None, list[Asset], str]:
-    """What the card eye opens: one image, or the red, green and blue bands.
+    """What the card eye opens, in this order:
 
-    The reason is set when there is nothing to open.
+    1. a ready image: the visual (or TCI) asset;
+    2. the red, green and blue bands: the user's Natural color recipe, then
+       eo:common_name, then the collection rules (rgb_rules.json);
+    3. one band: the only raster, or the first data raster;
+    4. nothing: the reason is set and the eye is grey.
     """
-    selection = select_rgb(item)
-    if selection.visual is not None:
-        return selection.visual, [], ""
-    # The recipe also matches band aliases and asset keys.
-    natural = recipes.builtin(recipes.RGB, "natural_color")
-    bands = selection.bands or product_assets(item, natural)
+    visual = find_visual(item)
+    if visual is not None:
+        return visual, [], ""
+    natural = recipes.current(recipes.RGB, "natural_color")
+    bands = (
+        (product_assets(item, natural) if natural is not None else [])
+        or find_by_common_name(item)
+        or find_by_rules(item, load_rules())
+    )
     if bands:
         return None, bands, ""
     image = single_image(item)
-    return image, [], "" if image is not None else selection.reason
+    return image, [], "" if image is not None else select_rgb(item).reason
 
 
-def can_view(item: Item) -> bool:
+def eye_assets(item: Item) -> list[Asset]:
+    """Files the card eye reads; empty when there is nothing to show."""
     image, bands, _reason = natural_color(item)
-    return image is not None or bool(bands)
+    return [image] if image is not None else bands
 
 
 def available_products(item: Item) -> tuple[list[Recipe], list[Recipe]]:
@@ -288,7 +287,10 @@ def build_index_vrt(
     other formulas the expression function of GDAL 3.11+, or the QGIS raster
     calculator. `expression` forces that choice, for tests.
     """
-    datasets = [open_dataset(path) for path in paths]
+    datasets = []
+    for path in paths:
+        raise_if_canceled(feedback)
+        datasets.append(open_dataset(path))
     grid = min(datasets, key=lambda d: abs(d.GetGeoTransform()[1]))
     scale_offsets = scale_offsets or [(None, None)] * len(paths)
     sources = [

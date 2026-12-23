@@ -5,7 +5,6 @@
 """Layer URIs, asset loading and the footprint layer. Main thread only."""
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 from osgeo import gdal
@@ -23,6 +22,7 @@ from qgis.core import (
     QgsRasterLayer,
     QgsRasterShader,
     QgsRasterTransparency,
+    QgsReferencedRectangle,
     QgsSettings,
     QgsSettingsTree,
     QgsSingleBandPseudoColorRenderer,
@@ -40,7 +40,6 @@ from emi_stac.utils.geometry import (
     WGS84,
     bbox_to_geometry,
     geojson_to_geometry,
-    to_wgs84_transform,
 )
 
 FOOTPRINT_LAYER_NAME = "EmiSTAC footprints"
@@ -235,18 +234,35 @@ def hide_black_borders(layer: QgsMapLayer) -> bool:
 SLOW_SIDE = 2048
 
 
-def slow_remote_raster(path: str) -> tuple[int, int, int] | None:
-    """(width, height, bytes) of a raster with no overviews and over
-    SLOW_SIDE pixels: each view reads it at full resolution. None otherwise.
+@dataclass(frozen=True)
+class SlowRaster:
+    """A remote raster that takes long to draw."""
+
+    width: int
+    height: int
+    size: int  # bytes, 0 when the server does not say
+    jp2: bool = False
+
+
+def slow_remote_raster(path: str) -> SlowRaster | None:
+    """Set for a raster over SLOW_SIDE pixels with no overviews, read at full
+    resolution by each view, or in JP2 format. None otherwise.
+
+    GDAL reports the resolution levels of a JP2 as overviews, but they are
+    spread over the file: a view of the whole image downloads all of it.
     """
     dataset = gdal.Open(path)
     if dataset is None or dataset.RasterCount == 0:
         return None
     width, height = dataset.RasterXSize, dataset.RasterYSize
-    if dataset.GetRasterBand(1).GetOverviewCount() or max(width, height) <= SLOW_SIDE:
+    if max(width, height) <= SLOW_SIDE:
+        return None
+    driver = dataset.GetDriver().ShortName
+    jp2 = driver.startswith("JP2") or driver == "JPEG2000"
+    if dataset.GetRasterBand(1).GetOverviewCount() and not jp2:
         return None
     stat = gdal.VSIStatL(path)
-    return width, height, stat.size if stat is not None else 0
+    return SlowRaster(width, height, stat.size if stat is not None else 0, jp2)
 
 
 def _without_fill(values: np.ndarray) -> np.ndarray:
@@ -482,18 +498,11 @@ class Highlighter:
         geometry = item_geometry(item)
         if geometry.isEmpty():
             return
-        transform = to_wgs84_transform(self.canvas.mapSettings().destinationCrs())
-        extent = transform.transformBoundingBox(
-            geometry.boundingBox(), Qgis.TransformDirection.Reverse
-        )
+        extent = geometry.boundingBox()
         extent.scale(1.1)
-        self.canvas.setExtent(extent)
+        self.canvas.setReferencedExtent(QgsReferencedRectangle(extent, WGS84))
         self.canvas.refresh()
 
     def remove(self) -> None:
         self.band.reset(Qgis.GeometryType.Polygon)
         self.canvas.scene().removeItem(self.band)
-
-
-def local_file_exists(path: Path) -> bool:
-    return path.is_file() and path.stat().st_size > 0

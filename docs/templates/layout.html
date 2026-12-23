@@ -1,0 +1,11 @@
+{% extends "!layout.html" %}
+{# The same page in the other languages. #}
+{%- block sidebartitle %}
+{{ super() }}
+<div class="languages">
+  {%- for code, name in help_languages %}
+  <a href="{{ pathto('../' ~ code ~ '/' ~ pagename ~ '.html', 1) }}" lang="{{ code | replace('_', '-') }}"
+     {%- if code == language | replace('-', '_') %} aria-current="true"{% endif %}>{{ name }}</a>
+  {%- endfor %}
+</div>
+{%- endblock %}

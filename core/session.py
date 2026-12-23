@@ -64,11 +64,22 @@ class StacSession(QObject):
     def has_more(self) -> bool:
         return self._next_link is not None
 
-    @property
-    def is_searching(self) -> bool:
-        return self._search_task is not None
+    def refresh_auth(self) -> bool:
+        """Read the connection authentication again; True when it changed."""
+        if self.connection is None:
+            return False
+        info = connection_info(self.connection.name)
+        if (
+            info is None
+            or info.url != self.connection.url
+            or info.auth == self.connection.auth
+        ):
+            return False
+        self.connection = info
+        return True
 
     def connection_auth(self):
+        self.refresh_auth()
         return self.connection.auth if self.connection else None
 
     def set_connection(self, name: str, *, force: bool = False) -> bool:
@@ -88,6 +99,11 @@ class StacSession(QObject):
         if self.connection is None:
             return False
         self.signer = signer_for(self.connection.url)
+        if force:
+            url = self.connection.url
+            self._queryables = {
+                k: found for k, found in self._queryables.items() if k[0] != url
+            }
         key = (self.connection.name, self.connection.url)
         cached = None if force else self._catalog_cache.get(key)
         if cached is not None:
@@ -162,7 +178,8 @@ class StacSession(QObject):
         if task.was_canceled:
             return
         found = task.result or []
-        self._queryables[key] = found
+        if not task.error:
+            self._queryables[key] = found
         if self.connection is not None and self.connection.url == key[0]:
             self.queryables_loaded.emit(task.collection_id, found)
 
@@ -203,6 +220,7 @@ class StacSession(QObject):
         params: SearchParams | None = None,
     ) -> None:
         self._search_generation += 1
+        self.refresh_auth()
         collections = params.collections if params else []
         task = SearchTask(
             self.connection,

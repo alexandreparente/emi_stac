@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EmiSTAC</title>
+  <script>
+    const portuguese = (navigator.language || "").toLowerCase().startsWith("pt");
+    location.replace(portuguese ? "pt_BR/index.html" : "en/index.html");
+  </script>
+</head>
+<body>
+  <h1>EmiSTAC</h1>
+  <ul>
+    <li><a href="en/index.html" lang="en">User guide in English</a></li>
+    <li><a href="pt_BR/index.html" lang="pt-BR">Guia do usuário em português</a></li>
+  </ul>
+</body>
+</html>

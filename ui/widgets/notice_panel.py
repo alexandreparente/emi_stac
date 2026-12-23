@@ -76,14 +76,10 @@ class NoticeCard(QFrame):
         self.text.setWordWrap(True)
         self.text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         body.addWidget(self.text)
-        if choices:
-            buttons = QHBoxLayout()
-            buttons.addStretch(1)
-            for label, action in choices:
-                button = QPushButton(label, self)
-                button.clicked.connect(lambda _checked=False, a=action: self._choose(a))
-                buttons.addWidget(button)
-            body.addLayout(buttons)
+        self._body = body
+        self._buttons: QHBoxLayout | None = None
+        for label, action in choices:
+            self.add_choice(label, action)
         layout.addLayout(body, 1)
 
         self.close_button = QToolButton(self)
@@ -91,6 +87,17 @@ class NoticeCard(QFrame):
         self.close_button.setAutoRaise(True)
         self.close_button.clicked.connect(self.dismiss)
         layout.addWidget(self.close_button, 0, Qt.AlignmentFlag.AlignTop)
+
+    def add_choice(self, label: str, action: Callable[[], None]) -> None:
+        """A button that closes the card and runs `action`."""
+        if self._buttons is None:
+            self._buttons = QHBoxLayout()
+            self._buttons.addStretch(1)
+            self._body.addLayout(self._buttons)
+        button = QPushButton(label, self)
+        button.clicked.connect(lambda _checked=False, a=action: self._choose(a))
+        self._buttons.addWidget(button)
+        self.has_choices = True
 
     def _choose(self, action: Callable[[], None]) -> None:
         self.dismiss()

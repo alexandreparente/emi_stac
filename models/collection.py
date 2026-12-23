@@ -12,10 +12,7 @@ class Collection:
     id: str
     title: str = ""
     description: str = ""
-    license: str = ""
-    keywords: list[str] = field(default_factory=list)
     bbox: list[float] | None = None
-    interval: list[str | None] = field(default_factory=list)
     item_assets: dict = field(default_factory=dict)
     summaries: dict = field(default_factory=dict)
     stac_extensions: list[str] = field(default_factory=list)
@@ -28,17 +25,11 @@ class Collection:
         links = parse_links(data.get("links"), base_url)
         self_link = find_link(links, "self")
         bboxes = (extent.get("spatial") or {}).get("bbox") or []
-        intervals = (extent.get("temporal") or {}).get("interval") or []
         return cls(
             id=str(data.get("id") or ""),
             title=str(data.get("title") or ""),
             description=str(data.get("description") or ""),
-            license=str(data.get("license") or ""),
-            keywords=list(data.get("keywords") or []),
             bbox=bboxes[0] if bboxes and isinstance(bboxes[0], list) else None,
-            interval=intervals[0]
-            if intervals and isinstance(intervals[0], list)
-            else [],
             item_assets=data.get("item_assets") or {},
             summaries=data.get("summaries") or {},
             stac_extensions=list(data.get("stac_extensions") or []),
@@ -56,6 +47,15 @@ class Collection:
         if "eo:cloud_cover" in self.summaries:
             return True
         if any("/eo/" in ext for ext in self.stac_extensions):
+            return True
+        # Some catalogs (e.g. Planetary Computer) omit the eo extension but
+        # still describe eo fields in summaries or item_assets.
+        if any(key.startswith("eo:") for key in self.summaries):
+            return True
+        if any(
+            isinstance(asset, dict) and any(k.startswith("eo:") for k in asset)
+            for asset in self.item_assets.values()
+        ):
             return True
         if not self.stac_extensions and not self.summaries:
             return None

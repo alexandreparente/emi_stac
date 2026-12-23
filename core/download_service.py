@@ -12,6 +12,7 @@ import hashlib
 import os
 import shutil
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -122,6 +123,35 @@ def _new_hasher(algorithm: str, digest_size: int):
     return hashlib.new(algorithm)
 
 
+def _checksum_hasher(request: DownloadRequest) -> tuple[object | None, bytes]:
+    """Hasher and expected digest for the request's checksum, if supported."""
+    parsed = parse_multihash(request.checksum) if request.checksum else None
+    if parsed is None:
+        return None, b""
+    algorithm, digest = parsed
+    return _new_hasher(algorithm, len(digest)), digest
+
+
+def _part_path(request: DownloadRequest) -> Path:
+    return request.destination.with_name(request.destination.name + ".part")
+
+
+def _space_error(folder: Path, size: int | None) -> str:
+    if size and shutil.disk_usage(folder).free < size:
+        return QCoreApplication.translate("EmiSTAC", "Not enough disk space.")
+    return ""
+
+
+def _verify_error(expected: int | None, received: int, hasher, digest: bytes) -> str:
+    if expected is not None and received != expected:
+        return QCoreApplication.translate(
+            "EmiSTAC", "Size mismatch: expected {expected} bytes, got {received}."
+        ).format(expected=expected, received=received)
+    if hasher is not None and hasher.digest() != digest:
+        return QCoreApplication.translate("EmiSTAC", "Checksum mismatch.")
+    return ""
+
+
 class DownloadJob(QObject):
     """One asset download; must live in the main thread."""
 
@@ -154,9 +184,7 @@ class DownloadJob(QObject):
 
     @property
     def part_path(self) -> Path:
-        return self.request.destination.with_name(
-            self.request.destination.name + ".part"
-        )
+        return _part_path(self.request)
 
     def start(self) -> None:
         destination = self.request.destination
@@ -165,12 +193,9 @@ class DownloadJob(QObject):
         except OSError as exc:
             self._finish(DownloadStatus.FAILED, str(exc))
             return
-        size = self.request.expected_size
-        if size and shutil.disk_usage(destination.parent).free < size:
-            self._finish(
-                DownloadStatus.FAILED,
-                QCoreApplication.translate("EmiSTAC", "Not enough disk space."),
-            )
+        error = _space_error(destination.parent, self.request.expected_size)
+        if error:
+            self._finish(DownloadStatus.FAILED, error)
             return
         self._file = QFile(str(self.part_path))
         mode = QIODevice.OpenModeFlag.WriteOnly | QIODevice.OpenModeFlag.Truncate
@@ -184,14 +209,7 @@ class DownloadJob(QObject):
         self._abort(DownloadStatus.CANCELED, "")
 
     def _reset_hasher(self) -> None:
-        parsed = (
-            parse_multihash(self.request.checksum) if self.request.checksum else None
-        )
-        if parsed:
-            algorithm, self._expected_digest = parsed
-            self._hasher = _new_hasher(algorithm, len(self._expected_digest))
-        else:
-            self._hasher = None
+        self._hasher, self._expected_digest = _checksum_hasher(self.request)
 
     def _send(self, url: str) -> None:
         request = QNetworkRequest(QUrl(url))
@@ -307,21 +325,14 @@ class DownloadJob(QObject):
     def _complete(self) -> None:
         self._file.flush()
         self._file.close()
-        expected = self.request.expected_size
-        if expected is not None and self._received != expected:
-            self._finish(
-                DownloadStatus.FAILED,
-                QCoreApplication.translate(
-                    "EmiSTAC",
-                    "Size mismatch: expected {expected} bytes, got {received}.",
-                ).format(expected=expected, received=self._received),
-            )
-            return
-        if self._hasher is not None and self._hasher.digest() != self._expected_digest:
-            self._finish(
-                DownloadStatus.FAILED,
-                QCoreApplication.translate("EmiSTAC", "Checksum mismatch."),
-            )
+        error = _verify_error(
+            self.request.expected_size,
+            self._received,
+            self._hasher,
+            self._expected_digest,
+        )
+        if error:
+            self._finish(DownloadStatus.FAILED, error)
             return
         try:
             os.replace(self.part_path, self.request.destination)
@@ -363,9 +374,7 @@ class S3DownloadJob(QObject):
 
     @property
     def part_path(self) -> Path:
-        return self.request.destination.with_name(
-            self.request.destination.name + ".part"
-        )
+        return _part_path(self.request)
 
     @property
     def path(self) -> str:
@@ -428,16 +437,10 @@ class S3DownloadJob(QObject):
         total = self.request.expected_size or (stat.size if stat is not None else 0)
         folder = self.request.destination.parent
         folder.mkdir(parents=True, exist_ok=True)
-        if total and shutil.disk_usage(folder).free < total:
-            return (
-                DownloadStatus.FAILED,
-                QCoreApplication.translate("EmiSTAC", "Not enough disk space."),
-                "",
-            )
-        parsed = (
-            parse_multihash(self.request.checksum) if self.request.checksum else None
-        )
-        hasher = _new_hasher(parsed[0], len(parsed[1])) if parsed else None
+        error = _space_error(folder, total)
+        if error:
+            return DownloadStatus.FAILED, error, ""
+        hasher, digest = _checksum_hasher(self.request)
         received = 0
         with self.part_path.open("wb") as part:
             while True:
@@ -451,21 +454,10 @@ class S3DownloadJob(QObject):
                 if hasher is not None:
                     hasher.update(chunk)
                 self.progress.emit(received, total)
-        if total and received != total:
-            return (
-                DownloadStatus.FAILED,
-                QCoreApplication.translate(
-                    "EmiSTAC",
-                    "Size mismatch: expected {expected} bytes, got {received}.",
-                ).format(expected=total, received=received),
-                "",
-            )
-        if hasher is not None and hasher.digest() != parsed[1]:
-            return (
-                DownloadStatus.FAILED,
-                QCoreApplication.translate("EmiSTAC", "Checksum mismatch."),
-                "",
-            )
+        # Without a known size only the checksum is checked.
+        error = _verify_error(total or None, received, hasher, digest)
+        if error:
+            return DownloadStatus.FAILED, error, ""
         return DownloadStatus.DONE, "", ""
 
 
@@ -482,14 +474,24 @@ class DownloadManager(QObject):
         inactivity_timeout_s: int = 60,
         task_factory=None,
         parent: QObject | None = None,
+        *,
+        prepare: Callable[[DownloadRequest, Callable[[], None]], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self.max_concurrent = max(1, max_concurrent)
         self.inactivity_timeout_s = inactivity_timeout_s
         self._task_factory = task_factory
+        # Called before each download; it may update the request and must call
+        # the function it receives to start it.
+        self._prepare = prepare
         self._queue: list[DownloadRequest] = []
         self._running: dict[str, DownloadJob | S3DownloadJob] = {}
         self._tasks: dict[str, object] = {}
+
+    def set_max_concurrent(self, count: int) -> None:
+        """Starts queued downloads if raised; the running ones never stop."""
+        self.max_concurrent = max(1, count)
+        self._pump()
 
     def is_active(self, key: str) -> bool:
         return key in self._running or any(r.key == key for r in self._queue)
@@ -501,16 +503,18 @@ class DownloadManager(QObject):
         self._pump()
         return True
 
-    def cancel(self, key: str) -> None:
-        self._queue = [r for r in self._queue if r.key != key]
-        job = self._running.get(key)
-        if job is not None:
-            job.cancel()
+    @property
+    def active_count(self) -> int:
+        """Downloads running or waiting in the queue."""
+        return len(self._running) + len(self._queue)
 
     def cancel_all(self) -> None:
-        self._queue.clear()
+        # Emptied first: a canceled job would start the next one.
+        waiting, self._queue = self._queue, []
         for job in list(self._running.values()):
             job.cancel()
+        for request in waiting:
+            self.finished.emit(DownloadResult(request, DownloadStatus.CANCELED))
 
     def _pump(self) -> None:
         while self._queue and len(self._running) < self.max_concurrent:
@@ -528,6 +532,14 @@ class DownloadManager(QObject):
             if self._task_factory is not None:
                 self._tasks[request.key] = self._task_factory(job)
             self.started.emit(request)
+            if self._prepare is None:
+                job.start()
+            else:
+                self._prepare(request, lambda job=job: self._start(job))
+
+    def _start(self, job: DownloadJob | S3DownloadJob) -> None:
+        # It may have been canceled while it was prepared.
+        if self._running.get(job.request.key) is job:
             job.start()
 
     def _on_job_finished(self, result: DownloadResult) -> None:

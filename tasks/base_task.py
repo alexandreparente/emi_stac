@@ -80,7 +80,3 @@ class TaskRegistry(QObject):
     def cancel_all(self) -> None:
         for task in list(self._tasks):
             task.cancel()
-
-    @property
-    def count(self) -> int:
-        return len(self._tasks)

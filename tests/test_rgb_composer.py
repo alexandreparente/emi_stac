@@ -5,38 +5,24 @@
 import numpy as np
 from osgeo import gdal, osr
 
-from emi_stac.core.rgb_composer import build_vrt, find_by_rules, load_rules, select_rgb
+from emi_stac.core.rgb_composer import (
+    build_vrt,
+    find_by_common_name,
+    find_by_rules,
+    load_rules,
+)
 from emi_stac.models.item import Item
 
 
-def test_visual_first(load_fixture):
-    selection = select_rgb(Item.from_dict(load_fixture("item_earth_search_s2.json")))
-    assert selection.visual is not None
-    assert selection.visual.key == "visual"
-
-
-def test_common_names(load_fixture):
-    selection = select_rgb(
-        Item.from_dict(load_fixture("item_planetary_computer_landsat.json"))
-    )
-    assert [a.key for a in selection.bands] == ["red", "green", "blue"]
-
-
 def test_best_resolution_band(load_fixture):
-    selection = select_rgb(Item.from_dict(load_fixture("item_copernicus_s2.json")))
-    assert selection.bands[0].key == "B04_10m"
+    bands = find_by_common_name(Item.from_dict(load_fixture("item_copernicus_s2.json")))
+    assert bands[0].key == "B04_10m"
 
 
 def test_rules_fallback(load_fixture):
     item = Item.from_dict(load_fixture("item_bdc_cbers.json"))
     bands = find_by_rules(item, load_rules())
     assert [a.key for a in bands] == ["BAND15", "BAND14", "BAND13"]
-
-
-def test_reason_when_missing():
-    selection = select_rgb(Item.from_dict({"id": "x", "assets": {}}), {})
-    assert not selection.ok
-    assert selection.reason
 
 
 def _band(path, xres):

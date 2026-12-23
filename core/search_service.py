@@ -221,12 +221,10 @@ def parse_item_page(
         items.append(Item.from_dict(feature, item_assets.get(collection_id), base_url))
     context = data.get("context") or {}
     matched = data.get("numberMatched", context.get("matched"))
-    returned = data.get("numberReturned", context.get("returned"))
     next_link = find_link(parse_links(data.get("links"), base_url), "next")
     return ItemPage(
         items=items,
         number_matched=matched if isinstance(matched, int) else None,
-        number_returned=returned if isinstance(returned, int) else len(items),
         next_link=next_link,
     )
 
@@ -321,9 +319,3 @@ def run_search(
     )
     page = parse_item_page(data or {}, request.url, item_assets)
     return apply_client_filter(page, client)
-
-
-def describe_request(request: SearchRequest) -> str:
-    if request.body is None:
-        return f"{request.method} {request.url}"
-    return f"{request.method} {request.url} {json.dumps(request.body)}"

@@ -1,0 +1,97 @@
+/* QGIS green over the Read the Docs theme. */
+.wy-side-nav-search,
+.wy-nav-top {
+  background-color: #589632;
+}
+
+.wy-side-nav-search .wy-dropdown > a img.logo,
+.wy-side-nav-search > a img.logo {
+  width: 72px;
+}
+
+.wy-menu-vertical header,
+.wy-menu-vertical p.caption {
+  color: #93b023;
+}
+
+.wy-nav-content {
+  max-width: 960px;
+}
+
+a,
+a:visited {
+  color: #3f7a1c;
+}
+
+.wy-menu-vertical a,
+.wy-menu-vertical a:visited {
+  color: #d9d9d9;
+}
+
+.wy-menu-vertical li.current a {
+  color: #404040;
+}
+
+.wy-side-nav-search > a,
+.wy-side-nav-search > a:visited,
+.wy-nav-top a,
+.wy-nav-top a:visited,
+.btn,
+.btn:visited {
+  color: #fff;
+}
+
+.btn-neutral,
+.btn-neutral:visited {
+  color: #404040 !important;
+}
+
+.rst-content img.icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: text-bottom;
+}
+
+.rst-content .figure img,
+.rst-content figure img {
+  border: 1px solid #d0d0d0;
+}
+
+.rst-content .guilabel {
+  background: #eef5e9;
+  border-color: #a9cc92;
+}
+
+/* Long table cells wrap instead of scrolling. */
+.wy-table-responsive table td,
+.wy-table-responsive table th {
+  white-space: normal;
+}
+
+/* System font; only the icon font of the theme is published. */
+body,
+h1, h2, h3, h4, h5, h6, legend,
+.rst-content .toctree-wrapper > p.caption,
+.rst-content .guilabel,
+.rst-content .menuselection,
+.btn,
+input[type="text"] {
+  font-family: system-ui, sans-serif;
+}
+
+.languages {
+  margin: 8px 0 10px;
+  font-size: 90%;
+}
+
+.languages a,
+.languages a:visited {
+  display: inline-block;
+  padding: 2px 8px;
+  color: #fff;
+}
+
+.languages a[aria-current] {
+  font-weight: 700;
+  text-decoration: underline;
+}

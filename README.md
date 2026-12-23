@@ -32,7 +32,7 @@ using the STAC connections already configured in QGIS. Works with QGIS 3.44
 ## Usage
 
 After installation, EmiSTAC is available on its own **EmiSTAC** toolbar, and
-its *Settings* and *About* entries are under *Plugins → EmiSTAC*.
+its *Settings*, *Help* and *About* entries are under *Plugins → EmiSTAC*.
 
 On first load the plugin adds these catalogs as QGIS STAC connections, unless a
 connection with the same name or URL already exists: Copernicus Data Space,
@@ -48,8 +48,15 @@ Earth Search, INPE Data Cube and Planetary Computer.
 4. In the details page, check images, compositions, indices or resources, then
    use **Download** (you choose the destination folder) or **Add to map**.
 
+By default, images the catalog does not declare as COG (Cloud Optimized GeoTIFF)
+must be downloaded before they are added to the map. The **General** tab of the
+settings has an option to allow opening them remotely.
+
 New STAC connections can be created with **+** in the dock, which opens the STAC
 page of the Data Source Manager.
+
+The full user guide, in English and Portuguese, is at
+<https://alexandreparente.github.io/emi_stac/>.
 
 ## Requirements
 
@@ -69,6 +76,7 @@ python helper.py install 3|4     # symlink into the QGIS profile
 python helper.py pytest all      # tests on QGIS 3.44 and 4.x (Docker)
 python helper.py pre-commit all  # Ruff and file checks
 python helper.py translate pt_BR # update and compile translations
+python helper.py docs            # build the help site from docs/ (Sphinx)
 python helper.py package         # build/emi_stac-<version>.zip
 ```
 

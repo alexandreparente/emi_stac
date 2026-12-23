@@ -11,7 +11,6 @@ from emi_stac.models.link import Link, find_link, parse_links
 # Earth Search and INPE BDC: thumbnail; Planetary Computer: rendered_preview;
 # Copernicus Data Space: thumbnail or quicklook.
 THUMBNAIL_KEYS = ("thumbnail", "thumb", "quicklook", "ql", "browse", "preview")
-MGRS_KEYS = ("mgrs:utm_zone", "mgrs:latitude_band", "mgrs:grid_square")
 PREVIEW_KEYS = ("rendered_preview", "preview", "overview", "quicklook", "browse")
 
 
@@ -40,7 +39,6 @@ class Item:
     properties: dict = field(default_factory=dict)
     assets: dict[str, Asset] = field(default_factory=dict)
     links: list[Link] = field(default_factory=list)
-    stac_version: str = ""
     stac_extensions: list[str] = field(default_factory=list)
     raw: dict = field(default_factory=dict, repr=False)
 
@@ -67,7 +65,6 @@ class Item:
             properties=data.get("properties") or {},
             assets=assets,
             links=links,
-            stac_version=str(data.get("stac_version") or ""),
             stac_extensions=list(data.get("stac_extensions") or []),
             raw=data,
         )
@@ -103,26 +100,6 @@ class Item:
         return float(value) if isinstance(value, (int, float)) else None
 
     @property
-    def tile(self) -> str:
-        """Grid cell (MGRS tile, WRS path/row, BDC tile) when the item has one."""
-        props = self.properties
-        for key in ("s2:mgrs_tile", "mgrs:tile", "tile_id", "bdc:tile"):
-            if props.get(key):
-                return str(props[key]).removeprefix("MGRS-")
-        if all(props.get(k) is not None for k in MGRS_KEYS):
-            return "".join(str(props[k]) for k in MGRS_KEYS)
-        grid = str(props.get("grid:code") or "")
-        if grid:
-            return grid.split("-", 1)[-1]
-        path, row = props.get("landsat:wrs_path"), props.get("landsat:wrs_row")
-        if path is not None and row is not None:
-            return f"{path}/{row}"
-        tiles = props.get("bdc:tiles")
-        if isinstance(tiles, list) and tiles:
-            return str(tiles[0])
-        return ""
-
-    @property
     def title(self) -> str:
         return str(self.properties.get("title") or self.id)
 
@@ -150,11 +127,21 @@ class Item:
                     return asset
         return None
 
+    def _small_raster(self) -> Asset | None:
+        """Fallback: a small GeoTIFF preview (e.g. the Sentinel-2 SAFE PVI)."""
+        for role in ("thumbnail", "overview"):
+            for asset in self.assets.values():
+                if asset.href and asset.has_role(role) and asset.is_small_raster:
+                    return asset
+        return None
+
     @property
     def thumbnail(self) -> Asset | None:
         """Small image for the result list; catalogs name it differently."""
-        return self._pick(("thumbnail",), THUMBNAIL_KEYS) or self._pick(
-            ("overview", "visual"), PREVIEW_KEYS
+        return (
+            self._pick(("thumbnail",), THUMBNAIL_KEYS)
+            or self._pick(("overview", "visual"), PREVIEW_KEYS)
+            or self._small_raster()
         )
 
     @property

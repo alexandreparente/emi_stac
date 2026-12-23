@@ -22,6 +22,9 @@ DEFAULT_MAX_CLOUD = 100
 DEFAULT_FOOTPRINT_COLOR = QColor(150, 200, 250)
 DEFAULT_SELECTED_COLOR = QColor(255, 0, 0)
 DEFAULT_TRANSPARENT_BORDERS = True
+DEFAULT_REMOTE_COG_ONLY = True
+DEFAULT_CONCURRENT_DOWNLOADS = 2
+MAX_CONCURRENT_DOWNLOADS = 8
 
 
 def migrate_old_prefix() -> None:
@@ -102,6 +105,15 @@ def set_transparent_borders(enabled: bool) -> None:  # noqa: FBT001
     set_value("map/transparentBorders", enabled)
 
 
+def remote_cog_only() -> bool:
+    """Rasters not declared as COG are added to the map only from disk."""
+    return value("map/remoteCogOnly", DEFAULT_REMOTE_COG_ONLY, bool)
+
+
+def set_remote_cog_only(enabled: bool) -> None:  # noqa: FBT001
+    set_value("map/remoteCogOnly", enabled)
+
+
 def default_providers_registered() -> bool:
     return value("connections/defaultsRegistered", False, bool)
 
@@ -111,7 +123,12 @@ def set_default_providers_registered() -> None:
 
 
 def max_concurrent_downloads() -> int:
-    return value("download/maxConcurrent", 2, int)
+    count = value("download/maxConcurrent", DEFAULT_CONCURRENT_DOWNLOADS, int)
+    return min(max(count, 1), MAX_CONCURRENT_DOWNLOADS)
+
+
+def set_max_concurrent_downloads(count: int) -> None:
+    set_value("download/maxConcurrent", count)
 
 
 def inactivity_timeout_s() -> int:

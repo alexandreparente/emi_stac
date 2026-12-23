@@ -3,14 +3,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from qgis.core import QgsApplication
-from qgis.PyQt.QtCore import QCoreApplication, Qt
+from qgis.PyQt.QtCore import QCoreApplication, Qt, QUrl
+from qgis.PyQt.QtGui import QDesktopServices
 
 from emi_stac.core.default_providers import register_providers_once
 from emi_stac.ui.dock_widget import EmiStacDock
 from emi_stac.ui.settings_dialog import SettingsDialog, show_about
 from emi_stac.utils import settings
 from emi_stac.utils.compat import QAction
-from emi_stac.utils.i18n import install_translator, remove_translator
+from emi_stac.utils.i18n import help_url, install_translator, remove_translator
 from emi_stac.utils.icons import plugin_icon
 
 MENU = "&EmiSTAC"
@@ -46,11 +47,17 @@ class EmiStacPlugin:
             window,
         )
         settings_action.triggered.connect(self.show_settings)
+        help_action = QAction(
+            QgsApplication.getThemeIcon("/mActionHelpContents.svg"),
+            QCoreApplication.translate("EmiSTAC", "Help"),
+            window,
+        )
+        help_action.triggered.connect(self.show_help)
         about_action = QAction(
             plugin_icon(), QCoreApplication.translate("EmiSTAC", "About"), window
         )
         about_action.triggered.connect(lambda: show_about(window))
-        self.menu_actions = [settings_action, about_action]
+        self.menu_actions = [settings_action, help_action, about_action]
         for action in self.menu_actions:
             self.iface.addPluginToMenu(MENU, action)
 
@@ -71,6 +78,9 @@ class EmiStacPlugin:
             self.dock.apply_settings()
         if dialog.providers_restored:
             self.dock.refresh_connections()
+
+    def show_help(self) -> None:
+        QDesktopServices.openUrl(QUrl(help_url()))
 
     def unload(self) -> None:
         if self.dock is not None:

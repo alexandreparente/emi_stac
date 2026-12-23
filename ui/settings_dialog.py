@@ -16,6 +16,7 @@ from qgis.PyQt.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from qgis.utils import pluginMetadata
 
 from emi_stac.core import recipes
 from emi_stac.ui.provider_list import ProviderList
@@ -23,7 +24,6 @@ from emi_stac.ui.recipe_settings import RecipeList
 from emi_stac.utils import settings
 from emi_stac.utils.i18n import TranslatableMixin
 from emi_stac.utils.icons import plugin_icon
-from emi_stac.utils.metadata import plugin_metadata
 
 
 class SettingsDialog(TranslatableMixin, QDialog):
@@ -50,16 +50,18 @@ class SettingsDialog(TranslatableMixin, QDialog):
         )
         form.addRow(self.tr("Cache folder"), self.cache_widget)
 
-        form = self._section(layout, self.tr("Map"))
+        form = self._section(layout, self.tr("Downloads"))
+        self.downloads_spin = QSpinBox(self)
+        self.downloads_spin.setRange(1, settings.MAX_CONCURRENT_DOWNLOADS)
+        self.downloads_spin.setToolTip(
+            self.tr(
+                "Files downloaded at the same time; the others wait in a queue. "
+                "Some providers limit or refuse many connections."
+            )
+        )
+        form.addRow(self.tr("Simultaneous downloads"), self.downloads_spin)
 
-        self.footprint_button = self._color_button(
-            settings.DEFAULT_FOOTPRINT_COLOR, self.tr("Footprint color")
-        )
-        self.selected_button = self._color_button(
-            settings.DEFAULT_SELECTED_COLOR, self.tr("Selected image color")
-        )
-        form.addRow(self.tr("Footprint color"), self.footprint_button)
-        form.addRow(self.tr("Selected image color"), self.selected_button)
+        form = self._section(layout, self.tr("Map"))
         self.borders_check = QCheckBox(self.tr("Transparent black borders"), self)
         self.borders_check.setToolTip(
             self.tr(
@@ -69,6 +71,26 @@ class SettingsDialog(TranslatableMixin, QDialog):
             )
         )
         form.addRow(self.borders_check)  # aligned with the labels
+        self.cog_only_check = QCheckBox(
+            self.tr("Disable remote access to non-COG images"), self
+        )
+        self.cog_only_check.setToolTip(
+            self.tr(
+                "Images the catalog does not declare as COG (Cloud Optimized "
+                "GeoTIFF), such as JP2 and plain GeoTIFF, can only be added to "
+                "the map after download. Uncheck to open them over the "
+                "internet, which can be slow and freeze QGIS."
+            )
+        )
+        form.addRow(self.cog_only_check)
+        self.footprint_button = self._color_button(
+            settings.DEFAULT_FOOTPRINT_COLOR, self.tr("Footprint color")
+        )
+        self.selected_button = self._color_button(
+            settings.DEFAULT_SELECTED_COLOR, self.tr("Selected image color")
+        )
+        form.addRow(self.tr("Footprint color"), self.footprint_button)
+        form.addRow(self.tr("Selected image color"), self.selected_button)
 
         form = self._section(layout, self.tr("Search"))
 
@@ -111,7 +133,9 @@ class SettingsDialog(TranslatableMixin, QDialog):
         self.footprint_button.setColor(settings.footprint_color())
         self.selected_button.setColor(settings.selected_color())
         self.page_size_spin.setValue(settings.page_size())
+        self.downloads_spin.setValue(settings.max_concurrent_downloads())
         self.borders_check.setChecked(settings.transparent_borders())
+        self.cog_only_check.setChecked(settings.remote_cog_only())
 
     def _section_title(self, layout: QVBoxLayout, title: str) -> None:
         label = QLabel(f"<b>{title}</b>", self)
@@ -147,7 +171,9 @@ class SettingsDialog(TranslatableMixin, QDialog):
         self.footprint_button.setToDefaultColor()
         self.selected_button.setToDefaultColor()
         self.page_size_spin.setValue(settings.DEFAULT_PAGE_SIZE)
+        self.downloads_spin.setValue(settings.DEFAULT_CONCURRENT_DOWNLOADS)
         self.borders_check.setChecked(settings.DEFAULT_TRANSPARENT_BORDERS)
+        self.cog_only_check.setChecked(settings.DEFAULT_REMOTE_COG_ONLY)
 
     def save(self) -> None:
         settings.set_cache_dir(
@@ -156,7 +182,9 @@ class SettingsDialog(TranslatableMixin, QDialog):
         settings.set_footprint_color(self.footprint_button.color())
         settings.set_selected_color(self.selected_button.color())
         settings.set_page_size(self.page_size_spin.value())
+        settings.set_max_concurrent_downloads(self.downloads_spin.value())
         settings.set_transparent_borders(self.borders_check.isChecked())
+        settings.set_remote_cog_only(self.cog_only_check.isChecked())
         self.compositions.save()
         self.indices.save()
 
@@ -165,17 +193,24 @@ class SettingsDialog(TranslatableMixin, QDialog):
         super().accept()
 
 
+PACKAGE = __package__.split(".")[0]
+
+
+def _metadata(key: str) -> str:
+    value = pluginMetadata(PACKAGE, key)
+    return "" if value == "__error__" else value
+
+
 def show_about(parent: QWidget | None = None) -> None:
-    meta = plugin_metadata()
     links = " · ".join(
         f'<a href="{url}">{label}</a>'
         for url, label in (
             (
-                meta.get("homepage", ""),
+                _metadata("homepage"),
                 QCoreApplication.translate("EmiSTAC", "Home page"),
             ),
             (
-                meta.get("tracker", ""),
+                _metadata("tracker"),
                 QCoreApplication.translate("EmiSTAC", "Report a problem"),
             ),
         )
@@ -188,10 +223,10 @@ def show_about(parent: QWidget | None = None) -> None:
         "EmiSTAC", "Built on QGIS, GDAL and the STAC specification."
     )
     text = (
-        f"<h3>EmiSTAC {meta.get('version', '')}</h3>"
+        f"<h3>EmiSTAC {_metadata('version')}</h3>"
         f"<p>{description}</p>"
         f"<p><b>{QCoreApplication.translate('EmiSTAC', 'Author')}:</b> "
-        f"{meta.get('author', '')}<br>"
+        f"{_metadata('author')}<br>"
         f"<b>{QCoreApplication.translate('EmiSTAC', 'License')}:</b> "
         "GNU GPL v3 or later</p>"
         f"<p>{credits_text}</p>"

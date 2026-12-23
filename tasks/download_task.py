@@ -38,10 +38,17 @@ class DownloadTask(QgsTask):
         self._finished.set()
 
     def run(self) -> bool:
-        while not self._finished.wait(POLL_S):
-            if self.isCanceled():
-                return False
-        return self._ok
+        # The transfer runs elsewhere: while it waits, this thread leaves its
+        # place to other tasks, or downloads would hold back searches and layers.
+        pool = QgsApplication.taskManager().threadPool()
+        pool.releaseThread()
+        try:
+            while not self._finished.wait(POLL_S):
+                if self.isCanceled():
+                    return False
+            return self._ok
+        finally:
+            pool.reserveThread()
 
     def cancel(self) -> None:
         # Called from the main thread (task manager UI), where the job lives.

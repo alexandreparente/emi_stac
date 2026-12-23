@@ -7,6 +7,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from emi_stac.core.access import AccessDeniedError, open_dataset
 from emi_stac.core.layers import (
+    SlowRaster,
     band_limits,
     create_layer,
     hide_black_borders,
@@ -18,6 +19,7 @@ from emi_stac.models.asset import Asset
 from emi_stac.tasks.base_task import BaseTask
 from emi_stac.utils import settings
 from emi_stac.utils.authentication import ConnectionAuth, register_gdal_credentials
+from emi_stac.utils.network import raise_if_canceled
 
 
 class LayerTask(BaseTask):
@@ -44,9 +46,9 @@ class LayerTask(BaseTask):
         self.layer: QgsMapLayer | None = None
         self.limits: list[tuple[float, float]] | None = None
         self.check_overviews = check_overviews
-        # (width, height, bytes) when the remote raster has no overviews;
-        # the layer is then left to the user's choice.
-        self.slow: tuple[int, int, int] | None = None
+        # Set when the remote raster is slow to show; the layer is then left
+        # to the user's choice.
+        self.slow: SlowRaster | None = None
         # access.S3 or access.HTTP when the provider asks for credentials.
         self.denied = ""
 
@@ -59,10 +61,12 @@ class LayerTask(BaseTask):
                     register_gdal_credentials(self.asset.href, self.auth)
                 if self._denied(source.uri):
                     return
+                raise_if_canceled(self.feedback)
                 if self.check_overviews:
                     self.slow = slow_remote_raster(source.uri)
                     if self.slow is not None:
                         return
+            raise_if_canceled(self.feedback)
             # Reads the headers too, so the layer then opens quickly.
             self.limits = band_limits(source.uri)
 

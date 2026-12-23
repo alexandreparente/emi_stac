@@ -31,10 +31,6 @@ class ConnectionAuth:
     def is_empty(self) -> bool:
         return not (self.auth_cfg or self.username or self.headers)
 
-    @property
-    def only_auth_cfg(self) -> bool:
-        return not (self.username or self.headers)
-
 
 # QGIS method that holds an AWS access key, secret key and region.
 AWS_S3_METHOD = "AWSS3"
@@ -125,6 +121,13 @@ def gdal_path_prefix(url: str) -> str:
     return f"/vsicurl/{parts.scheme}://{parts.netloc}/"
 
 
+# Without them GDAL waits forever for a server that stops answering, and a
+# canceled task cannot end.
+GDAL_TIMEOUTS = {
+    "GDAL_HTTP_CONNECTTIMEOUT": "15",
+    "GDAL_HTTP_LOW_SPEED_TIME": "30",
+    "GDAL_HTTP_LOW_SPEED_LIMIT": "1",
+}
 # Remote rasters are read in many range requests while the map is drawn. A
 # rate limit (429) or a dropped connection used to leave empty tiles, so GDAL
 # retries them, waiting longer each time.
@@ -132,7 +135,14 @@ GDAL_NETWORK_OPTIONS = {
     "GDAL_HTTP_MAX_RETRY": "5",
     "GDAL_HTTP_RETRY_DELAY": "1",
     "GDAL_HTTP_TCP_KEEPALIVE": "YES",
+    # The folder listing is the one request that ignores the timeouts.
+    "GDAL_DISABLE_READDIR_ON_OPEN": "TRUE",
+    **GDAL_TIMEOUTS,
 }
+
+
+# Path prefix -> headers set on it, kept in memory only.
+_registered: dict[str, str] = {}
 
 
 def register_gdal_credentials(url: str, auth: ConnectionAuth) -> bool:
@@ -144,11 +154,13 @@ def register_gdal_credentials(url: str, auth: ConnectionAuth) -> bool:
         return False
     prefix = gdal_path_prefix(url)
     credentials = gdal_options(url, auth)
-    for key, val in {**GDAL_NETWORK_OPTIONS, **credentials}.items():
+    for key, val in GDAL_NETWORK_OPTIONS.items():
         gdal.SetPathSpecificOption(prefix, key, val)
+    headers = credentials.get("GDAL_HTTP_HEADERS", "")
+    if headers != _registered.get(prefix, ""):
+        # None drops the headers of an authentication that was removed.
+        gdal.SetPathSpecificOption(prefix, "GDAL_HTTP_HEADERS", headers or None)
+        # GDAL remembers refused files and would not ask for them again.
+        gdal.VSICurlPartialClearCache(prefix)
+        _registered[prefix] = headers
     return bool(credentials)
-
-
-def clear_gdal_credentials() -> None:
-    if gdal is not None:
-        gdal.ClearPathSpecificOptions()

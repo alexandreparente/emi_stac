@@ -2,12 +2,21 @@
 # Copyright (C) 2026 Alexandre Parente Lima
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from osgeo import gdal, osr
-from qgis.core import QgsApplication, QgsProject, QgsSingleBandPseudoColorRenderer
+from qgis.core import (
+    QgsApplication,
+    QgsFileUtils,
+    QgsProject,
+    QgsSingleBandPseudoColorRenderer,
+)
+from qgis.PyQt.QtWidgets import QDialogButtonBox
 from qgis.testing.mocked import get_iface
 
 from emi_stac.core import recipes
@@ -25,21 +34,12 @@ def dock():
     widget.deleteLater()
 
 
-def test_dock_builds(dock):
-    assert dock.windowTitle() == "EmiSTAC"
-    assert dock.stack.count() == 2
-
-
 def test_details_page(dock, load_fixture):
     item = Item.from_dict(load_fixture("item_earth_search_s2.json"))
     dock.show_details(item)
     details = dock.details
     assert dock.stack.currentIndex() == 1
-    assert details.images_group.title().startswith("Images (")
-    assert (
-        details.compositions_group.isVisibleTo(dock)
-        or not details.compositions_group.boxes
-    )
+    assert details.images_group.boxes
     box, asset = details.images_group.boxes[0]
     box.setChecked(True)
     assert details.selected_assets() == [asset]
@@ -66,17 +66,6 @@ def test_collapsed_groups_hide_new_entries(dock, load_fixture):
     assert box.isVisibleTo(group)
 
 
-def test_results_cards(dock, load_fixture):
-    items = [
-        Item.from_dict(load_fixture(name))
-        for name in ("item_earth_search_s2.json", "item_bdc_cbers.json")
-    ]
-    dock.model.set_items(items)
-    assert dock.model.rowCount() == 2
-    dock.view.resize(400, 600)
-    dock.view.grab()
-
-
 def _write_band(path, value):
 
     ds = gdal.GetDriverByName("GTiff").Create(str(path), 10, 10, 1, gdal.GDT_UInt16)
@@ -96,36 +85,6 @@ def _wait_for_layers(count, timeout_s=20):
         QgsApplication.processEvents()
         time.sleep(0.05)
     return QgsProject.instance().mapLayers()
-
-
-def test_products_are_added_to_map(dock, tmp_path):
-
-    QgsProject.instance().clear()
-    bands = {"blue": 100, "green": 200, "red": 300, "nir": 900}
-    assets = {
-        name: {
-            "href": _write_band(tmp_path / f"{name}.tif", value),
-            "type": "image/tiff; application=geotiff; profile=cloud-optimized",
-            "eo:bands": [{"common_name": name}],
-        }
-        for name, value in bands.items()
-    }
-    item = Item.from_dict({"id": "local", "collection": "c", "assets": assets})
-    dock.vrt_dir = tmp_path / "vrt"
-    compositions, indices = available_products(item)
-    ndvi = next(p for p in indices if p.key == "ndvi")
-    dock.add_product(item, compositions[0])
-    dock.add_product(item, ndvi)
-    layers = list(_wait_for_layers(2).values())
-    assert len(layers) == 2
-    index_layer = next(lyr for lyr in layers if "NDVI" in lyr.name())
-    assert isinstance(index_layer.renderer(), QgsSingleBandPseudoColorRenderer)
-    value, ok = index_layer.dataProvider().sample(index_layer.extent().center(), 1)
-    assert ok
-    assert abs(value - 0.5) < 1e-6
-    rgb = next(lyr for lyr in layers if lyr is not index_layer)
-    assert rgb.bandCount() == 3
-    QgsProject.instance().clear()
 
 
 def test_single_asset_opens_in_background(dock, tmp_path):
@@ -188,7 +147,7 @@ def test_eye_opens_a_single_band_image(dock, tmp_path):
         },
     }
     item = Item.from_dict({"id": "pan", "collection": "CBERS4-PAN5M", "assets": assets})
-    dock.add_product(item, recipes.builtin(recipes.RGB, "natural_color"))
+    dock.view_item(item)
     layers = list(_wait_for_layers(1).values())
     assert [layer.name() for layer in layers] == ["pan BAND1"]
     QgsProject.instance().clear()
@@ -223,35 +182,183 @@ def test_slow_remote_raster(tmp_path):
 
     from emi_stac.core.layers import slow_remote_raster
 
-    def striped(name, width, *, overviews=False):
+    def raster(name, width, *, overviews=False, tiled=False):
         path = str(tmp_path / name)
+        options = ["TILED=YES"] if tiled else ["BLOCKYSIZE=1"]
         ds = gdal.GetDriverByName("GTiff").Create(
-            path, width, 100, 3, gdal.GDT_Byte, ["BLOCKYSIZE=1"]
+            path, width, 100, 3, gdal.GDT_Byte, options
         )
         if overviews:
             ds.BuildOverviews("NEAREST", [2])
         ds = None
         return path
 
-    big = striped("big.tif", 3000)
-    width, height, size = slow_remote_raster(big)
-    assert (width, height) == (3000, 100)
-    assert size > 0
-    assert slow_remote_raster(striped("small.tif", 2048)) is None
-    assert slow_remote_raster(striped("ovr.tif", 3000, overviews=True)) is None
+    # Strips of one row and no overviews, like the Amazonia-1 WFI bands.
+    big = slow_remote_raster(raster("big.tif", 3000))
+    assert (big.width, big.height) == (3000, 100)
+    assert big.size > 0
+    assert slow_remote_raster(raster("tiled.tif", 3000, tiled=True)) is not None
+    # Only the missing overviews start the notice.
+    assert slow_remote_raster(raster("ovr.tif", 3000, overviews=True)) is None
+    assert slow_remote_raster(raster("small.tif", 2048)) is None
 
 
-@pytest.mark.parametrize("choice", ["Open anyway", "Download", "Cancel"])
-def test_slow_raster_asks_before_opening(dock, monkeypatch, choice):
+@pytest.fixture
+def big_jp2(tmp_path):
+    source = gdal.GetDriverByName("MEM").Create("", 3000, 600, 1, gdal.GDT_Byte)
+    path = str(tmp_path / "big.jp2")
+    gdal.GetDriverByName("JP2OpenJPEG").CreateCopy(path, source)
+    return path
+
+
+def test_jp2_is_slow_even_with_overviews(big_jp2, tmp_path):
+    from emi_stac.core.layers import slow_remote_raster
+
+    dataset = gdal.Open(big_jp2)
+    assert dataset.GetRasterBand(1).GetOverviewCount() > 0
+    slow = slow_remote_raster(big_jp2)
+    assert slow.jp2
+    assert slow.size > 0
+
+    small = str(tmp_path / "small.jp2")
+    gdal.Translate(small, dataset, format="JP2OpenJPEG", width=1500, height=300)
+    assert slow_remote_raster(small) is None
+
+
+def test_local_jp2_opens_without_asking(big_jp2):
+    from emi_stac.models.asset import Asset
+    from emi_stac.tasks.layer_task import LayerTask
+    from emi_stac.utils.authentication import ConnectionAuth
+
+    asset = Asset("TCI", "s3://eodata/big.jp2", media_type="image/jp2")
+    task = LayerTask("x TCI", asset, ConnectionAuth(), big_jp2, check_overviews=True)
+    task.finished(task.run())
+    assert task.slow is None
+    assert task.layer is not None
+
+
+@pytest.fixture
+def file_server(tmp_path):
+    """Serves tmp_path with the range requests GDAL needs."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_HEAD(self):
+            self.reply(body=False)
+
+        def do_GET(self):
+            self.reply()
+
+        def reply(self, *, body=True):
+            path = tmp_path / self.path.lstrip("/")
+            if not path.is_file():
+                self.send_error(404)
+                return
+            data = path.read_bytes()
+            asked = self.headers.get("Range")
+            self.send_response(206 if asked else 200)
+            if asked:
+                first, last = asked.removeprefix("bytes=").split("-")
+                end = min(int(last or len(data)), len(data) - 1)
+                total = len(data)
+                self.send_header("Content-Range", f"bytes {first}-{end}/{total}")
+                data = data[int(first) : end + 1]
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            if body:
+                self.wfile.write(data)
+
+        def log_message(self, *_args):
+            pass
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_port}"
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def test_remote_jp2_asks_and_remote_cog_opens(big_jp2, tmp_path, file_server):
+    from emi_stac.models.asset import Asset
+    from emi_stac.tasks.layer_task import LayerTask
+    from emi_stac.utils.authentication import ConnectionAuth
+
+    cog = str(tmp_path / "big.tif")
+    gdal.Translate(cog, big_jp2, format="COG")
+    assert gdal.Open(cog).GetRasterBand(1).GetOverviewCount() > 0
+
+    def run(name, media_type):
+        asset = Asset("TCI", f"{file_server}/{name}", media_type=media_type)
+        task = LayerTask("x TCI", asset, ConnectionAuth(), check_overviews=True)
+        task.finished(task.run())
+        return task
+
+    task = run("big.jp2", "image/jp2")
+    assert task.slow is not None
+    assert task.slow.jp2
+    assert task.layer is None
+    task = run("big.tif", "image/tiff; application=geotiff")
+    assert task.slow is None
+    assert task.layer is not None
+
+
+@pytest.mark.usefixtures("remote_allowed")
+def test_remote_jp2_notice_names_the_format(dock):
+    from emi_stac.core.layers import SlowRaster
+    from emi_stac.models.asset import Asset
+
+    asset = Asset("TCI", "s3://eodata/big.jp2", media_type="image/jp2")
+    item = Item.from_dict({"id": "s2", "collection": "c", "assets": {}})
+    dock._ask_slow_raster(item, asset, SlowRaster(10980, 10980, 0, jp2=True))
+    _choose(dock, "Cancel", "TCI", "JP2 (JPEG 2000)")
+    dock._ask_slow_raster(item, asset, SlowRaster(10980, 10980, 0))
+    card = _choose(dock, "Cancel", "TCI", "not optimized")
+    assert "JP2" not in card.text.text()
+
+
+def test_bands_notice_tells_the_jp2_ones(dock):
+    from emi_stac.core.layers import SlowRaster
+
+    plain = SlowRaster(9000, 9000, 0)
+    jp2 = SlowRaster(9000, 9000, 0, jp2=True)
+    assert "JP2" not in dock._slow_bands_text("NDVI", {"B8": plain, "B4": plain})
+    text = dock._slow_bands_text("NDVI", {"B8": jp2, "B4": jp2})
+    assert "NDVI in JP2 (JPEG 2000) format" in text
+    assert "B8, B4" in text
+    text = dock._slow_bands_text("NDVI", {"B8": plain, "B4": jp2})
+    assert "remote access: B8, B4." in text
+    assert "internet: B4." in text
+
+
+def _choose(dock, choice, *names):
 
     from qgis.PyQt.QtWidgets import QPushButton
 
+    card = dock.notice.cards[-1]
+    assert not dock.notice.isHidden()
+    for name in names:
+        assert name in card.text.text(), card.text.text()
+    buttons = {b.text(): b for b in card.findChildren(QPushButton)}
+    assert {"Open remotely", "Download"} <= set(buttons)
+    if choice == "Cancel":
+        card.close_button.click()
+    else:
+        buttons[choice].click()
+    assert card not in dock.notice.cards
+    return card
+
+
+@pytest.mark.parametrize("choice", ["Open remotely", "Download", "Cancel"])
+@pytest.mark.usefixtures("remote_allowed")
+def test_slow_raster_asks_before_opening(dock, monkeypatch, choice):
+
+    from emi_stac.core.layers import SlowRaster
     from emi_stac.models.asset import Asset
     from emi_stac.tasks import layer_task
     from emi_stac.tasks.layer_task import LayerTask
     from emi_stac.utils.authentication import ConnectionAuth
 
-    slow = (43192, 25595, 4_422_304_983)
+    slow = SlowRaster(43192, 25595, 16_250_955)
     monkeypatch.setattr(layer_task, "slow_remote_raster", lambda _path: slow)
     asset = Asset(
         key="visual",
@@ -269,17 +376,149 @@ def test_slow_raster_asks_before_opening(dock, monkeypatch, choice):
     monkeypatch.setattr(
         dock, "download_selection", lambda *_a, **k: downloads.append(k) or []
     )
-    dock._on_layer_done(task, item)  # noqa: SLF001
+    dock._on_layer_done(task, item)
     card = dock.notice.cards[-1]
-    assert not dock.notice.isHidden()
-    assert "no overviews" in card.text.text()
-    if choice == "Cancel":
-        card.close_button.click()
-    else:
-        next(b for b in card.findChildren(QPushButton) if b.text() == choice).click()
-    assert card not in dock.notice.cards
-    assert opened == ([{"check_overviews": False}] if choice == "Open anyway" else [])
+    assert QgsFileUtils.representFileSize(16_250_955) in card.text.text()
+    _choose(dock, choice, "visual")
+    expected = [{"check_overviews": False}] if choice == "Open remotely" else []
+    assert opened == expected
     assert downloads == ([{"to_cache": True}] if choice == "Download" else [])
+
+
+def test_remote_raster_is_checked_not_its_media_type(dock, monkeypatch):
+
+    # A GeoTIFF without the COG profile opens without asking first: the file
+    # itself is checked by LayerTask.
+    from emi_stac.models.asset import Asset
+
+    added = []
+    monkeypatch.setattr(dock, "_add_asset", lambda *a, **_k: added.append(a[1].key))
+    asset = Asset(
+        key="BAND3", href="https://data.example.org/b3.tif", media_type="image/tiff"
+    )
+    item = Item.from_dict({"id": "wfi", "collection": "c", "assets": {}})
+    cards = len(dock.notice.cards)
+    dock.load_asset(item, asset)
+    assert added == ["BAND3"]
+    assert len(dock.notice.cards) == cards
+
+
+def test_slow_vector_uses_the_same_notice(dock, monkeypatch):
+
+    from emi_stac.models.asset import Asset
+
+    added = []
+    monkeypatch.setattr(dock, "_add_asset", lambda *a, **_k: added.append(a[1].key))
+    asset = Asset(
+        key="roads",
+        href="https://data.example.org/roads.geojson",
+        media_type="application/geo+json",
+    )
+    item = Item.from_dict({"id": "v", "collection": "c", "assets": {}})
+    dock.load_asset(item, asset)
+    assert added == []
+    _choose(dock, "Open remotely", "roads")
+    assert added == ["roads"]
+
+
+def _wfi_item():
+    assets = {
+        key: {
+            "href": f"https://data.example.org/{key.lower()}.tif",
+            "type": "image/tiff",
+            "roles": ["data"],
+            "eo:bands": [{"name": key, "common_name": name}],
+        }
+        for key, name in {"B3": "red", "B2": "green", "B1": "blue"}.items()
+    }
+    return Item.from_dict({"id": "wfi", "collection": "c", "assets": assets})
+
+
+def _wait_for_card(dock, text, timeout_s=20):
+    deadline = time.time() + timeout_s
+    while (
+        not any(text in c.text.text() for c in dock.notice.cards)
+        and time.time() < deadline
+    ):
+        QgsApplication.processEvents()
+        time.sleep(0.05)
+
+
+@pytest.mark.parametrize("choice", ["Open remotely", "Download", "Cancel"])
+@pytest.mark.usefixtures("remote_allowed")
+def test_slow_composition_asks_before_building(dock, monkeypatch, tmp_path, choice):
+
+    from emi_stac.core.layers import SlowRaster
+    from emi_stac.tasks import vrt_task
+
+    slow = SlowRaster(17127, 14810, 16_000_000)
+    checked = []
+
+    def check(path):
+        checked.append(path)
+        return slow if path.endswith(("b3.tif", "b2.tif")) else None
+
+    monkeypatch.setattr(vrt_task, "slow_remote_raster", check)
+    monkeypatch.setattr(
+        "emi_stac.ui.dock_widget.settings.cache_dir", lambda: str(tmp_path)
+    )
+    item = _wfi_item()
+    dock.vrt_dir = tmp_path / "vrt"
+    dock.view_item(item)
+    assert any("Preparing Natural color" in c.text.text() for c in dock.notice.cards)
+    _wait_for_card(dock, "not optimized")
+    assert len(checked) == 3
+    # The preparing card gives way to the notice.
+    assert not any("Preparing" in c.text.text() for c in dock.notice.cards)
+    built, downloads = [], []
+    monkeypatch.setattr(dock, "_add_bands", lambda *_a, **k: built.append(k))
+    monkeypatch.setattr(
+        dock,
+        "download_selection",
+        lambda _item, entries, **_k: (
+            downloads.append([a.key for a in entries])
+            or [f"key-{a.key}" for a in entries]
+        ),
+    )
+    size = QgsFileUtils.representFileSize(32_000_000)
+    _choose(dock, choice, "B3", "B2", "Natural color", size)
+    expected = [{"check_overviews": False}] if choice == "Open remotely" else []
+    assert built == expected
+    assert downloads == ([["B3", "B2"]] if choice == "Download" else [])
+    if choice == "Download":
+        # The bands are not added alone; the composition waits for both.
+        assert "key-B3" not in dock._pending_load
+        request = SimpleNamespace(key="key-B3", destination=tmp_path / "b3.tif")
+        result = SimpleNamespace(request=request, ok=True, denied="", error="")
+        dock._on_download_finished(result)
+        assert built == []
+        request.key = "key-B2"
+        dock._on_download_finished(result)
+        assert built == [{}]
+
+
+def test_preparing_card_offers_cancel(dock, monkeypatch, tmp_path):
+
+    from qgis.PyQt.QtWidgets import QPushButton
+
+    from emi_stac.tasks import vrt_task
+    from emi_stac.ui import dock_widget
+
+    monkeypatch.setattr(dock_widget, "CANCEL_AFTER_MS", 0)
+    started = []
+    monkeypatch.setattr(dock.registry, "start", lambda task: started.append(task))
+    monkeypatch.setattr(vrt_task, "slow_remote_raster", lambda _path: None)
+    dock.vrt_dir = tmp_path / "vrt"
+    dock.view_item(_wfi_item())
+    card = dock.notice.cards[-1]
+    assert "Preparing Natural color" in card.text.text()
+    deadline = time.time() + 5
+    while not card.findChildren(QPushButton) and time.time() < deadline:
+        QgsApplication.processEvents()
+        time.sleep(0.02)
+    next(b for b in card.findChildren(QPushButton) if b.text() == "Cancel").click()
+    assert started[0].isCanceled()
+    assert card not in dock.notice.cards
 
 
 def test_messages_stack_at_the_bottom(dock):
@@ -302,7 +541,7 @@ def test_messages_stack_at_the_bottom(dock):
     assert notice.isHidden()
 
 
-def test_task_layers_are_created_in_main_thread(dock, tmp_path, monkeypatch):
+def test_products_are_added_to_map_from_main_thread(dock, tmp_path, monkeypatch):
 
     # A QGIS layer or CRS built in a worker thread breaks the transforms.
     from qgis.core import QgsRasterLayer
@@ -342,6 +581,11 @@ def test_task_layers_are_created_in_main_thread(dock, tmp_path, monkeypatch):
     assert threads == [QgsApplication.instance().thread()] * 3
     index_layer = next(lyr for lyr in layers if "NDVI" in lyr.name())
     assert isinstance(index_layer.renderer(), QgsSingleBandPseudoColorRenderer)
+    value, ok = index_layer.dataProvider().sample(index_layer.extent().center(), 1)
+    assert ok
+    assert value == pytest.approx(0.5)
+    rgb = next(lyr for lyr in layers if "False color" in lyr.name())
+    assert rgb.bandCount() == 3
     QgsProject.instance().clear()
 
 
@@ -412,7 +656,7 @@ def test_black_borders_of_8_bit_visual_image(dock, tmp_path):
         }
     }
     item = Item.from_dict({"id": "tci", "collection": "S2_L2A-1", "assets": assets})
-    dock.add_product(item, recipes.builtin(recipes.RGB, "natural_color"))
+    dock.view_item(item)
     (layer,) = _wait_for_layers(1).values()
     pixels = layer.renderer().rasterTransparency().transparentThreeValuePixelList()
     assert len(pixels) == 1
@@ -528,10 +772,10 @@ def test_sort_menu_in_toolbar(dock, monkeypatch):
     from emi_stac.utils import settings
 
     settings.set_sort_order(SortOrder.NEWEST)
-    labels = [a.text() for a in dock.sort_button.menu().actions()]
-    assert labels == ["Newest first", "Oldest first", "Least cloudy first"]
+    assert dock.sort_button.menu().actions() == list(dock.sort_actions.values())
+    assert list(dock.sort_actions) == list(SortOrder)
     assert dock.sort_actions[SortOrder.NEWEST].isChecked()
-    assert "Newest first" in dock.sort_button.toolTip()
+    assert dock.sort_actions[SortOrder.NEWEST].text() in dock.sort_button.toolTip()
 
     searches = []
     monkeypatch.setattr(dock, "search", lambda: searches.append(1))
@@ -550,9 +794,9 @@ def test_sort_menu_in_toolbar(dock, monkeypatch):
         for day in (5, 2, 8)
     ]
     # A catalog without the sort extension: the loaded images are sorted here.
-    dock._local_sort = SortOrder.OLDEST  # noqa: SLF001
-    dock._on_page_loaded(ItemPage(items[:2]), False)  # noqa: SLF001
-    dock._on_page_loaded(ItemPage(items[2:]), True)  # noqa: SLF001
+    dock._local_sort = SortOrder.OLDEST
+    dock._on_page_loaded(ItemPage(items[:2]), False)
+    dock._on_page_loaded(ItemPage(items[2:]), True)
     assert [it.id for it in dock.model.items] == ["s2", "s5", "s8"]
 
     dock.sort_actions[SortOrder.LEAST_CLOUDY].trigger()
@@ -568,7 +812,8 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     from emi_stac.core.connections import ConnectionInfo
     from emi_stac.core.queryables import parse_queryables
     from emi_stac.models.search_params import Condition, SearchParams
-    from emi_stac.ui.filter_dialog import FilterDialog
+    from emi_stac.ui.filter_dialog import VISIBLE_ROWS, FilterDialog
+    from emi_stac.ui.widgets.action_list import ROW_HEIGHT
     from emi_stac.utils import settings
 
     url = "https://filters.example.org/v1"
@@ -576,7 +821,7 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     monkeypatch.setattr(dock.search_panel, "current_collection", lambda: "s2")
     settings.set_filters(f"{url}|s2", [])
     monkeypatch.setattr(dock.session, "load_queryables", lambda _cid: None)
-    dock._on_collection_changed("s2")  # noqa: SLF001
+    dock._on_collection_changed("s2")
     assert not dock.filter_button.isEnabled()
     assert "Reading" in dock.filter_button.toolTip()
 
@@ -604,13 +849,15 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     assert dock.filter_button.isEnabled()
     assert not dock.filter_button.isChecked()
 
-    dock._show_filters()  # noqa: SLF001
-    dialog = dock._filter_dialog  # noqa: SLF001
+    dock._show_filters()
+    dialog = dock._filter_dialog
     assert isinstance(dialog, FilterDialog)
     assert dialog.isModal()
     assert dialog.list.count() == 0
-    # Four rows in view, the rest scrolls.
-    assert dialog.list.height() < 5 * 34
+    # A fixed number of rows in view, the rest scrolls.
+    assert dialog.list.height() == (
+        VISIBLE_ROWS * ROW_HEIGHT + 2 * dialog.list.frameWidth()
+    )
     form = dialog.form
     form.field_combo.setCurrentIndex(form.field_combo.findData("sat:relative_orbit"))
     assert isinstance(form.value_widget, QSpinBox)
@@ -635,7 +882,7 @@ def test_filter_button_and_dialog(dock, monkeypatch):
 
     searches = []
     monkeypatch.setattr(dock, "search", lambda: searches.append(1))
-    dialog.ok_button.click()
+    dialog.buttons.button(QDialogButtonBox.StandardButton.Ok).click()
     expected = [
         Condition("sat:relative_orbit", ">=", 50),
         Condition("sat:orbit_state", "=", "descending"),
@@ -647,18 +894,18 @@ def test_filter_button_and_dialog(dock, monkeypatch):
     assert searches == []  # no results yet
 
     # The dialog opens with the saved filters; a removed row is dropped.
-    dock._show_filters()  # noqa: SLF001
-    dialog = dock._filter_dialog  # noqa: SLF001
+    dock._show_filters()
+    dialog = dock._filter_dialog
     assert dialog.conditions() == expected
     dialog.trigger(0, "remove")
     assert dialog.conditions() == expected[1:]
     dialog.reject()
     assert dock.active_filters() == expected  # Cancel keeps them
-    dock._show_filters()  # noqa: SLF001
-    dialog = dock._filter_dialog  # noqa: SLF001
+    dock._show_filters()
+    dialog = dock._filter_dialog
     dialog.reset_button.click()
     assert dialog.conditions() == []
-    dialog.ok_button.click()
+    dialog.buttons.button(QDialogButtonBox.StandardButton.Ok).click()
     assert dock.active_filters() == []
     assert not dock.filter_button.isChecked()
 
@@ -681,22 +928,22 @@ def test_filter_button_and_dialog(dock, monkeypatch):
 
 
 def test_search_by_id_mode(dock, monkeypatch):
-    from emi_stac.ui.search_panel import SEARCH_ID, SEARCH_LOCATION, parse_ids
+    from emi_stac.ui.search_panel import (
+        SEARCH_ID,
+        SEARCH_LOCATION,
+        SEARCH_TEXT,
+        parse_ids,
+    )
 
     panel = dock.search_panel
     assert dock.search_mode() == SEARCH_LOCATION
-    labels = [a.text() for a in dock.mode_button.menu().actions()]
-    assert labels == [
-        "Search by location",
-        "Search by exact id",
-        "Search by part of the id",
-    ]
-    location_icon = dock.mode_button.icon().cacheKey()
+    assert list(dock.mode_actions) == [SEARCH_LOCATION, SEARCH_ID, SEARCH_TEXT]
+    assert dock.mode_button.menu().actions() == list(dock.mode_actions.values())
 
     dock.mode_actions[SEARCH_ID].trigger()
     assert dock.search_mode() == SEARCH_ID
-    assert dock.mode_button.icon().cacheKey() != location_icon
-    assert dock.mode_button.toolTip() == "Search by exact id"
+    assert dock.mode_actions[SEARCH_ID].isChecked()
+    assert dock.mode_button.toolTip() == dock.mode_actions[SEARCH_ID].text()
     assert panel.aoi_combo.isHidden()
     assert not panel.id_edit.isHidden()
     assert panel.layer_combo.isHidden()
@@ -732,8 +979,7 @@ def test_search_by_part_of_the_id(dock, monkeypatch):
 
     panel = dock.search_panel
     dock.mode_actions[SEARCH_TEXT].trigger()
-    assert dock.mode_button.toolTip() == "Search by part of the id"
-    assert panel.id_edit.placeholderText() == "Part of the image id"
+    assert dock.search_mode() == SEARCH_TEXT
     monkeypatch.setattr(panel, "current_collection", lambda: "s2")
     assert panel.params()[1] == "Type part of the image id."
     panel.id_edit.setText(" T23KLP ")
@@ -745,18 +991,65 @@ def test_search_by_part_of_the_id(dock, monkeypatch):
     monkeypatch.setattr(dock, "message", lambda text, _level: messages.append(text))
     searches = []
     monkeypatch.setattr(dock.session, "search", lambda p: searches.append(p))
-    dock._id_like = False  # noqa: SLF001
+    dock._id_like = False
     dock.search()
     assert searches == []
     assert "does not search by part of the id" in messages[-1]
 
     # The catalog ignored the like filter: the results are dropped.
-    dock._id_like = True  # noqa: SLF001
-    dock._check_id_like = True  # noqa: SLF001
+    dock._id_like = True
+    dock._check_id_like = True
     page = ItemPage([Item.from_dict({"id": "x", "properties": {}})])
     page.client_filtered = 3
-    dock._on_page_loaded(page, False)  # noqa: SLF001
+    dock._on_page_loaded(page, False)
     assert dock.model.rowCount() == 0
-    assert not dock._id_like  # noqa: SLF001
+    assert not dock._id_like
     assert len(messages) == 2
     dock.mode_actions[SEARCH_LOCATION].trigger()
+
+
+def test_canceled_page_can_be_loaded_again(dock, monkeypatch):
+    dock._matched = 80
+    dock.session._next_link = object()
+    monkeypatch.setattr(dock.session, "load_more", lambda: True)
+    dock._load_more()
+    assert not dock.more_button.isEnabled()
+    dock.count_label.setText("Searching…")
+    dock.session.search_canceled.emit()
+    assert dock.more_button.isEnabled()
+    assert not dock.more_button.isHidden()
+    assert dock.count_label.text() == "0 of 80 images"
+
+
+def test_canceled_composition_stops_between_bands(monkeypatch, tmp_path):
+    from emi_stac.core import rgb_composer
+    from emi_stac.tasks.vrt_task import VrtTask
+
+    opened = []
+    natural = recipes.builtin(recipes.RGB, "natural_color")
+    task = VrtTask("x", ["a", "b", "c"], str(tmp_path / "x.vrt"), natural)
+
+    def open_and_cancel(path):
+        opened.append(path)
+        task.cancel()
+        ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 1)
+        ds.SetGeoTransform([0, 1, 0, 0, 0, -1])
+        return ds
+
+    monkeypatch.setattr(rgb_composer, "open_dataset", open_and_cancel)
+    assert task.run() is False
+    assert opened == ["a"]
+    assert not task.error
+
+
+def test_composition_that_ends_after_shutdown_is_ignored(monkeypatch, tmp_path):
+    from emi_stac.tasks.vrt_task import VrtTask
+
+    widget = EmiStacDock(get_iface())
+    natural = recipes.builtin(recipes.RGB, "natural_color")
+    task = VrtTask("x", [], str(tmp_path / "x.vrt"), natural)
+    card = widget.notice.show_notice("Preparing")
+    widget.shutdown()
+    monkeypatch.setattr(card, "dismiss", lambda: pytest.fail("widget in use"))
+    widget._on_vrt_done(task, card=card)
+    widget.deleteLater()

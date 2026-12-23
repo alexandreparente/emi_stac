@@ -4,11 +4,13 @@
 
 """EmiSTAC dock: search page with result cards and a details page."""
 
+import html
+from collections.abc import Callable
 from pathlib import Path
 
-from qgis.core import Qgis, QgsApplication
+from qgis.core import Qgis, QgsApplication, QgsFileUtils
 from qgis.gui import QgsDockWidget
-from qgis.PyQt.QtCore import QLocale, QSize, QUrl, pyqtSignal
+from qgis.PyQt.QtCore import QSize, QTimer, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (
     QApplication,
@@ -30,6 +32,7 @@ from emi_stac.core import access, connections, recipes
 from emi_stac.core.asset_service import (
     can_load,
     destination_path,
+    local_copy,
     needs_download_to_load,
     safe_name,
 )
@@ -38,9 +41,9 @@ from emi_stac.core.download_service import DownloadManager, DownloadRequest
 from emi_stac.core.layers import (
     FootprintLayer,
     Highlighter,
+    SlowRaster,
     add_layer,
     gdal_path,
-    local_file_exists,
     needs_local_copy,
 )
 from emi_stac.core.queryables import (
@@ -53,6 +56,7 @@ from emi_stac.core.search_service import sort_items
 from emi_stac.core.session import StacSession
 from emi_stac.core.storage import apply_storage, needs_credentials
 from emi_stac.core.thumbnail_loader import ThumbnailLoader
+from emi_stac.core.url_signing import needs_refresh
 from emi_stac.models.asset import Asset
 from emi_stac.models.catalog import CloudFilterMode, ItemPage
 from emi_stac.models.item import Item
@@ -60,6 +64,7 @@ from emi_stac.models.search_params import Condition, SortOrder
 from emi_stac.tasks.base_task import TaskRegistry
 from emi_stac.tasks.download_task import start_download_task
 from emi_stac.tasks.layer_task import LayerTask
+from emi_stac.tasks.sign_task import SignTask
 from emi_stac.tasks.vrt_task import VrtTask
 from emi_stac.ui.filter_dialog import FilterDialog, describe
 from emi_stac.ui.product_details import ProductDetails
@@ -72,10 +77,11 @@ from emi_stac.ui.search_panel import (
     SEARCH_TEXT,
     SearchPanel,
 )
-from emi_stac.ui.widgets.notice_panel import NoticePanel
+from emi_stac.ui.widgets.notice_panel import NoticeCard, NoticePanel
 from emi_stac.utils import settings
 from emi_stac.utils.authentication import (
     ConnectionAuth,
+    is_s3_auth,
     register_gdal_credentials,
     s3_keys,
 )
@@ -86,6 +92,7 @@ from emi_stac.utils.icons import icon, plugin_icon
 PAGE_SEARCH = 0
 PAGE_DETAILS = 1
 MESSAGE_SECONDS = 6
+CANCEL_AFTER_MS = 5000
 PREVIEW_PIXELS = 600
 
 
@@ -108,12 +115,19 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             settings.inactivity_timeout_s(),
             start_download_task,
             self,
+            prepare=self._prepare_download,
         )
         self.footprints = FootprintLayer(settings.footprint_color())
         self.highlighter = Highlighter(iface.mapCanvas(), settings.selected_color())
         self._pending_load: dict[str, tuple[Item, Asset]] = {}
+        # Compositions and indices waiting for their bands: (what adds it,
+        # download keys still missing). A band can be in several of them.
+        self._pending_products: list[tuple[Callable[[], None], set[str]]] = []
+        self._downloads_card: NoticeCard | None = None
+        self._closed = False
+        self._matched: int | None = None  # images found by the search
+        self._urls_renewed = False
         self._vrt_dir: Path | None = None
-        self._shown_once = False
         self._build()
         self._connect()
 
@@ -385,14 +399,10 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self.session.page_loaded.connect(self._on_page_loaded)
         self.session.queryables_loaded.connect(self._on_queryables_loaded)
         self.session.search_failed.connect(self._on_search_failed)
-        self.session.search_canceled.connect(lambda: panel.set_searching(False))
+        self.session.search_canceled.connect(self._on_search_canceled)
 
         self.view.visibleRowsChanged.connect(self._request_thumbnails)
-        self.view.viewRequested.connect(
-            lambda item: self.add_product(
-                item, recipes.builtin(recipes.RGB, "natural_color")
-            )
-        )
+        self.view.viewRequested.connect(self.view_item)
         self.view.detailsRequested.connect(self.show_details)
         self.view.selectionModel().currentChanged.connect(self._on_current_changed)
         self.footprints_action.toggled.connect(self._toggle_footprints)
@@ -435,6 +445,8 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             info is None
             or self.session.connection is None
             or info.url != self.session.connection.url
+            # The catalog may have failed for lack of the new authentication.
+            or (self.session.refresh_auth() and self.session.capabilities is None)
         )
         if selected != loaded or changed:
             self._on_connection_changed(selected, force=reload)
@@ -597,10 +609,16 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         self._id_like = False  # remembered until the catalog is read again
         self._warn_id_like()
 
+    def _on_search_canceled(self) -> None:
+        self.search_panel.set_searching(False)
+        self.more_button.setEnabled(True)
+        self.more_button.setVisible(self.session.has_more)
+        self._set_count(self._matched)
+
     def _on_search_failed(self, error: str) -> None:
         self.search_panel.set_searching(False)
         self.more_button.setEnabled(True)
-        self._set_count(getattr(self, "_matched", None))
+        self._set_count(self._matched)
         self.message(error, Qgis.MessageLevel.Critical)
 
     def _set_count(self, matched: int | None) -> None:
@@ -684,16 +702,6 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             settings.set_download_dir(directory)
         return directory
 
-    def _expand(self, item: Item, entries: list) -> list[Asset]:
-        assets: list[Asset] = []
-        for entry in entries:
-            for asset in (
-                product_assets(item, entry) if isinstance(entry, Recipe) else [entry]
-            ):
-                if asset not in assets:
-                    assets.append(asset)
-        return assets
-
     def download_selection(
         self,
         item: Item,
@@ -702,7 +710,15 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         ask_folder: bool = False,
         to_cache: bool = False,
     ) -> list[str]:
-        assets = [a for a in self._expand(item, entries) if a.is_downloadable]
+        """Downloads files, and the bands of compositions and indices; each
+        entry is then added to the map, not the bands of a product."""
+        products = {e.key: e for e in entries if isinstance(e, Recipe)}
+        bands = {key: product_assets(item, p) for key, p in products.items()}
+        chosen = [e for e in entries if not isinstance(e, Recipe)]
+        assets: list[Asset] = []
+        for asset in (*chosen, *(a for found in bands.values() for a in found)):
+            if asset.is_downloadable and asset not in assets:
+                assets.append(asset)
         refused = [a for a in assets if self._refused(item, [a], warn=False)]
         if refused:
             names = ", ".join(a.key for a in refused)
@@ -719,6 +735,7 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         if not directory:
             return []
         targets = [(a, destination_path(directory, item, a)) for a in assets]
+        paths = {a.key: str(p) for a, p in targets}
         existing = [p for _a, p in targets if p.exists()]
         if existing:
             answer = QMessageBox.question(
@@ -745,17 +762,90 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             if self.downloads.enqueue(request):
                 keys.append(request.key)
                 # Loadable files go to the map once downloaded.
-                if can_load(asset):
+                if asset in chosen and can_load(asset):
                     self._pending_load[request.key] = (item, asset)
+        for key, product in products.items():
+            if all(a.key in paths for a in bands[key]):
+                self._add_when_downloaded(
+                    lambda product=product: self.add_product(item, product),
+                    {paths[a.key] for a in bands[key]},
+                )
         if keys:
-            self.message(
-                self.tr("{n} download(s) started.").format(n=len(keys)),
-                Qgis.MessageLevel.Info,
-            )
+            self._show_downloads()
         return keys
 
+    def _show_downloads(self) -> None:
+        """One card while there are downloads; it cancels the queue too."""
+        card = self._downloads_card
+        if card is not None and card in self.notice.cards:
+            self._update_downloads()
+        elif self.downloads.active_count:
+            self._downloads_card = self.notice.show_notice(
+                self._downloads_text(),
+                Qgis.MessageLevel.Info,
+                choices=[(self.tr("Cancel all"), self.downloads.cancel_all)],
+            )
+
+    def _downloads_text(self) -> str:
+        return self.tr("Downloads in progress or waiting: {n}").format(
+            n=self.downloads.active_count
+        )
+
+    def _update_downloads(self) -> None:
+        card = self._downloads_card
+        if card is None or card not in self.notice.cards:
+            return
+        if self.downloads.active_count:
+            card.text.setText(self._downloads_text())
+        else:
+            card.dismiss()
+
+    def _prepare_download(
+        self, request: DownloadRequest, start: Callable[[], None]
+    ) -> None:
+        """A download may wait in the queue longer than its URL is valid."""
+        if not needs_refresh(request.url):
+            start()
+            return
+
+        def on_done(task: SignTask) -> None:
+            request.url = (task.result or {}).get(request.url, request.url)
+            start()
+
+        task = SignTask([request.url])
+        task.done.connect(on_done)
+        self.registry.start(task)
+
+    def _add_when_downloaded(self, then: Callable[[], None], keys: set[str]) -> None:
+        """Calls `then` once the downloads are in; now if none is running."""
+        waiting = {key for key in keys if self.downloads.is_active(key)}
+        if waiting:
+            self._pending_products.append((then, waiting))
+        else:
+            then()
+
+    def _advance_products(self, key: str, *, ok: bool) -> None:
+        """Adds the products whose last band arrived; drops them on failure."""
+        ready = []
+        for pending in [p for p in self._pending_products if key in p[1]]:
+            then, waiting = pending
+            waiting.discard(key)
+            if not ok or not waiting:
+                self._pending_products.remove(pending)
+            if ok and not waiting:
+                ready.append(then)
+        for then in ready:
+            then()
+
     def _on_download_finished(self, result) -> None:
+        if self._closed:
+            return
+        self._update_downloads()
         pending = self._pending_load.pop(result.request.key, None)
+        if result.ok:  # the file on disk can enable the eye and Add to map
+            self.view.refresh_actions()
+            self.details.refresh_actions()
+        self._advance_products(result.request.key, ok=result.ok)
         if not result.ok:
             if result.denied:
                 self._warn_denied(result.request.label, result.denied, download=True)
@@ -788,6 +878,32 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
 
     # add to map
 
+    def _renew_urls(self, assets: list[Asset], then: Callable[[], None]) -> bool:
+        """True when signed URLs expired: `then` runs once they are renewed."""
+        expired = [a for a in assets if needs_refresh(a.href)]
+        if not expired or self._urls_renewed:
+            return False
+
+        def on_done(task: SignTask) -> None:
+            if task.was_canceled:
+                return
+            if task.error or not task.result:
+                self.message(task.error, Qgis.MessageLevel.Critical)
+                return
+            for asset in expired:
+                asset.href = task.result.get(asset.href, asset.href)
+            # Once only, or a wrong system clock would renew them forever.
+            self._urls_renewed = True
+            try:
+                then()
+            finally:
+                self._urls_renewed = False
+
+        task = SignTask([a.href for a in expired])
+        task.done.connect(on_done)
+        self.registry.start(task)
+        return True
+
     def add_selection(self, item: Item, assets: list[Asset], products: list) -> None:
         skipped = [a.key for a in assets if not can_load(a)]
         for asset in assets:
@@ -804,29 +920,27 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             )
 
     def load_asset(self, item: Item, asset: Asset) -> None:
-        for directory in (settings.cache_dir(), settings.download_dir()):
-            local = destination_path(directory, item, asset) if directory else None
-            if local is not None and local_file_exists(local):
-                self._add_asset(item, asset, str(local))
-                return
-        if needs_local_copy(asset, self._auth()) or needs_download_to_load(asset):
-            answer = QMessageBox.question(
-                self,
-                self.tr("Download first?"),
+        local = local_copy(item, asset)
+        if local is not None:
+            self._add_asset(item, asset, str(local))
+            return
+        # Rasters are checked by LayerTask from the file itself.
+        if needs_local_copy(asset, self._auth()) or (
+            not asset.is_raster and needs_download_to_load(asset)
+        ):
+            self._ask_download(
+                item,
+                [asset],
                 self.tr(
-                    "{key} is not optimized for remote access. Download it "
-                    "before adding it to the map?"
-                ).format(key=asset.key),
-                QMessageBox.StandardButton.Yes
-                | QMessageBox.StandardButton.No
-                | QMessageBox.StandardButton.Cancel,
+                    "The file {key} is not optimized for remote access. Download it "
+                    "for faster browsing. Access over the internet can take "
+                    "several minutes for each interaction with the map."
+                ).format(key=html.escape(asset.key)),
+                self.tr("File not optimized for remote access"),
+                lambda: self._add_asset(item, asset),
+                size=asset.size or 0,
             )
-            if answer == QMessageBox.StandardButton.Cancel:
-                return
-            if answer == QMessageBox.StandardButton.Yes:
-                for key in self.download_selection(item, [asset], to_cache=True):
-                    self._pending_load[key] = (item, asset)
-                return
+            return
         self._add_asset(item, asset)
 
     def _add_asset(
@@ -838,6 +952,11 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
         check_overviews: bool = True,
     ) -> None:
         if local_path is None and self._refused(item, [asset], asset.key):
+            return
+        if local_path is None and self._renew_urls(
+            [asset],
+            lambda: self._add_asset(item, asset, check_overviews=check_overviews),
+        ):
             return
         task = LayerTask(
             f"{item.id} {asset.key}",
@@ -867,45 +986,102 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             return
         add_layer(task.layer)
 
-    def _ask_slow_raster(
-        self, item: Item, asset: Asset, slow: tuple[int, int, int]
-    ) -> None:
-        width, height, size = slow
-        locale = QLocale()
-        text = self.tr(
-            "{key} has {width} × {height} pixels and no overviews. Over the "  # noqa: RUF001
-            "network, each view reads the image at full resolution and can "
-            "take several minutes."
-        ).format(
-            key=asset.key,
-            width=locale.toString(width),
-            height=locale.toString(height),
-        )
-        question = (
-            self.tr("Download it before adding it to the map ({size})?").format(
-                size=locale.formattedDataSize(
-                    size, 1, QLocale.DataSizeFormat.DataSizeSIFormat
-                )
+    def _ask_slow_raster(self, item: Item, asset: Asset, slow: SlowRaster) -> None:
+        if slow.jp2:
+            text = self.tr(
+                "The image {key} is in JP2 (JPEG 2000) format, which is slow to "
+                "read over the internet. QGIS may stop responding while it loads, "
+                "for example when you zoom. Download it for faster browsing."
             )
-            if size
-            else self.tr("Download it before adding it to the map?")
+        else:
+            text = self.tr(
+                "The image {key} is not optimized for remote access. Download it "
+                "for faster browsing. Access over the internet can take several "
+                "minutes for each interaction with the map."
+            )
+        self._ask_download(
+            item,
+            [asset],
+            text.format(key=html.escape(asset.key)),
+            self.tr("Image not optimized for remote access"),
+            lambda: self._add_asset(item, asset, check_overviews=False),
+            size=slow.size,
         )
 
-        def download() -> None:
-            for key in self.download_selection(item, [asset], to_cache=True):
-                self._pending_load[key] = (item, asset)
+    def _slow_bands_text(self, name: str, slow: dict[str, SlowRaster]) -> str:
+        """Notice for the slow bands, by asset key, of a composition or index."""
+        jp2 = [key for key, raster in slow.items() if raster.jp2]
+        if not jp2:
+            #: {name} is a composition or an index, {keys} a list of bands.
+            text = self.tr(
+                "Bands of {name} not optimized for remote access: {keys}. Download "
+                "them for faster browsing. Access over the internet can take "
+                "several minutes for each interaction with the map."
+            )
+        elif len(jp2) == len(slow):
+            #: {name} is a composition or an index, {keys} a list of bands.
+            text = self.tr(
+                "Bands of {name} in JP2 (JPEG 2000) format, which is slow to read "
+                "over the internet: {keys}. QGIS may stop responding while they "
+                "load, for example when you zoom. Download them for faster browsing."
+            )
+        else:
+            #: {name} is a composition or an index, {keys} a list of bands and
+            #: {jp2} the ones of that list in JP2 format.
+            text = self.tr(
+                "Bands of {name} not optimized for remote access: {keys}. These are "
+                "in JP2 (JPEG 2000) format, which is slow to read over the "
+                "internet: {jp2}. QGIS may stop responding while they load, for "
+                "example when you zoom. Download them all for faster browsing."
+            )
+        return text.format(
+            name=html.escape(name),
+            keys=html.escape(", ".join(slow)),
+            jp2=html.escape(", ".join(jp2)),
+        )
 
+    def _ask_download(
+        self,
+        item: Item,
+        assets: list[Asset],
+        text: str,
+        title: str,
+        open_remotely: Callable[[], None],
+        *,
+        size: int = 0,
+        then: Callable[[], None] | None = None,
+    ) -> None:
+        """The same notice for every file slow over the network: download it
+        to the cache and then add it (or call `then` once all are in), or
+        open it remotely, unless the settings do not let images do it.
+        """
+        message = f"<p>{text}</p>"
+        if size:
+            total = self.tr("Download size: {size}").format(
+                size=QgsFileUtils.representFileSize(size)
+            )
+            message += f"<p>{total}</p>"
+
+        def start_download() -> None:
+            started = self.download_selection(item, assets, to_cache=True)
+            if then is None:
+                for key in started:
+                    self._pending_load[key] = (item, assets[0])
+                return
+            for key in started:
+                self._pending_load.pop(key, None)  # the bands are not added alone
+            if started:
+                self._pending_products.append((then, set(started)))
+
+        choices = [(self.tr("Download"), start_download)]
+        if not (settings.remote_cog_only() and all(a.is_raster for a in assets)):
+            choices.append((self.tr("Open remotely"), open_remotely))
         # Stays until a choice; closing it cancels.
         self.notice.show_notice(
-            f"{text}\n\n{question}",
-            title=self.tr("Image without overviews"),
-            choices=[
-                (self.tr("Download"), download),
-                (
-                    self.tr("Open anyway"),
-                    lambda: self._add_asset(item, asset, check_overviews=False),
-                ),
-            ],
+            message,
+            Qgis.MessageLevel.Warning,
+            title=title,
+            choices=choices,
         )
 
     def _refused(
@@ -933,15 +1109,25 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 if download
                 else self.tr("Could not open {name}.")
             ).format(name=name)
-            text = self.tr(
-                "{where} The image is in an S3 bucket that needs AWS "
-                "credentials, such as a requester pays bucket or one that needs "
-                "a Copernicus account. GDAL reads them from AWS_ACCESS_KEY_ID, "
-                "AWS_SECRET_ACCESS_KEY and other options of the provider, such "
-                "as AWS_REQUEST_PAYER=requester for requester pays buckets. "
-                "Set them in the QGIS options, under System > Environment, and "
-                "restart QGIS."
-            ).format(where=where)
+            text = (
+                self.tr(
+                    '{where} The S3 bucket refused the keys of the "AWS S3" '
+                    'authentication of the STAC connection "{connection}". Check '
+                    "the access key, secret key and region."
+                )
+                if is_s3_auth(self._auth().auth_cfg)
+                else self.tr(
+                    "{where} The image is in an S3 bucket that needs credentials. "
+                    'Edit the STAC connection "{connection}" and choose an '
+                    '"AWS S3" authentication with your access key, secret key '
+                    "and region."
+                )
+            ).format(
+                where=where,
+                connection=self.session.connection.name
+                if self.session.connection
+                else "",
+            )
         elif download:
             text = self.tr(
                 "Could not download {name}: the provider refused access "
@@ -953,52 +1139,71 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
                 "The provider refused access to {name} (HTTP 401 or 403). "
                 "Check the authentication of the STAC connection."
             ).format(name=name)
-        if kind == access.S3:
-            choice = (
-                self.tr("Open options"),
-                lambda: self.iface.showOptionsDialog(
-                    self.iface.mainWindow(), currentPage="mOptionsPageSystem"
-                ),
-            )
-        else:
-            choice = (
-                self.tr("Edit connection"),
-                lambda: self.iface.openDataSourceManagerPage("stac"),
-            )
         self.notice.show_notice(
             text,
             Qgis.MessageLevel.Warning,
             title=self.tr("Credentials required"),
-            choices=[choice],
+            choices=[(self.tr("Edit connection"), self._edit_connection)],
         )
 
-    def add_product(self, item: Item, product: Recipe) -> None:
-        natural = recipes.builtin(recipes.RGB, "natural_color")
-        if product.key == natural.key and product.bands == natural.bands:
-            image, assets, reason = natural_color(item)
-            if image is not None:
-                self.load_asset(item, image)
-                return
-            if not assets:
-                self.message(reason, Qgis.MessageLevel.Warning)
-                return
+    def _edit_connection(self) -> None:
+        """QGIS has no API for its edit dialog: opens the STAC page on it."""
+        if self.session.connection is not None:
+            connections.set_selected_connection(self.session.connection.name)
+        self.iface.openDataSourceManagerPage("stac")
+
+    def view_item(self, item: Item) -> None:
+        """The card eye: a ready image, the color bands, or one band."""
+        image, assets, reason = natural_color(item)
+        if image is not None:
+            self.load_asset(item, image)
+        elif assets:
+            natural = recipes.current(recipes.RGB, "natural_color")
+            self._add_bands(item, natural, assets)
         else:
-            assets = product_assets(item, product)
-            if not assets:
-                self.message(
-                    self.tr("{name}: bands not found in this image.").format(
-                        name=product.label
-                    ),
-                    Qgis.MessageLevel.Warning,
-                )
-                return
-        if self._refused(item, assets, product.label):
+            self.message(reason, Qgis.MessageLevel.Warning)
+
+    def add_product(self, item: Item, product: Recipe) -> None:
+        assets = product_assets(item, product)
+        if not assets:
+            self.message(
+                self.tr("{name}: bands not found in this image.").format(
+                    name=product.name
+                ),
+                Qgis.MessageLevel.Warning,
+            )
             return
-        for asset in assets:
+        self._add_bands(item, product, assets)
+
+    def _add_bands(
+        self,
+        item: Item,
+        product: Recipe,
+        assets: list[Asset],
+        *,
+        check_overviews: bool = True,
+    ) -> None:
+        """Builds the composition or index VRT of the bands, reading the ones
+        already downloaded or cached from disk."""
+        locals_ = [local_copy(item, a) for a in assets]
+        remote = [a for a, local in zip(assets, locals_, strict=True) if local is None]
+        if self._refused(item, remote, product.name):
+            return
+        if self._renew_urls(
+            remote,
+            lambda: self._add_bands(
+                item, product, assets, check_overviews=check_overviews
+            ),
+        ):
+            return
+        for asset in remote:
             if asset.href.startswith(("http://", "https://")):
                 register_gdal_credentials(asset.href, self._auth())
-        paths = [gdal_path(a.href) for a in assets]
-        name = f"{item.id} {product.label}"
+        paths = [
+            str(local) if local is not None else gdal_path(a.href)
+            for a, local in zip(assets, locals_, strict=True)
+        ]
+        name = f"{item.id} {product.name}"
         output = self.vrt_dir / f"{safe_name(item.uid)}_{product.key}.vrt"
         scale_offsets = [
             (a.bands[0].scale, a.bands[0].offset) if a.bands else (None, None)
@@ -1010,16 +1215,47 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
             str(output),
             product,
             scale_offsets=scale_offsets,
+            check_overviews=check_overviews,
         )
-        task.done.connect(self._on_vrt_done)
-        self.registry.start(task)
-        self.message(
-            self.tr("Preparing {name}…").format(name=product.label),
+        # Stays until the layer is on the map or fails; Cancel if it is slow.
+        card = self.notice.show_notice(
+            self.tr("Preparing {name}…").format(name=product.name),
             Qgis.MessageLevel.Info,
         )
+        timer = QTimer(card)  # dies with the card
+        timer.setSingleShot(True)
+        timer.timeout.connect(lambda: card.add_choice(self.tr("Cancel"), task.cancel))
+        timer.start(CANCEL_AFTER_MS)
+        task.done.connect(lambda t: self._on_vrt_done(t, item, product, assets, card))
+        self.registry.start(task)
 
-    def _on_vrt_done(self, task: VrtTask) -> None:
+    def _on_vrt_done(
+        self,
+        task: VrtTask,
+        item: Item | None = None,
+        product: Recipe | None = None,
+        assets: list[Asset] | None = None,
+        card=None,
+    ) -> None:
+        if self._closed:  # the widgets may be gone
+            return
+        if card is not None and card in self.notice.cards:
+            card.dismiss()
         if task.was_canceled:
+            return
+        if task.slow and item is not None and product is not None and assets:
+            slow_assets = [assets[i] for i, _slow in task.slow]
+            sizes = [s.size for _i, s in task.slow]
+            slow = {assets[i].key: raster for i, raster in task.slow}
+            self._ask_download(
+                item,
+                slow_assets,
+                self._slow_bands_text(product.name, slow),
+                self.tr("Image not optimized for remote access"),
+                lambda: self._add_bands(item, product, assets, check_overviews=False),
+                size=sum(sizes) if all(sizes) else 0,
+                then=lambda: self._add_bands(item, product, assets),
+            )
             return
         if task.denied:
             self._warn_denied(task.name, task.denied)
@@ -1044,9 +1280,12 @@ class EmiStacDock(TranslatableMixin, QgsDockWidget):
     def apply_settings(self) -> None:
         self.footprints.set_color(settings.footprint_color())
         self.highlighter.set_color(settings.selected_color())
+        self.downloads.set_max_concurrent(settings.max_concurrent_downloads())
         self.details.refresh_products()
+        self.view.refresh_actions()
 
     def shutdown(self) -> None:
+        self._closed = True
         self.session.shutdown()
         self.registry.cancel_all()
         self.downloads.cancel_all()
