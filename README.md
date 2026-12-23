@@ -21,6 +21,9 @@ using the STAC connections already configured in QGIS. Works with QGIS 3.44
 ### Settings: Indices
 ![Index settings](site/screenshot/settings_indices.png)
 
+### Image filters
+![imagem_filter](site/screenshot/filters.png)
+
 ## Installation
 
 1. Download the plugin ZIP file from the
