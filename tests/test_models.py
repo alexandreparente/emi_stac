@@ -156,3 +156,29 @@ def test_tolerates_missing_fields():
     assert item.thumbnail is None
     assert item.acquired is None
     assert item.assets == {}
+
+
+def test_file_names_of_addresses_without_one():
+    odata = "https://example.org/odata/v1/Assets({})/$value"
+    item = Item.from_dict(
+        {
+            "id": "S2",
+            "assets": {
+                "Product": {
+                    "href": odata.format(1),
+                    "type": "application/zip",
+                    "file:local_path": "S2.SAFE.zip",
+                },
+                "thumbnail": {"href": odata.format(2), "type": "image/jpeg"},
+                "other": {"href": "https://example.org/"},
+                "B04": {"href": "s3://eodata/x/B04_10m.jp2", "type": "image/jp2"},
+            },
+        }
+    )
+    names = {key: asset.file_name for key, asset in item.assets.items()}
+    assert names == {
+        "Product": "S2.SAFE.zip",
+        "thumbnail": "thumbnail.jpg",
+        "other": "other",
+        "B04": "B04_10m.jp2",
+    }
