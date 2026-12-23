@@ -12,6 +12,7 @@ import hashlib
 import os
 import shutil
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -473,11 +474,16 @@ class DownloadManager(QObject):
         inactivity_timeout_s: int = 60,
         task_factory=None,
         parent: QObject | None = None,
+        *,
+        prepare: Callable[[DownloadRequest, Callable[[], None]], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self.max_concurrent = max(1, max_concurrent)
         self.inactivity_timeout_s = inactivity_timeout_s
         self._task_factory = task_factory
+        # Called before each download; it may update the request and must call
+        # the function it receives to start it.
+        self._prepare = prepare
         self._queue: list[DownloadRequest] = []
         self._running: dict[str, DownloadJob | S3DownloadJob] = {}
         self._tasks: dict[str, object] = {}
@@ -518,6 +524,14 @@ class DownloadManager(QObject):
             if self._task_factory is not None:
                 self._tasks[request.key] = self._task_factory(job)
             self.started.emit(request)
+            if self._prepare is None:
+                job.start()
+            else:
+                self._prepare(request, lambda job=job: self._start(job))
+
+    def _start(self, job: DownloadJob | S3DownloadJob) -> None:
+        # It may have been canceled while it was prepared.
+        if self._running.get(job.request.key) is job:
             job.start()
 
     def _on_job_finished(self, result: DownloadResult) -> None:
