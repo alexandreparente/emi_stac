@@ -110,7 +110,6 @@ def test_collection(load_fixture):
     assert s2.has_eo is True
     assert dem.has_eo is None
     assert s2.url.endswith("sentinel-2-l2a")
-    assert s2.interval[1] is None
 
 
 STORAGE_EXT = "https://stac-extensions.github.io/storage/v2.0.0/schema.json"

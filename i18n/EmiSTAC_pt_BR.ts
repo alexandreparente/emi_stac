@@ -165,12 +165,12 @@
         <translation>O GDAL não conseguiu montar o VRT.</translation>
     </message>
     <message>
-        <location filename="../core/session.py" line="128" />
+        <location filename="../core/session.py" line="133" />
         <source>Could not read the catalog.</source>
         <translation>Não foi possível ler o catálogo.</translation>
     </message>
     <message>
-        <location filename="../core/session.py" line="251" />
+        <location filename="../core/session.py" line="257" />
         <source>Search failed.</source>
         <translation>A busca falhou.</translation>
     </message>
@@ -297,312 +297,312 @@
 </context><context>
     <name>EmiStacDock</name>
     <message>
-        <location filename="../ui/dock_widget.py" line="178" />
+        <location filename="../ui/dock_widget.py" line="177" />
         <source>Load more images</source>
         <translation>Carregar mais imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="200" />
+        <location filename="../ui/dock_widget.py" line="199" />
         <source>New connection (opens the STAC page of the Data Source Manager)</source>
         <translation>Nova conexão (abre a página STAC do Gerenciador de Fontes de Dados)</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="203" />
+        <location filename="../ui/dock_widget.py" line="202" />
         <source>Footprints on map</source>
         <translation>Footprints no mapa</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="212" />
+        <location filename="../ui/dock_widget.py" line="211" />
         <source>Settings…</source>
         <translation>Configurações…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="218" />
+        <location filename="../ui/dock_widget.py" line="217" />
         <source>Search by location</source>
         <translation>Buscar por localização</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="219" />
+        <location filename="../ui/dock_widget.py" line="218" />
         <source>Search by exact id</source>
         <translation>Buscar por id exato</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="220" />
+        <location filename="../ui/dock_widget.py" line="219" />
         <source>Search by part of the id</source>
         <translation>Buscar por parte do id</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="257" />
+        <location filename="../ui/dock_widget.py" line="256" />
         <source>Newest first</source>
         <translation>Mais recentes primeiro</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="258" />
+        <location filename="../ui/dock_widget.py" line="257" />
         <source>Oldest first</source>
         <translation>Mais antigas primeiro</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="259" />
+        <location filename="../ui/dock_widget.py" line="258" />
         <source>Least cloudy first</source>
         <translation>Menos nuvens primeiro</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="297" />
+        <location filename="../ui/dock_widget.py" line="296" />
         <source>Sort results: {order}</source>
         <translation>Ordenar resultados: {order}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="301" />
+        <location filename="../ui/dock_widget.py" line="300" />
         <source>The catalog does not sort; only the loaded images are sorted.</source>
         <translation>O catálogo não ordena; apenas as imagens carregadas são ordenadas.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="342" />
+        <location filename="../ui/dock_widget.py" line="341" />
         <source>Filters do not apply to a search by id.</source>
         <translation>Os filtros não se aplicam à busca por id.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="344" />
+        <location filename="../ui/dock_widget.py" line="343" />
         <source>Reading the filters of the collection…</source>
         <translation>Lendo os filtros da coleção…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="346" />
+        <location filename="../ui/dock_widget.py" line="345" />
         <source>This collection offers no filters besides cloud cover.</source>
         <translation>Esta coleção não oferece filtros além da cobertura de nuvens.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="349" />
+        <location filename="../ui/dock_widget.py" line="348" />
         <source>Filters:</source>
         <translation>Filtros:</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="351" />
+        <location filename="../ui/dock_widget.py" line="350" />
         <source>Filter the images by other properties</source>
         <translation>Filtrar as imagens por outras propriedades</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="460" />
+        <location filename="../ui/dock_widget.py" line="459" />
         <source>No STAC connection in QGIS. Use + to create one.</source>
         <translation>Nenhuma conexão STAC no QGIS. Use + para criar uma.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="474" />
+        <location filename="../ui/dock_widget.py" line="473" />
         <source>Reading catalog…</source>
         <translation>Lendo o catálogo…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="484" />
+        <location filename="../ui/dock_widget.py" line="483" />
         <source>STAC API: {api} · search GET: {get} · POST: {post} · CQL2: {cql2}</source>
         <translation>API STAC: {api} · busca GET: {get} · POST: {post} · CQL2: {cql2}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="495" />
+        <location filename="../ui/dock_widget.py" line="494" />
         <source>Static catalog: no server-side search. Items of the chosen collection are listed and filtered locally.</source>
         <translation>Catálogo estático: sem busca no servidor. Os itens da coleção escolhida são listados e filtrados localmente.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="522" />
+        <location filename="../ui/dock_widget.py" line="521" />
         <source>This catalog does not search by part of the id; type the exact id.</source>
         <translation>Este catálogo não busca por parte do id; digite o id exato.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="547" />
+        <location filename="../ui/dock_widget.py" line="546" />
         <source>This catalog cannot be searched.</source>
         <translation>Não é possível buscar neste catálogo.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="557" />
+        <location filename="../ui/dock_widget.py" line="556" />
         <source>Searching…</source>
         <translation>Buscando…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="560" />
+        <location filename="../ui/dock_widget.py" line="559" />
         <source>The catalog does not filter on the server; the filters are applied locally and pages may have fewer items.</source>
         <translation>O catálogo não filtra no servidor; os filtros são aplicados localmente e as páginas podem ter menos itens.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="568" />
+        <location filename="../ui/dock_widget.py" line="567" />
         <source>The catalog does not filter by cloud cover; the filter is applied locally and pages may have fewer items.</source>
         <translation>O catálogo não filtra por cobertura de nuvens; o filtro é aplicado localmente e as páginas podem ter menos itens.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="628" />
+        <location filename="../ui/dock_widget.py" line="627" />
         <source>{shown} of {total} images</source>
         <translation>{shown} de {total} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="632" />
+        <location filename="../ui/dock_widget.py" line="631" />
         <source>{shown} images</source>
         <translation>{shown} imagens</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="700" />
+        <location filename="../ui/dock_widget.py" line="699" />
         <source>Download folder</source>
         <translation>Pasta de download</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="731" />
+        <location filename="../ui/dock_widget.py" line="730" />
         <source>Nothing to download.</source>
         <translation>Nada para baixar.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="744" />
+        <location filename="../ui/dock_widget.py" line="743" />
         <source>Overwrite files</source>
         <translation>Sobrescrever arquivos</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="745" />
+        <location filename="../ui/dock_widget.py" line="744" />
         <source>{n} file(s) already exist. Overwrite them?</source>
         <translation>{n} arquivo(s) já existe(m). Sobrescrever?</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="787" />
+        <location filename="../ui/dock_widget.py" line="786" />
         <source>Cancel all</source>
         <translation>Cancelar todos</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="791" />
+        <location filename="../ui/dock_widget.py" line="790" />
         <source>Downloads in progress or waiting: {n}</source>
         <translation>Downloads em andamento ou na fila: {n}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="855" />
+        <location filename="../ui/dock_widget.py" line="854" />
         <source>Download failed: {name}: {error}</source>
         <translation>Falha no download: {name}: {error}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="869" />
+        <location filename="../ui/dock_widget.py" line="868" />
         <source>Downloaded {name}</source>
         <translation>{name} baixado</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="873" />
+        <location filename="../ui/dock_widget.py" line="872" />
         <source>Open folder</source>
         <translation>Abrir pasta</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="917" />
+        <location filename="../ui/dock_widget.py" line="916" />
         <source>Cannot be added to the map (download only): {keys}</source>
         <translation>Não pode ser adicionado ao mapa (apenas download): {keys}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="935" />
+        <location filename="../ui/dock_widget.py" line="934" />
         <source>The file {key} is not optimized for remote access. Download it for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
         <translation>O arquivo {key} não é otimizado para acesso remoto. Baixe-o para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="940" />
+        <location filename="../ui/dock_widget.py" line="939" />
         <source>File not optimized for remote access</source>
         <translation>Arquivo não otimizado para acesso remoto</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="984" />
+        <location filename="../ui/dock_widget.py" line="983" />
         <source>Could not open {key}.</source>
         <translation>Não foi possível abrir {key}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="992" />
+        <location filename="../ui/dock_widget.py" line="991" />
         <source>The image {key} is in JP2 (JPEG 2000) format, which is slow to read over the internet. QGIS may stop responding while it loads, for example when you zoom. Download it for faster browsing.</source>
         <translation>A imagem {key} está no formato JP2 (JPEG 2000), que é lento para ler pela internet. O QGIS pode parar de responder enquanto ela carrega, por exemplo ao dar zoom. Baixe-a para uma navegação mais rápida.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="998" />
+        <location filename="../ui/dock_widget.py" line="997" />
         <source>The image {key} is not optimized for remote access. Download it for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
         <translation>A imagem {key} não é otimizada para acesso remoto. Baixe-a para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1255" />
-        <location filename="../ui/dock_widget.py" line="1007" />
+        <location filename="../ui/dock_widget.py" line="1254" />
+        <location filename="../ui/dock_widget.py" line="1006" />
         <source>Image not optimized for remote access</source>
         <translation>Imagem não otimizada para acesso remoto</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1017" />
+        <location filename="../ui/dock_widget.py" line="1016" />
         <source>Bands of {name} not optimized for remote access: {keys}. Download them for faster browsing. Access over the internet can take several minutes for each interaction with the map.</source>
         <extracomment>{name} is a composition or an index, {keys} a list of bands.</extracomment>
         <translation>Bandas de {name} não otimizadas para acesso remoto: {keys}. Baixe-as para uma navegação mais rápida. O acesso pela internet pode levar vários minutos a cada interação no mapa.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1024" />
+        <location filename="../ui/dock_widget.py" line="1023" />
         <source>Bands of {name} in JP2 (JPEG 2000) format, which is slow to read over the internet: {keys}. QGIS may stop responding while they load, for example when you zoom. Download them for faster browsing.</source>
         <extracomment>{name} is a composition or an index, {keys} a list of bands.</extracomment>
         <translation>Bandas de {name} no formato JP2 (JPEG 2000), que é lento para ler pela internet: {keys}. O QGIS pode parar de responder enquanto elas carregam, por exemplo ao dar zoom. Baixe-as para uma navegação mais rápida.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1032" />
+        <location filename="../ui/dock_widget.py" line="1031" />
         <source>Bands of {name} not optimized for remote access: {keys}. These are in JP2 (JPEG 2000) format, which is slow to read over the internet: {jp2}. QGIS may stop responding while they load, for example when you zoom. Download them all for faster browsing.</source>
         <extracomment>{name} is a composition or an index, {keys} a list of bands and {jp2} the ones of that list in JP2 format.</extracomment>
         <translation>Bandas de {name} não otimizadas para acesso remoto: {keys}. Estas estão no formato JP2 (JPEG 2000), que é lento para ler pela internet: {jp2}. O QGIS pode parar de responder enquanto elas carregam, por exemplo ao dar zoom. Baixe todas para uma navegação mais rápida.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1061" />
+        <location filename="../ui/dock_widget.py" line="1060" />
         <source>Download size: {size}</source>
         <translation>Tamanho do download: {size}</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1077" />
+        <location filename="../ui/dock_widget.py" line="1076" />
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1079" />
+        <location filename="../ui/dock_widget.py" line="1078" />
         <source>Open remotely</source>
         <translation>Abrir remotamente</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1109" />
+        <location filename="../ui/dock_widget.py" line="1108" />
         <source>Could not download {name}.</source>
         <translation>Não foi possível baixar {name}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1269" />
-        <location filename="../ui/dock_widget.py" line="1111" />
+        <location filename="../ui/dock_widget.py" line="1268" />
+        <location filename="../ui/dock_widget.py" line="1110" />
         <source>Could not open {name}.</source>
         <translation>Não foi possível abrir {name}.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1114" />
+        <location filename="../ui/dock_widget.py" line="1113" />
         <source>{where} The S3 bucket refused the keys of the "AWS S3" authentication of the STAC connection "{connection}". Check the access key, secret key and region.</source>
         <translation>{where} O bucket S3 recusou as chaves da autenticação "AWS S3" da conexão STAC "{connection}". Verifique a access key, a secret key e a região.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1120" />
+        <location filename="../ui/dock_widget.py" line="1119" />
         <source>{where} The image is in an S3 bucket that needs credentials. Edit the STAC connection "{connection}" and choose an "AWS S3" authentication with your access key, secret key and region.</source>
         <translation>{where} A imagem está em um bucket S3 que exige credenciais. Edite a conexão STAC "{connection}" e escolha uma autenticação "AWS S3" com sua access key, sua secret key e a região.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1133" />
+        <location filename="../ui/dock_widget.py" line="1132" />
         <source>Could not download {name}: the provider refused access (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
         <translation>Não foi possível baixar {name}: o provedor recusou o acesso (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1139" />
+        <location filename="../ui/dock_widget.py" line="1138" />
         <source>The provider refused access to {name} (HTTP 401 or 403). Check the authentication of the STAC connection.</source>
         <translation>O provedor recusou o acesso a {name} (HTTP 401 ou 403). Verifique a autenticação da conexão STAC.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1146" />
+        <location filename="../ui/dock_widget.py" line="1145" />
         <source>Credentials required</source>
         <translation>Credenciais necessárias</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1147" />
+        <location filename="../ui/dock_widget.py" line="1146" />
         <source>Edit connection</source>
         <translation>Editar conexão</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1171" />
+        <location filename="../ui/dock_widget.py" line="1170" />
         <source>{name}: bands not found in this image.</source>
         <translation>{name}: bandas não encontradas nesta imagem.</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1223" />
+        <location filename="../ui/dock_widget.py" line="1222" />
         <source>Preparing {name}…</source>
         <translation>Preparando {name}…</translation>
     </message>
     <message>
-        <location filename="../ui/dock_widget.py" line="1228" />
+        <location filename="../ui/dock_widget.py" line="1227" />
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -632,7 +632,7 @@
         <translation>Remover todos os filtros</translation>
     </message>
     <message>
-        <location filename="../ui/filter_dialog.py" line="283" />
+        <location filename="../ui/filter_dialog.py" line="279" />
         <source>Enter the value.</source>
         <translation>Informe o valor.</translation>
     </message>
@@ -711,137 +711,137 @@
 </context><context>
     <name>ProductDetails</name>
     <message>
-        <location filename="../ui/product_details.py" line="157" />
+        <location filename="../ui/product_details.py" line="153" />
         <source>Back to the list</source>
         <translation>Voltar à lista</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="168" />
+        <location filename="../ui/product_details.py" line="164" />
         <source>More actions</source>
         <translation>Mais ações</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="174" />
+        <location filename="../ui/product_details.py" line="170" />
         <source>Zoom to footprint</source>
         <translation>Zoom no contorno</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="179" />
+        <location filename="../ui/product_details.py" line="175" />
         <source>Copy item URL</source>
         <translation>Copiar URL do item</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="182" />
+        <location filename="../ui/product_details.py" line="178" />
         <source>Show STAC JSON</source>
         <translation>Mostrar JSON STAC</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="199" />
+        <location filename="../ui/product_details.py" line="195" />
         <source>Images</source>
         <translation>Imagens</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="199" />
+        <location filename="../ui/product_details.py" line="195" />
         <source>Available from the provider</source>
         <translation>Disponíveis no provedor</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="202" />
+        <location filename="../ui/product_details.py" line="198" />
         <source>Compositions</source>
         <translation>Composições</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="202" />
+        <location filename="../ui/product_details.py" line="198" />
         <source>Built on the fly as VRT</source>
         <translation>Montadas na hora como VRT</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="205" />
+        <location filename="../ui/product_details.py" line="201" />
         <source>Indices</source>
         <translation>Índices</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="205" />
+        <location filename="../ui/product_details.py" line="201" />
         <source>Band formulas, built as VRT</source>
         <translation>Fórmulas de bandas, montadas como VRT</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="207" />
+        <location filename="../ui/product_details.py" line="203" />
         <source>Resources</source>
         <translation>Recursos</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="215" />
+        <location filename="../ui/product_details.py" line="211" />
         <source>Details</source>
         <translation>Detalhes</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="219" />
+        <location filename="../ui/product_details.py" line="215" />
         <source>Date</source>
         <translation>Data</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="220" />
+        <location filename="../ui/product_details.py" line="216" />
         <source>Clouds</source>
         <translation>Nuvens</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="221" />
+        <location filename="../ui/product_details.py" line="217" />
         <source>Collection</source>
         <translation>Coleção</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="222" />
+        <location filename="../ui/product_details.py" line="218" />
         <source>Satellite</source>
         <translation>Satélite</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="223" />
+        <location filename="../ui/product_details.py" line="219" />
         <source>Scene</source>
         <translation>Cena</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="238" />
+        <location filename="../ui/product_details.py" line="234" />
         <source>All properties</source>
         <translation>Todas as propriedades</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="242" />
+        <location filename="../ui/product_details.py" line="238" />
         <source>Key</source>
         <translation>Chave</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="242" />
+        <location filename="../ui/product_details.py" line="238" />
         <source>Value</source>
         <translation>Valor</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="275" />
+        <location filename="../ui/product_details.py" line="271" />
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="276" />
+        <location filename="../ui/product_details.py" line="272" />
         <source>Add to map</source>
         <translation>Adicionar ao mapa</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="372" />
+        <location filename="../ui/product_details.py" line="368" />
         <source>STAC extensions</source>
         <translation>Extensões STAC</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="379" />
+        <location filename="../ui/product_details.py" line="375" />
         <source>No preview available</source>
         <translation>Prévia indisponível</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="412" />
+        <location filename="../ui/product_details.py" line="408" />
         <source>{n} selected</source>
         <translation>{n} selecionadas</translation>
     </message>
     <message>
-        <location filename="../ui/product_details.py" line="417" />
+        <location filename="../ui/product_details.py" line="413" />
         <source>Not optimized for remote access (non-COG): {keys}. Use Download to add the selection to the map.</source>
         <translation>Não otimizado para acesso remoto (não COG): {keys}. Use Baixar para adicionar a seleção ao mapa.</translation>
     </message>

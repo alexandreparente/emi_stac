@@ -221,12 +221,10 @@ def parse_item_page(
         items.append(Item.from_dict(feature, item_assets.get(collection_id), base_url))
     context = data.get("context") or {}
     matched = data.get("numberMatched", context.get("matched"))
-    returned = data.get("numberReturned", context.get("returned"))
     next_link = find_link(parse_links(data.get("links"), base_url), "next")
     return ItemPage(
         items=items,
         number_matched=matched if isinstance(matched, int) else None,
-        number_returned=returned if isinstance(returned, int) else len(items),
         next_link=next_link,
     )
 

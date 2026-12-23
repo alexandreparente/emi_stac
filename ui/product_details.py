@@ -134,10 +134,6 @@ class CheckGroup(TranslatableMixin, QgsCollapsibleGroupBox):
     def checked(self) -> list:
         return [payload for box, payload in self.boxes if box.isChecked()]
 
-    def clear_checks(self) -> None:
-        for box, _payload in self.boxes:
-            box.setChecked(False)
-
 
 class ProductDetails(TranslatableMixin, QWidget):
     backRequested = pyqtSignal()
